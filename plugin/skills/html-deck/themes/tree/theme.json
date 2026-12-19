@@ -1,0 +1,13 @@
+{
+ "label": "한 그루 (3D 나무)",
+ "dark": 1,
+ "js": [
+  "tree-world.bundle.js"
+ ],
+ "data": [
+  "choreo.js"
+ ],
+ "canvas": "<canvas id=\"bg3d\" class=\"bg-layer\" width=\"960\" height=\"540\"></canvas><div id=\"bgstill\" class=\"bg-layer\"><i></i><i></i></div>",
+ "stills": true,
+ "desc": "씨앗이 뿌리를 내리고 줄기·가지·잎이 자라 새벽을 맞는 3D 나무. 장이 넘어갈수록 나무가 자랍니다. 가장 인상적이지만 PC 사양을 탑니다(느리면 장면 그림으로 자동 전환)."
+}

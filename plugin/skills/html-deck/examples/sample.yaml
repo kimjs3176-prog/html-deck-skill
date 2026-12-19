@@ -1,0 +1,130 @@
+# 예시 원고 — 성과 3가지를 '문제 → 나의 선택 → 결과 → 확산'으로 말하는 16장 구성.
+# 글은 모두 자리 표시입니다. 같은 원고로 theme 만 바꿔 7가지 디자인을 볼 수 있습니다.
+title: 발표 제목
+theme: stage          # tree · stage · basic · editorial · sky · flight · space
+footer: 소속 · 이름
+steps: auto           # auto = 한 장에 한 번 누름 / click = 단계마다 누름
+slides:
+  - layout: cover
+    kicker: 2026 발표
+    title: "발표 제목 첫 줄\n==강조할 두 번째 줄=="
+    who: [이름 직급, 본부, 팀]
+    lead: 나를 **한 줄로** 소개하는 문장
+    ring: AX
+    notes: 인사와 함께 오늘 말할 세 가지를 짧게 예고합니다.
+
+  - layout: steps
+    kicker: 걸어온 길
+    title: 경력을 한 문장으로, ==강조할 말== 마무리
+    items:
+      - {when: "2019", title: 첫 업무, text: 무엇을 맡았는지 한 줄}
+      - {when: "2021", title: 두 번째 업무, text: 무엇을 바꿨는지 한 줄}
+      - {when: "2023", title: 세 번째 업무, text: 어떤 성과가 났는지 한 줄}
+      - {when: "2025", title: 지금, text: 지금 맡은 일과 목표 한 줄, hot: true}
+
+  - layout: cards
+    kicker: 성과 1 · 문제
+    badge: 고객의 불편
+    title: 문제를 한 줄로, ==강조어==
+    cards:
+      - {no: "01", icon: search, title: 첫 단계, text: 고객이 겪는 일 한 줄}
+      - {no: "02", icon: doc, title: 둘째 단계, text: 고객이 겪는 일 한 줄}
+      - {no: "03", icon: link, title: 셋째 단계, text: 고객이 겪는 일 한 줄}
+      - {no: "04", icon: users, title: 넷째 단계, text: 고객이 겪는 일 한 줄}
+      - {no: "05", icon: clock, title: 다섯째 단계, text: 고객이 겪는 일 한 줄, hot: true}
+    note: 다섯 단계를 거치는 데 **평균 0주**가 걸렸습니다
+
+  - layout: question
+    lead: 청중에게 던지는 질문의 앞부분,
+    title: 핵심 질문을 ==한 줄로?==
+
+  - layout: compare
+    kicker: 성과 1 · 나의 선택
+    title: 내가 고른 방법, ==강조할 선택==
+    before: {label: 기존, title: 예전 방식 한 줄, items: [불편한 점 하나, 불편한 점 둘, 불편한 점 셋]}
+    after: {label: 개선, title: 바꾼 방식 한 줄, items: [좋아진 점 하나, 좋아진 점 둘, 좋아진 점 셋]}
+
+  - layout: search
+    kicker: 성과 1 · 결과
+    title: 결과 제목 첫 줄, ==강조할 결과==
+    query: 검색어 예시
+    result:
+      tag: 결과물 이름
+      title: 결과물 예시 제목
+      rows:
+        - {label: 지표 1, value: 설명, bar: 0.9}
+        - {label: 지표 2, value: 설명, bar: 0.7}
+        - {label: 지표 3, value: 설명, bar: 0.5}
+
+  - layout: stats
+    kicker: 성과 1 · 결과
+    title: 바뀐 점을 한 줄로, ==강조어==
+    items:
+      - {value: "1,250", unit: 건, label: 짧은 항목, desc: 한 줄 설명, meter: 0.85}
+      - {value: "12.5", unit: 배, label: 짧은 항목, desc: 한 줄 설명, meter: 0.6}
+      - {value: "0", unit: 원, label: 짧은 항목, desc: 한 줄 설명, meter: 0.3}
+
+  - layout: chart
+    kicker: 성과 1 · 확산
+    title: 확산 사례 제목, ==강조어==
+    chart:
+      type: bar
+      unit: 건
+      labels: [2022, 2023, 2024, 2025]
+      series: [{name: 실적, data: [120, 340, 610, 980]}]
+      highlight: 3
+    points: [확산 근거 한 줄, 확산 근거 한 줄, 확산 근거 한 줄]
+
+  - layout: section
+    no: "02"
+    title: 두 번째 성과 제목
+    lead: 무엇이 문제였는지 한 줄로
+
+  - layout: photos
+    kicker: 성과 2 · 결과
+    title: 결과 제목 첫 줄, ==강조할 결과==
+    photos:
+      - {src: assets/photo_1.jpg, caption: 사진 설명 한 줄}
+      - {src: assets/photo_2.jpg, caption: 사진 설명 한 줄}
+    points: [한 줄 설명 문장, 한 줄 설명 문장, 한 줄 설명 문장]
+
+  - layout: chart
+    kicker: 성과 2 · 확산
+    title: 비율로 보면, ==강조어==
+    chart:
+      type: donut
+      unit: "%"
+      labels: [항목 A, 항목 B, 항목 C]
+      series: [{name: 비율, data: [55, 30, 15]}]
+    side: left
+    points: [가장 큰 비중을 차지한 이유, 두 번째 항목에 대한 설명]
+
+  - layout: network
+    kicker: 성과 3 · 해결
+    title: 흩어진 것을 ==하나로 엮기==
+    center: 핵심
+    nodes: [항목 1, 항목 2, 항목 3, 항목 4, 항목 5, 항목 6]
+    points: [엮은 방법 한 줄, 엮은 결과 한 줄]
+
+  - layout: embed
+    kicker: 성과 3 · 확산
+    title: 움직이는 그림(Lottie) 자리
+    lottie: assets/pulse.json
+    points: [디자이너가 만든 Lottie 파일을 그대로 넣습니다, Spline·웹 주소도 넣을 수 있습니다]
+
+  - layout: plan
+    kicker: 앞으로
+    title: 앞으로의 방향 첫 줄, ==강조할 목표==
+    items:
+      - {no: "01", title: 첫 번째 계획, points: [세부 실행 하나, 세부 실행 둘]}
+      - {no: "02", title: 두 번째 계획, points: [세부 실행 하나, 세부 실행 둘]}
+      - {no: "03", title: 세 번째 계획, points: [세부 실행 하나, 세부 실행 둘], hot: true}
+
+  - layout: quote
+    text: 발표를 한 문장으로 줄인 말을 ==여기에== 적습니다
+    cite: — 마무리 전에 남길 한 문장
+
+  - layout: ending
+    kicker: 나를 한 줄로
+    title: "마무리 문장 첫 줄,\n==강조 두 번째 줄==\n세 번째 줄로 마무리합니다."
+    thanks: 감사합니다

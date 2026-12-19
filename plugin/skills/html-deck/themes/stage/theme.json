@@ -1,0 +1,9 @@
+{
+ "label": "3D 무대",
+ "dark": 1,
+ "js": [
+  "world.bundle.js"
+ ],
+ "canvas": "<canvas id=\"bg3d\" class=\"bg-layer\" width=\"960\" height=\"540\"></canvas>",
+ "desc": "어두운 무대 위 은은한 3D 공간. 장마다 카메라가 천천히 옮겨 갑니다. 정보가 한눈에 들어오고 비교적 가볍습니다."
+}

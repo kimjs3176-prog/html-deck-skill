@@ -1,0 +1,10 @@
+{
+ "label": "라이트 에디토리얼",
+ "dark": 0,
+ "fonts": [
+  "serif-korean-700.woff2",
+  "serif-latin-700.woff2"
+ ],
+ "canvas": "<div id=\"paper\" class=\"bg-layer\"></div>",
+ "desc": "밝은 종이 바탕에 명조 제목의 잡지형. 가장 가볍고 인쇄·PDF에 잘 맞습니다."
+}

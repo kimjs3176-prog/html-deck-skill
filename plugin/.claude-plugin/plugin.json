@@ -1,0 +1,14 @@
+{
+  "name": "html-deck",
+  "displayName": "HTML Deck",
+  "description": "Write the talk as a short YAML script (text, numbers, photos) and get one offline HTML presentation: 1920x1080 stage, one press per slide with auto-played in-slide motion, quick jump, speaker notes, scroll-reading and PDF export. Seven themes and fifteen layouts.",
+  "version": "1.0.0",
+  "author": {
+    "name": "Kim Jinseon",
+    "url": "https://github.com/kimjs3176-prog"
+  },
+  "homepage": "https://github.com/kimjs3176-prog/html-deck-skill",
+  "repository": "https://github.com/kimjs3176-prog/html-deck-skill",
+  "license": "MIT",
+  "keywords": ["presentation", "slides", "html", "gsap", "three.js", "echarts", "d3", "korean"]
+}

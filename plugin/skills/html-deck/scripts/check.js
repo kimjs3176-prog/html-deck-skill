@@ -1,0 +1,67 @@
+#!/usr/bin/env node
+/* 완성된 HTML 발표자료 점검 (Playwright · Chromium)
+   node scripts/check.js out/deck.html [--shots 폴더] [--press]
+   - 모든 장을 완성 상태(?still)로 열어 오류 · 화면 밖으로 넘친 글자 · '한 단어만 남은 마지막 줄'을 찾음
+   - --shots: 장마다 그림 저장 (scripts/sheet.py 로 한 장에 모아 보기)
+   - --press: 실제 발표처럼 키를 눌러 끝까지 넘겨 보고, 누른 횟수를 셈 */
+const path = require('path'), fs = require('fs');
+let chromium; try { ({ chromium } = require('playwright')); } catch (e) { console.error('Playwright가 필요합니다: npm i -D playwright && npx playwright install chromium'); process.exit(2); }
+const args = process.argv.slice(2), si = args.indexOf('--shots');
+const file = path.resolve(args.find((a, j) => !a.startsWith('--') && !(si >= 0 && j === si + 1)) || '');
+const shots = args.includes('--shots') ? path.resolve(args[args.indexOf('--shots') + 1]) : null;
+const press = args.includes('--press');
+if (!fs.existsSync(file) || !fs.statSync(file).isFile()) { console.error('파일이 없습니다:', file); process.exit(2); }
+const url = q => 'file://' + file + q;
+(async () => {
+  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const p = await b.newPage({ viewport: { width: 1920, height: 1080 } });
+  const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
+  await p.goto(url('?still&nomenu'));
+  await p.waitForTimeout(1500);
+  const N = await p.evaluate(() => Deck.N);
+  if (shots) fs.mkdirSync(shots, { recursive: true });
+  const problems = [];
+  for (let i = 1; i <= N; i++) {
+    await p.goto(url(`?still&nomenu&s=${i}`)); await p.waitForTimeout(i === 1 ? 1600 : 1300);
+    const r = await p.evaluate(() => {
+      const s = document.querySelector('.slide.on'), out = [];
+      const sel = 'h1,h2,h3,p,li,figcaption,blockquote,cite,.kicker,.k,.d,.thanks';
+      s.querySelectorAll(sel).forEach(el => {
+        if (el.closest('svg') || !el.textContent.trim()) return;
+        const rc = el.getBoundingClientRect(), st = document.getElementById('stage').getBoundingClientRect(), k = st.width / 1920;
+        const x = (rc.left - st.left) / k, y = (rc.top - st.top) / k, x2 = (rc.right - st.left) / k, y2 = (rc.bottom - st.top) / k;
+        if (rc.width && (x < -2 || y < -2 || x2 > 1922 || y2 > 1082)) out.push(['넘침', el.textContent.trim().slice(0, 30)]);
+        if (el.scrollWidth > el.clientWidth + 2 && getComputedStyle(el).overflow !== 'visible') out.push(['잘림', el.textContent.trim().slice(0, 30)]);
+        /* 마지막 줄에 한 어절만 남았는지 */
+        const rg = document.createRange(), words = [];
+        const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+        let n; while ((n = walk.nextNode())) {
+          const t = n.textContent; let m; const re = /\S+/g;
+          while ((m = re.exec(t))) { rg.setStart(n, m.index); rg.setEnd(n, m.index + m[0].length); const rs = rg.getClientRects(); if (rs.length) words.push([rs[rs.length - 1].top, m[0]]); }
+        }
+        if (words.length < 3) return;
+        const lines = []; words.forEach(([t, w]) => { const L = lines.find(l => Math.abs(l.t - t) < 6); L ? L.w.push(w) : lines.push({ t, w: [w] }); });
+        lines.sort((a, c) => a.t - c.t);
+        /* <br>로 나눈 줄은 원고가 정한 줄이므로, 원고 한 줄이 두 줄 이상으로 접혔을 때만 본다 */
+        if (lines.length >= 2) { const last = lines[lines.length - 1]; const brs = el.dataset.br != null ? +el.dataset.br : el.querySelectorAll('br').length; if (last.w.length === 1 && lines.length > brs + 1 && last.w[0].replace(/[^\p{L}\p{N}]/gu, '').length <= 4) out.push(['외톨이 줄', el.textContent.trim().slice(0, 30) + ' … ' + last.w[0]]); }
+      });
+      return out;
+    });
+    r.forEach(x => problems.push(`${i}장 ${x[0]}: ${x[1]}`));
+    if (shots) await p.screenshot({ path: path.join(shots, String(i).padStart(2, '0') + '.png') });
+  }
+  let pressed = null;
+  if (press) {
+    await p.goto(url('?nomenu')); await p.waitForFunction(() => window.Deck, null, { timeout: 60000 }); await p.waitForTimeout(1500);
+    pressed = 0;
+    for (let guard = 0; guard < N * 6; guard++) {
+      for (let w = 0; w < 600 && await p.evaluate(() => Deck.animating()); w++) await p.waitForTimeout(100);
+      if (await p.evaluate(() => Deck.cur) >= N - 1) break;
+      await p.keyboard.press('ArrowRight'); pressed++; await p.waitForTimeout(150);
+    }
+  }
+  await b.close();
+  console.log(`장 ${N}개 · 오류 ${errs.length}개 · 문제 ${problems.length}개` + (press ? ` · 끝까지 ${pressed}번 누름` : ''));
+  errs.forEach(e => console.log('  오류:', e)); problems.forEach(x => console.log('  ' + x));
+  process.exit(errs.length || problems.length ? 1 : 0);
+})();

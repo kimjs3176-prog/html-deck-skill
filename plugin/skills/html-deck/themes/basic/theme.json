@@ -1,0 +1,9 @@
+{
+ "label": "기본 (파티클)",
+ "dark": 1,
+ "lib": [
+  "pixi"
+ ],
+ "canvas": "<canvas id=\"bgfx\" class=\"bg-layer\" width=\"1920\" height=\"1080\"></canvas>",
+ "desc": "어두운 바탕에 PixiJS 빛 입자와 오로라. 3D 없이 가볍고 어떤 PC에서도 부드럽습니다."
+}
