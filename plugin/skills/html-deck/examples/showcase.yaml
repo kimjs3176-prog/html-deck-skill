@@ -54,7 +54,7 @@ slides:
     title: 세 가지 지표가 ==모두 목표를 넘었습니다==
     items:
       - {value: 92, label: 정확도, desc: 목표 85%}
-      - {value: 78, label: 자동화율, desc: 목표 70%, hot: true}
+      - {value: 78, label: 자동화율, desc: 목표 70%, hot: true, more: "마우스를 올리거나 자동 커서가 짚으면 뜨는 풀이 — 근거·출처·세부 수치를 적습니다"}
       - {value: 64, label: 비용 절감, desc: 목표 50%}
 
   - layout: infographic
@@ -75,7 +75,7 @@ slides:
     items:
       - {title: 수집, text: 현장 자료를 자동으로 모읍니다}
       - {title: 분석, text: 패턴을 찾아 문제를 미리 알립니다}
-      - {title: 실행, text: 알맞은 조치를 바로 제안합니다, hot: true}
+      - {title: 실행, text: 알맞은 조치를 바로 제안합니다, hot: true, more: "풀이 말풍선 예시: 어떤 조치를 어떤 기준으로 고르는지"}
       - {title: 학습, text: 결과를 다시 배워 더 정확해집니다}
 
   - layout: infographic
@@ -106,7 +106,7 @@ slides:
     title: 효과와 난이도로 본 ==적용 순서==
     axes: {x: 적용 난이도, y: 기대 효과}
     items:
-      - {icon: rocket, title: 바로 적용, text: 효과 크고 쉬운 곳, hot: true}
+      - {icon: rocket, title: 바로 적용, text: 효과 크고 쉬운 곳, hot: true, more: "올해 바로 시작할 두 과제와 담당 부서"}
       - {icon: target, title: 계획 적용, text: 효과 크고 어려운 곳}
       - {icon: check, title: 덤으로, text: 효과 작고 쉬운 곳}
       - {icon: clock, title: 나중에, text: 효과 작고 어려운 곳}

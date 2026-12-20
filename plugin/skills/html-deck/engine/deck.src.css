@@ -345,3 +345,53 @@ html.nomenu #hud { display: none; }
 .ig-matrix .mx-y i { width: 2px; height: 80px; }
 .ig-matrix .mx-x i::after { content: ""; position: absolute; right: -2px; top: -5px; border: 6px solid transparent; border-left-color: var(--mute); border-right: 0; }
 .ig-matrix .mx-y i::after { content: ""; position: absolute; left: -5px; bottom: -2px; border: 6px solid transparent; border-top-color: var(--mute); border-bottom: 0; }
+
+/* ---------- 마우스 오버 (engine/hover.js · html[data-hover=light|full]) ---------- */
+.more, .mdot { display: none; }
+html[data-hover] .has-more > .mdot { display: block; position: absolute; right: 22px; top: 22px; width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--line2); color: var(--mute); font: 800 20px/26px Pretendard, sans-serif; text-align: center; font-style: normal; }
+html[data-hover] .has-more > .mdot::before { content: "+"; }
+html[data-hover] .has-more { position: relative; }
+html[data-hover] .hv-on > .mdot { border-color: var(--ac1); color: var(--ac1); }
+html[data-hover] :is(.card.deck,.numi,.tline .st,.rg,.cn,.spec,.photos figure,.hero,.ig-ratio .pi,.agenda .ag,.tbl .tr,.fn,.py,.vr,.side li,.cdesc li) {
+  transition: translate .45s cubic-bezier(.2,.8,.2,1), scale .45s cubic-bezier(.2,.8,.2,1), rotate .6s cubic-bezier(.2,.8,.2,1), filter .35s, box-shadow .35s, border-color .35s, background-color .3s;
+}
+html[data-hover] :is(.card.deck,.numi,.tline .st,.rg,.cn,.spec,.photos figure).hv-on { translate: 0 -10px; }
+html[data-hover] .ig-ratio .pi.hv-on { scale: 1.25; }
+html[data-hover] .hero.hv-on { scale: 1.02; }
+html[data-hover] .card.deck.hv-on { border-color: var(--ac1); box-shadow: 0 34px 80px -34px var(--hv-shadow, rgba(0,0,0,.55)), 0 0 0 1px var(--ac1), var(--card-shadow); }
+html[data-hover] .cn.hv-on { border-color: var(--ac1); box-shadow: 0 0 0 10px var(--glow), var(--card-shadow); }
+html[data-hover] .hv-dim { filter: grayscale(.7) opacity(.38) !important; }
+html[data-hover] :is(.agenda .ag,.tbl .tr,.vr,.side li,.cdesc li,.fn,.py).hv-on { background-color: var(--chip); }
+html[data-hover] .agenda .ag.hv-on h3 { color: var(--ac1); }
+html[data-hover] .vr.hv-on .vl { color: var(--ac1); }
+html[data-hover] :is(.agenda .ag,.side li,.cdesc li,.vr,.fn,.py) { border-radius: 14px; }
+/* 말풍선 */
+#hvtip { position: absolute; z-index: 40; pointer-events: none; padding: 22px 28px 24px; border-radius: 18px; background: var(--menu-bg); border: 1px solid var(--line2); color: var(--ink2); font-size: 25px; line-height: 1.6; box-shadow: 0 30px 70px -20px rgba(0,0,0,.5); backdrop-filter: blur(18px); opacity: 0; translate: 0 10px; transition: opacity .22s, translate .3s cubic-bezier(.2,.8,.2,1); text-align: left; }
+#hvtip.up { translate: 0 -10px; }
+#hvtip.on { opacity: 1; translate: 0 0; }
+#hvtip b { color: var(--ac1); }
+/* full: 커서 조명 · 빛 반사 · 시차 */
+#hvspot { z-index: 2; opacity: 0; transition: opacity .8s; background: radial-gradient(620px circle at var(--mx, 50%) var(--my, 50%), var(--spot, rgba(255,255,255,.075)), transparent 70%); }
+html.hv-live #hvspot { opacity: 1; }
+html.hv-idle #stage { cursor: none; }
+html[data-hover=full] .hv-glare { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .35s; background: radial-gradient(420px circle at var(--gx, 50%) var(--gy, 50%), rgba(255,255,255,var(--glare, .16)), transparent 60%); mix-blend-mode: soft-light; z-index: 3; }
+html[data-hover=full] .hv-on > .hv-glare { opacity: 1; }
+html[data-hover=full] :is(.numi,.rg,.spec,.photos figure,.hero) { position: relative; }
+html[data-hover=full] :is(.slide.on.L-cover .title.xl, .slide.on .big, .slide.on .orb, .slide.on.L-section .no) { translate: calc(var(--px, 0) * -14px) calc(var(--py, 0) * -10px); transition: translate .9s cubic-bezier(.2,.8,.2,1); }
+html[data-hover=full] .slide.on .spot .hero .halo { translate: calc(var(--px, 0) * 26px) calc(var(--py, 0) * 18px); transition: translate .9s cubic-bezier(.2,.8,.2,1); }
+/* full: 배경은 커서 반대쪽, 글은 아주 조금 커서 쪽 — 두 겹의 깊이 */
+html[data-hover=full]:not([data-theme=zoom]) #bgwrap { position: absolute; inset: 0; scale: 1.045; translate: calc(var(--px, 0) * -24px) calc(var(--py, 0) * -15px); transition: translate 1.4s cubic-bezier(.2,.8,.2,1); }
+html[data-hover=full]:not([data-theme=zoom]) .slide.on > .bd { translate: calc(var(--px, 0) * 5px) calc(var(--py, 0) * 4px); transition: translate 1.2s cubic-bezier(.2,.8,.2,1); }
+
+/* ---------- 시그니처: 이어지는 한 줄 (engine/deck.js sigGo) ---------- */
+#sig { position: absolute; left: 0; top: 0; z-index: 6; height: 3px; pointer-events: none; opacity: 0; visibility: hidden; }
+#sig .b { position: absolute; left: 0; right: 0; top: 1px; height: 1.5px; background: var(--sig-base, var(--line2)); transform-origin: 0 50%; }
+#sig .a { position: absolute; left: 0; top: 0; height: 3px; width: 0; border-radius: 3px; background: var(--sig, var(--ac1)); transform-origin: 0 50%; }
+#sig .h { position: absolute; left: -5px; top: -3.5px; width: 10px; height: 10px; border-radius: 50%; background: var(--sig, var(--ac1)); box-shadow: 0 0 0 4px var(--glow), 0 0 14px var(--glow2); }
+#sig.foot .b { opacity: .6; }
+html.sig[data-mode=present] #bar { display: none; }
+html[data-mode=present].sig .slide:not(.L-cover):not(.L-section):not(.L-ending):not(.L-question):not(.L-big):not(.L-quote):not(.L-spotlight):not(.L-embed) > .title { padding-bottom: 24px; }
+/* 자동 커서 — 시그니처 선의 머리 점과 같은 모양 */
+#ghost { position: absolute; left: 0; top: 0; z-index: 19; width: 44px; height: 44px; margin: -22px 0 0 -22px; pointer-events: none; opacity: 0; visibility: hidden; }
+#ghost::before { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--sig, var(--ac1)); opacity: .75; box-shadow: 0 0 22px var(--glow2), inset 0 0 12px var(--glow); background: color-mix(in srgb, var(--sig, var(--ac1)) 8%, transparent); }
+#ghost::after { content: ""; position: absolute; left: 50%; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: var(--sig, var(--ac1)); box-shadow: 0 0 0 4px var(--glow), 0 0 14px var(--glow2); }

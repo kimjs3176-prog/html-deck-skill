@@ -14,8 +14,14 @@
   const S1 = springEase(170, 19), S2 = springEase(120, 14);
   window.DeckBG = {
     init() {
-      document.getElementById('kn').style.background = 'radial-gradient(60% 50% at 50% -10%,rgba(255,255,255,.07),transparent 70%)';
+      const kn = document.getElementById('kn');
+      kn.innerHTML = '<i style="position:absolute;inset:0;background:radial-gradient(60% 50% at 50% -10%,rgba(255,255,255,.07),transparent 70%)"></i><i class="kl"></i>';
+      this._kl = kn.querySelector('.kl');
+      gsap.set(this._kl, { xPercent: -50, x: 960, y: -300 });
+      this._q = gsap.quickTo(this._kl, 'x', { duration: 1.8, ease: 'power3.out' });
     },
+    /* 무대 위 조명이 커서를 따라 천천히 */
+    pointer(x) { this._q && this._q(x * 1920); },
     anims(A) {
       const soft = (tl, el, t) => tl.fromTo(el, { autoAlpha: 0, y: 26, filter: 'blur(10px)' }, { autoAlpha: 1, y: 0, filter: 'blur(0px)', duration: 1, ease: 'power2.out', clearProps: 'filter' }, t);
       const spring = (tl, el, t) => tl.fromTo(el, { autoAlpha: 0, y: 60, scale: .94 }, { autoAlpha: 1, y: 0, scale: 1, duration: S1.duration, ease: S1.ease }, t);

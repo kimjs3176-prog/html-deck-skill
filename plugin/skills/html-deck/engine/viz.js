@@ -14,6 +14,16 @@
       grid: { left: 20, right: 30, top: spec.series.length > 1 ? 70 : 40, bottom: 20, containLabel: true },
       legend: spec.series.length > 1 ? { top: 0, left: 0, textStyle: { color: mute, fontSize: 20, fontWeight: 700 }, itemWidth: 18, itemHeight: 12 } : undefined,
     };
+    /* 마우스 오버(hover)가 켜져 있으면 막대·조각에 값 풀이 */
+    const hv = (window.DECK || {}).hover;
+    if (hv && hv !== 'off') {
+      base.tooltip = {
+        trigger: spec.type === 'donut' || spec.type === 'pie' ? 'item' : 'axis', axisPointer: { type: 'shadow' },
+        backgroundColor: css('--menu-bg'), borderColor: css('--line2'), borderWidth: 1, padding: [12, 16],
+        textStyle: { color: ink, fontSize: 20, fontWeight: 700, fontFamily: 'Pretendard, sans-serif' },
+        valueFormatter: v => Number(v).toLocaleString('en-US') + unit,
+      };
+    }
     const hi = spec.highlight; // 강조할 막대 번호(0부터) — 나머지는 흐리게
     const lab = { show: true, color: ink, fontSize: 22, fontWeight: 800, formatter: p => Number(p.value).toLocaleString('en-US') + unit };
     if (spec.type === 'donut' || spec.type === 'pie') {

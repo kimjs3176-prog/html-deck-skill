@@ -24,7 +24,8 @@ except ImportError:  # pragma: no cover
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ENGINE, VENDOR, THEMES = (os.path.join(ROOT, d) for d in ('engine', 'vendor', 'themes'))
-THEME_NAMES = ['stage', 'keynote', 'launch', 'classic', 'editorial', 'tree', 'basic', 'sky']
+THEME_NAMES = ['stage', 'keynote', 'launch', 'glass', 'zoom', 'classic', 'editorial', 'tree', 'basic']
+HOVER = ('off', 'light', 'full')
 LAYOUTS = ['cover', 'section', 'question', 'big', 'agenda', 'cards', 'steps', 'compare', 'stats', 'chart', 'table',
            'infographic', 'photos', 'spotlight', 'search', 'network', 'plan', 'quote', 'ending', 'embed']
 
@@ -116,6 +117,13 @@ PICTO = {
     'star': '<path d="M12 1.8l3.2 6.6 7.2 1-5.2 5.1 1.3 7.2L12 18.3l-6.5 3.4 1.3-7.2L1.6 9.4l7.2-1z"/>',
     'car': '<path d="M5 6.5h14l3 6.5v6.5h-3a2.5 2.5 0 0 1-5 0h-4a2.5 2.5 0 0 1-5 0H2V13zM6.4 8.5 4.8 12h14.4l-1.6-3.5z"/>',
 }
+
+
+def more(x):
+    """마우스를 올리면 보이는 풀이(more:). 발표 화면에는 안 보이므로 꼭 필요한 말은 넣지 않는다."""
+    if not isinstance(x, dict) or not x.get('more'):
+        return '', ''
+    return ' has-more', f'<i class="mdot"></i><div class="more">{rt(x["more"], False)}</div>'
 
 
 def icon(name):
@@ -236,8 +244,9 @@ def L_agenda(s, c):
     for j, x in enumerate(it, 1):
         x = x if isinstance(x, dict) else {'title': x}
         cls = ' on' if cur == j else (' off' if cur else '')
-        body += (f'<li class="ag{cls}"{A("up", 1, None, .08)}><b class="num">{j:02d}</b><div>'
-                 f'<h3>{rt(x.get("title"))}</h3>' + (f'<p>{rt(x.get("text"))}</p>' if x.get('text') else '') + '</div></li>')
+        mc, mh = more(x)
+        body += (f'<li class="ag{cls}{mc}"{A("up", 1, None, .08)}><b class="num">{j:02d}</b><div>'
+                 f'<h3>{rt(x.get("title"))}</h3>' + (f'<p>{rt(x.get("text"))}</p>' if x.get('text') else '') + '</div>' + mh + '</li>')
     cols = 1 if len(it) <= 4 else 2
     return head(s) + bd(f'<ol class="agenda" style="--c:{cols}">{body}</ol>') + note(s, 2)
 
@@ -286,8 +295,9 @@ def L_spotlight(s, c):
     def spec(x, kind):
         x = x if isinstance(x, dict) else {'value': x}
         u = f'<small>{rt(x["unit"], False)}</small>' if x.get('unit') else ''
-        return (f'<div class="spec"{A(kind, 2)}><div class="sv"><span class="hl">{rt(x.get("value"), False)}</span>{u}</div>'
-                f'<div class="sk">{rt(x.get("label"), False)}</div></div>')
+        mc, mh = more(x)
+        return (f'<div class="spec{mc}"{A(kind, 2)}><div class="sv"><span class="hl">{rt(x.get("value"), False)}</span>{u}</div>'
+                f'<div class="sk">{rt(x.get("label"), False)}</div>{mh}</div>')
     h = (len(specs) + 1) // 2
     L = ''.join(spec(x, 'right') for x in specs[:h])
     R = ''.join(spec(x, 'left') for x in specs[h:])
@@ -299,10 +309,11 @@ def card(x, step, kind='up', extra=''):
     if x.get('lottie'):
         ic = ''
     no = f'<div class="no">{rt(x.get("no"), False)}</div>' if x.get('no') else ''
-    return (f'<div class="card deck{" hot" if x.get("hot") else ""}{extra}"{A(kind, step)}>'
+    mc, mh = more(x)
+    return (f'<div class="card deck{" hot" if x.get("hot") else ""}{extra}{mc}"{A(kind, step)}>'
             + (f'<div class="ico">{ic}</div>' if ic else '') + no
             + (f'<h3>{rt(x.get("title"))}</h3>' if x.get('title') else '')
-            + (f'<p>{rt(x.get("text"))}</p>' if x.get('text') else '') + '</div>')
+            + (f'<p>{rt(x.get("text"))}</p>' if x.get('text') else '') + mh + '</div>')
 
 
 def L_cards(s, c):
@@ -322,9 +333,10 @@ def L_steps(s, c):
             '<line x1="0" y1="3" x2="1000" y2="3" stroke="var(--line2)" stroke-width="4" vector-effect="non-scaling-stroke"/></svg>')
     body = ''
     for x in it:
-        body += (f'<div class="st{" hot" if x.get("hot") else ""}"{A("up", 1)}><i class="dot"></i>'
+        mc, mh = more(x)
+        body += (f'<div class="st{" hot" if x.get("hot") else ""}{mc}"{A("up", 1)}><i class="dot"></i>'
                  + (f'<div class="when">{rt(x.get("when"), False)}</div>' if x.get('when') else '')
-                 + f'<h3>{rt(x.get("title"))}</h3>' + (f'<p>{rt(x.get("text"))}</p>' if x.get('text') else '') + '</div>')
+                 + f'<h3>{rt(x.get("title"))}</h3>' + (f'<p>{rt(x.get("text"))}</p>' if x.get('text') else '') + mh + '</div>')
     return head(s) + bd(f'<div class="tline" style="--n:{len(it)}">{rail}{body}</div>') + note(s, 2)
 
 
@@ -372,8 +384,9 @@ def L_stats(s, c):
         meter = ''
         if x.get('meter') is not None:
             meter = f'<div class="meter"><i data-a="bar" data-v="{max(0, min(1, float(x["meter"])))}" data-step="1"></i></div>'
-        body += (f'<div class="numi"{A("up", 1)}>{stat_value(x)}<div class="k">{rt(x.get("label"))}</div>'
-                 + (f'<div class="d">{rt(x.get("desc"))}</div>' if x.get('desc') else '') + meter + '</div>')
+        mc, mh = more(x)
+        body += (f'<div class="numi{mc}"{A("up", 1)}>{stat_value(x)}<div class="k">{rt(x.get("label"))}</div>'
+                 + (f'<div class="d">{rt(x.get("desc"))}</div>' if x.get('desc') else '') + meter + mh + '</div>')
     # count 는 stat 안쪽이라 같은 단계(1)로
     body = body.replace('data-a="count"', 'data-a="count" data-step="1"')
     return head(s) + bd(f'<div class="nums" style="--n:{len(it)}">{body}</div>') + note(s, 2)
@@ -540,10 +553,11 @@ def ig_rings(s, c):
         if v is None:
             raise DeckError('infographic rings: value 는 숫자(0~100)')
         dec = len(str(x.get('value')).split('.')[1]) if '.' in str(x.get('value')) else 0
-        out += (f'<div class="rg{" hot" if x.get("hot") else ""}"{A("up", 1)}><div class="rgc"><svg viewBox="0 0 200 200">'
+        mc, mh = more(x)
+        out += (f'<div class="rg{" hot" if x.get("hot") else ""}{mc}"{A("up", 1)}><div class="rgc"><svg viewBox="0 0 200 200">'
                 f'<circle class="trk" cx="100" cy="100" r="86"/><circle class="val" cx="100" cy="100" r="86" data-a="ring" data-step="1" data-v="{max(0, min(100, v)) / 100}"/></svg>'
                 f'<div class="rv"><span class="hl" data-a="count" data-step="1" data-to="{v}" data-dec="{dec}" data-sep="0">{attr(x.get("value"))}</span><small>{rt(x.get("unit", "%"), False)}</small></div></div>'
-                f'<div class="k">{rt(x.get("label"))}</div>' + (f'<div class="d">{rt(x.get("desc"))}</div>' if x.get('desc') else '') + '</div>')
+                f'<div class="k">{rt(x.get("label"))}</div>' + (f'<div class="d">{rt(x.get("desc"))}</div>' if x.get('desc') else '') + mh + '</div>')
     return f'<div class="ig-rings" style="--n:{len(it)}">{out}</div>'
 
 
@@ -556,9 +570,10 @@ def ig_funnel(s, c):
     out = ''
     for j, (x, v) in enumerate(zip(it, vals)):
         w = 100 - j * (62 / max(1, len(it) - 1)) if v is None else max(30, 100 * v / top)
-        out += (f'<div class="fn"><div class="fb" style="--w:{w:.1f}%;--o:{1 - j * .5 / len(it):.2f}"{A("grow", 1, None, .14)}>'
+        mc, mh = more(x)
+        out += (f'<div class="fn{mc}"><div class="fb" style="--w:{w:.1f}%;--o:{1 - j * .5 / len(it):.2f}"{A("grow", 1, None, .14)}>'
                 f'<b>{rt(x.get("value"), False)}{rt(x.get("unit", ""), False)}</b></div>'
-                f'<div class="fl"{A("left", 1, None, .14)}><h3>{rt(x.get("label"))}</h3>' + (f'<p>{rt(x.get("desc"))}</p>' if x.get('desc') else '') + '</div></div>')
+                f'<div class="fl"{A("left", 1, None, .14)}><h3>{rt(x.get("label"))}</h3>' + (f'<p>{rt(x.get("desc"))}</p>' if x.get('desc') else '') + '</div>' + mh + '</div>')
     return f'<div class="ig-funnel">{out}</div>'
 
 
@@ -576,8 +591,9 @@ def ig_cycle(s, c):
         p1 = (cx + R * math.cos(a1), cx + R * math.sin(a1))
         arcs += f'<path d="M{p0[0]:.1f} {p0[1]:.1f} A{R} {R} 0 0 1 {p1[0]:.1f} {p1[1]:.1f}" marker-end="url(#ah)"/>'
         X, Y = 50 + 50 * R / cx * math.cos(a), 50 + 50 * R / cx * math.sin(a)
-        nodes += (f'<div class="cn{" hot" if x.get("hot") else ""}" style="left:{X:.2f}%;top:{Y:.2f}%"{A("pop", 1, None, .12)}>'
-                  f'<b>{j + 1:02d}</b><h3>{rt(x.get("title"), False)}</h3></div>')
+        mc, mh = more(x)
+        nodes += (f'<div class="cn{" hot" if x.get("hot") else ""}{mc}" style="left:{X:.2f}%;top:{Y:.2f}%"{A("pop", 1, None, .12)}>'
+                  f'<b>{j + 1:02d}</b><h3>{rt(x.get("title"), False)}</h3>{mh}</div>')
     center = f'<div class="cc"{A("rise")}>{rt(s.get("center"))}</div>' if s.get('center') else ''
     svg = (f'<svg viewBox="0 0 {2 * cx} {2 * cx}"{A("draw", 2)}><defs><marker id="ah" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">'
            f'<path d="M0 0L10 5L0 10z" fill="var(--ac1)" stroke="none"/></marker></defs>{arcs}</svg>')
@@ -595,8 +611,9 @@ def ig_pyramid(s, c):
         x = x if isinstance(x, dict) else {'title': x}
         a, b = j / n, (j + 1) / n
         clip = f'polygon({50 - a * 50:.2f}% 0,{50 + a * 50:.2f}% 0,{50 + b * 50:.2f}% 100%,{50 - b * 50:.2f}% 100%)'
-        out += (f'<div class="py"><div class="ps" style="clip-path:{clip};--o:{.55 + .45 * (j + 1) / n:.2f}"{A("up", 1, None, .14)}><b>{rt(x.get("value") or f"{j + 1:02d}", False)}</b></div>'
-                f'<div class="pt"{A("left", 1, None, .14)}><h3>{rt(x.get("title"))}</h3>' + (f'<p>{rt(x.get("text"))}</p>' if x.get('text') else '') + '</div></div>')
+        mc, mh = more(x)
+        out += (f'<div class="py{mc}"><div class="ps" style="clip-path:{clip};--o:{.55 + .45 * (j + 1) / n:.2f}"{A("up", 1, None, .14)}><b>{rt(x.get("value") or f"{j + 1:02d}", False)}</b></div>'
+                f'<div class="pt"{A("left", 1, None, .14)}><h3>{rt(x.get("title"))}</h3>' + (f'<p>{rt(x.get("text"))}</p>' if x.get('text') else '') + '</div>' + mh + '</div>')
     return f'<div class="ig-pyramid" style="--n:{n}">{out}</div>'
 
 
@@ -612,9 +629,10 @@ def ig_versus(s, c):
         a, b = _num(x.get('left')), _num(x.get('right'))
         m = max(a or 0, b or 0) or 1
         u = rt(x.get('unit', ''), False)
-        out += (f'<div class="vr"><div class="vs l"><span>{rt(x.get("left"), False)}{u}</span><i style="--w:{100 * (a or 0) / m:.1f}%"{A("grow", 2, None, .1)} data-o="100% 50%"></i></div>'
+        mc, mh = more(x)
+        out += (f'<div class="vr{mc}"><div class="vs l"><span>{rt(x.get("left"), False)}{u}</span><i style="--w:{100 * (a or 0) / m:.1f}%"{A("grow", 2, None, .1)} data-o="100% 50%"></i></div>'
                 f'<div class="vl"{A("fade", 2, None, .1)}>{rt(x.get("label"), False)}</div>'
-                f'<div class="vs r"><i style="--w:{100 * (b or 0) / m:.1f}%"{A("grow", 2, None, .1)} data-o="0% 50%"></i><span>{rt(x.get("right"), False)}{u}</span></div></div>')
+                f'<div class="vs r"><i style="--w:{100 * (b or 0) / m:.1f}%"{A("grow", 2, None, .1)} data-o="0% 50%"></i><span>{rt(x.get("right"), False)}{u}</span></div>{mh}</div>')
     return f'<div class="ig-versus">{head_}{out}</div>'
 
 
@@ -731,7 +749,15 @@ def build(deck_path, out_path=None, theme=None, warn=print, minimal_font=True):
         css += f"\n@font-face{{font-family:'{fam}';src:url(data:font/woff2;base64,{base64.b64encode(data).decode()}) format('woff2');font-weight:700}}"
     if D.get('accent'):
         css += f"\n:root{{--ac1:{D['accent']}}}"
-    cfg = {'hold': D.get('hold', .7), 'speed': D.get('speed', 1.1), 'steps': D.get('steps', 'auto'), 'intro': D.get('intro', True)}
+    hv = D.get('hover', T.get('hover', 'light'))
+    hv = {False: 'off', True: 'light', None: 'off'}.get(hv, hv) if isinstance(hv, (bool, type(None))) else str(hv)
+    if hv not in HOVER:
+        raise DeckError('hover 는 off · light · full 중 하나')
+    cur_ = D.get('cursor', 'auto')
+    cur_ = 'off' if cur_ in (False, None, 'off') else 'auto'
+    sig_ = D.get('signature', True) is not False
+    cfg = {'hold': D.get('hold', .7), 'speed': D.get('speed', 1.1), 'steps': D.get('steps', 'auto'), 'intro': D.get('intro', True),
+           'hover': hv, 'cursor': cur_, 'signature': sig_}
     libs = ['gsap.min.js', 'SplitText.min.js', 'ScrollTrigger.min.js', 'lenis.min.js', 'anime.min.js']
     # 테마가 theme.json "lib" 로 부르는 라이브러리
     for k, f in (('pixi', 'pixi.min.js'), ('ogl', 'ogl.min.js'), ('motion', 'motion.min.js'), ('rough', 'rough-notation.min.js')):
@@ -756,6 +782,8 @@ def build(deck_path, out_path=None, theme=None, warn=print, minimal_font=True):
     if c.need & {'echarts', 'd3'}:
         js += script(read(os.path.join(ENGINE, 'viz.js')))
     js += script(read(os.path.join(ENGINE, 'deck.js')))
+    if hv != 'off':
+        js += script(read(os.path.join(ENGINE, 'hover.js')))
     title = html.escape(str(D.get('title') or re.sub(r'(\*\*|==|\n)', ' ', str(slides[0].get('title', '발표')))).strip())
     brand = f'<div id="brand">{rt(D["footer"], False)}</div>' if D.get('footer') else ''
     body = '\n'.join(secs)

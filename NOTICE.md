@@ -7,7 +7,7 @@
 |---|---|---|---|
 | GSAP (+ SplitText, ScrollTrigger) | 3.13.0 | [GSAP Standard License](https://gsap.com/standard-license) (무료, 상업 사용 가능) | 모든 연출 · 제목 줄 등장 · 스크롤 모드 |
 | Lenis | 1.3.4 | MIT | 스크롤로 읽기(`?scroll`) |
-| PixiJS | 8.9.2 | MIT | basic(빛 입자) · sky(구름) 배경 |
+| PixiJS | 8.9.2 | MIT | basic(빛 입자) 배경 |
 | OGL | 1.0.11 | MIT | launch 빛의 고리 셰이더 배경 (필요한 부분만 esbuild로 묶음) |
 | Motion | 11.18.2 | MIT | keynote 스프링 물리(spring → GSAP ease) |
 | Rough Notation | 0.5.1 | MIT | classic · editorial 강조어 손글씨 밑줄 |

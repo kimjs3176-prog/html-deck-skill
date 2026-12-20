@@ -5,6 +5,8 @@
    - 장 바꿈: 빛줄기가 화면을 비스듬히 쓸고 지나감 */
 (function () {
   const U = { t: 0, ring: 0, open: 1, cx: .5, cy: -.18, hue: 0, flow: 0 };
+  /* 커서 쪽으로 빛의 중심이 조금 기움 */
+  const PM = { x: 0, y: 0, tx: 0, ty: 0 };
   let ok = false;
   const FRAG = `precision highp float;
 uniform float t,ring,open,cx,cy,hue,flow;uniform vec2 res;varying vec2 vUv;
@@ -47,6 +49,8 @@ void main(){
       gsap.ticker.add(() => {
         U.t = still ? 12 : (performance.now() - t0) / 1000;
         for (const k of KEYS) uni[k].value = U[k];  /* GSAP이 U에 _gsap 을 붙이므로 정해진 키만 */
+        PM.x += (PM.tx - PM.x) * .04; PM.y += (PM.ty - PM.y) * .04;
+        uni.cx.value += PM.x; uni.cy.value += PM.y;
         renderer.render({ scene: mesh });
       });
       ok = true;
@@ -60,6 +64,7 @@ void main(){
   const BIG = { cover: 1, ending: 1, section: 1, big: 1, question: 1, spotlight: 1 };
   const SPOT = [[.5, -.18], [.18, -.3], [.82, -.3], [.5, 1.25], [.1, 1.2], [.9, 1.2]];
   window.DeckBG = {
+    pointer(x, y) { PM.tx = (x - .5) * .12; PM.ty = (.5 - y) * .08; },
     init() {
       const s = document.createElement('i'); s.className = 'sweep'; document.getElementById('lx').appendChild(s);
       start();

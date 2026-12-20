@@ -31,3 +31,4 @@ html[data-theme=keynote] #bar{height:2px;background:transparent}
 html[data-theme=keynote] #bar i{background:rgba(255,255,255,.35)}
 html[data-theme=keynote] .tbl{border:0}
 html[data-theme=keynote] .tbl .th .td{background:transparent;color:var(--mute)}
+#kn .kl{position:absolute;left:0;top:0;width:1400px;height:1100px;background:radial-gradient(closest-side,rgba(170,190,255,.10),transparent 70%);filter:blur(10px);pointer-events:none}

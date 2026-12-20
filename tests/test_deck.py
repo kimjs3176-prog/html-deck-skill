@@ -69,3 +69,52 @@ def test_report_markers():
     assert c('○ 기술이전 51건') == ('li', 1, '기술이전 51건')
     assert c('- 설명회 연 4회', report=True) == ('li', 2, '설명회 연 4회')
     assert c('## Ⅲ. 성과') == ('h', 2, '성과')
+
+
+# ---------------------------------------------------------------- 테마 공통 기준 (references/THEMES.md)
+import json as _json
+import re as _re
+
+TOKENS = ['--body', '--bg', '--ink', '--ink2', '--mute', '--line', '--line2', '--card', '--card-line', '--card-shadow',
+          '--chip', '--on-ac', '--dim-bg', '--dim-op', '--menu-bg', '--title-font', '--title-weight', '--radius',
+          '--ac1', '--ac2', '--ac3', '--grad', '--glow', '--glow2']
+
+
+@pytest.mark.parametrize('theme', build.THEME_NAMES)
+def test_theme_meets_common_standard(theme):
+    d = os.path.join(ROOT, 'themes', theme)
+    meta = _json.load(open(os.path.join(d, 'theme.json'), encoding='utf-8'))
+    for k in ('label', 'desc', 'dark', 'canvas', 'hover'):
+        assert k in meta, f'{theme}: theme.json 에 {k} 없음'
+    assert meta['hover'] in ('light', 'full')
+    tokens = open(os.path.join(d, 'tokens.css'), encoding='utf-8').read()
+    root = _re.search(r':root\{([^}]*)\}', tokens).group(1)
+    missing = [t for t in TOKENS if t + ':' not in root]
+    assert not missing, f'{theme}: 토큰 없음 {missing}'
+    js = open(os.path.join(d, 'bg.js'), encoding='utf-8').read()
+    assert 'window.DeckBG' in js and 'go(' in js and 'init' in js
+    # 바깥 주소 금지
+    assert not _re.search(r'https?://(?!www\.w3\.org)', tokens + js + meta['canvas'])
+
+
+def test_signature_and_hover_in_every_deck(tmp_path):
+    for t in build.THEME_NAMES:
+        html = open(build.build(os.path.join(EX, 'sample.yaml'), str(tmp_path / f'{t}.html'), t, warn=lambda m: None)[0], encoding='utf-8').read()
+        assert 'function sigGo' in html, t
+        assert '"hover": "' in html and 'data-hover' in html, t
+
+
+def test_hover_and_more(tmp_path):
+    p = tmp_path / 'h.yaml'
+    p.write_text('hover: off\nslides:\n  - layout: cards\n    title: t\n    cards:\n      - {title: a, more: 풀이 한 줄}\n      - {title: b}\n', encoding='utf-8')
+    html = open(build.build(str(p), str(tmp_path / 'h.html'), 'glass', warn=lambda m: None)[0], encoding='utf-8').read()
+    assert '"hover": "off"' in html and 'has-more' in html and '풀이 한 줄' in html
+    assert 'pointerover' not in html  # off 이면 hover.js 빠짐
+    p.write_text('hover: sometimes\nslides:\n  - layout: big\n    title: t\n', encoding='utf-8')
+    with pytest.raises(build.DeckError, match='hover'):
+        build.build(str(p), str(tmp_path / 'x.html'), warn=lambda m: None)
+
+
+def test_removed_themes_stay_removed():
+    for t in ('sky', 'space', 'flight'):
+        assert t not in build.THEME_NAMES and not os.path.isdir(os.path.join(ROOT, 'themes', t))

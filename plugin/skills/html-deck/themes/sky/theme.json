@@ -1,9 +1,0 @@
-{
- "label": "하늘 (밝은 톤)",
- "dark": 0,
- "lib": [
-  "pixi"
- ],
- "canvas": "<canvas id=\"bgfx\" class=\"bg-layer\" width=\"1920\" height=\"1080\"></canvas>",
- "desc": "맑은 하늘과 흐르는 구름(PixiJS). 장마다 고도가 올라가 마지막엔 구름 위로. 가볍고 밝습니다."
-}

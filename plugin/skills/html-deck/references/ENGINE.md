@@ -37,9 +37,10 @@ scripts/check.js        Playwright 점검   scripts/export.py  PNG·PDF·미리�
 1. `scripts/build.py`에 `def L_이름(s, c)` 추가 → `LAYOUTS`에 이름 추가. 장 윗부분은 `head(s)`, 본문은 `bd(...)`, 아래 한 줄은 `note(s, 단계)`.
 2. 스타일은 `engine/deck.src.css`에 `.L-이름 …`으로 추가하고 `scripts/build_css.sh`로 `deck.css`를 다시 만든다.
    DaisyUI 컴포넌트 이름(`steps` `stats` `stat` `label` `menu` `ring` …)과 겹치는 클래스 이름은 피한다.
-3. `examples/sample.yaml`(또는 `showcase.yaml`)에 예시를 넣고 8개 테마 모두에서 `check.js`가 오류·넘침·외톨이 줄 0인지 본다.
+3. `examples/sample.yaml`(또는 `showcase.yaml`)에 예시를 넣고 모든 테마에서 `check.js`가 오류·넘침·외톨이 줄 0인지 본다.
 
 ## 새 테마
+먼저 `references/THEMES.md`(모든 테마가 지키는 기준)를 읽는다.
 `themes/<이름>/`에 `tokens.css`, `bg.js`, `theme.json`을 만들고 `build.py`의 `THEME_NAMES`에 추가한다.
 `theme.json`: `label`, `desc`, `dark`(0/1), `canvas`(배경 마크업), `js`(같이 넣을 스크립트), `lib`(엔진 라이브러리: `pixi` · `ogl` · `motion` · `rough`), `fonts`.
 `tokens.css`에는 색 토큰 뒤에 `html[data-theme=이름] .title{…}`처럼 레이아웃을 테마답게 바꾸는 규칙을 함께 둔다(keynote·launch·classic 참고).
@@ -51,7 +52,9 @@ scripts/check.js        Playwright 점검   scripts/export.py  PNG·PDF·미리�
 | `swap(T, 나가는 장, 들어오는 장, 방향, 들어올 시각)` | 장 바꿈 연출을 타임라인 `T`에 넣음 | keynote: 디졸브 · launch: 빛 쓸기 · classic: 옆으로 밀기 |
 | `anims(A)` | 등장 효과 표 `A`를 바꿈 | keynote: Motion spring을 GSAP ease로 바꿔 `A.flip` `A.pop`에 |
 | `mark` | 제목·설명의 `==강조==`에 Rough Notation (`{type, color, strokeWidth…}` 또는 함수) | classic·editorial: 손글씨 밑줄 |
-| `slideTimeline(tl, i, N, 장)` | 장 타임라인에 테마 연출을 덧붙임 | |
+| `slideTimeline(tl, i, N, 장)` | 장 타임라인에 테마 연출을 덧붙임 | classic: 제목 밑줄 긋기 |
+| `pointer(x, y)` | 커서 위치(0~1)에 배경이 반응 (`hover`가 켜졌을 때) | glass: 빛 덩어리 · basic: 입자 밀어내기 · launch: 빛 중심 · keynote: 조명 |
+| `persist: true` | 장을 숨기지 않음 — 모든 장이 한 캔버스에 늘 보이는 테마 | zoom: 줌 캔버스 |
 
 `bg.js`의 `go()`는 이동에 걸리는 초를 돌려준다 — 엔진은 그 절반쯤 지나서 다음 장 글자를 들인다.
 3D·WebGL을 못 쓰는 PC(`?flat` 또는 초기화 실패)에서는 캔버스를 숨기고 CSS 바탕만 보이게 한다.

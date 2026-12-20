@@ -146,6 +146,7 @@
 
   /* 테마가 등장 효과를 바꿀 수 있음: DeckBG.anims(A) 안에서 A.lines = A.blur 처럼 */
   if (BG.anims) { try { BG.anims(A); } catch (e) { console.warn(e); } }
+  if (MODE !== 'present') BG.persist = false;
 
   /* ---------- 손글씨 강조 ----------
      SplitText 줄 가림막(overflow:hidden) 밖에 대리 상자를 두고 그 상자에 그린다.
@@ -165,6 +166,71 @@
         B._marks.push(a, d);
       });
     });
+  }
+
+  /* ---------- 시그니처: 이어지는 한 줄 ----------
+     모든 테마에 같은 문법으로 들어가는 선 하나. 내용 장에서는 제목 밑줄, 표지·구분·마무리에서는
+     제목 글자 폭만큼, 제목이 없는 장(큰 숫자·인용·질문·제품)에서는 아래 여백 선이 된다.
+     장을 넘기면 오른쪽으로 빠져나가고 다음 장에서 왼쪽부터 다시 그어진다.
+     진한 부분(머리 점까지)의 길이 = 발표가 얼마나 왔는지. 테마는 색(--sig, --sig-base)만 바꾼다.
+     발표 모드에서만 (스크롤·인쇄 모드는 진행 막대). 원고의 signature: false 로 끔. */
+  const SIG = MODE === 'present' && CFG.signature !== false && !QS.has('nosig');
+  let sig = null;
+  if (SIG) {
+    sig = document.createElement('div'); sig.id = 'sig';
+    sig.innerHTML = '<i class="b"></i><i class="a"></i><i class="h"></i>';
+    stage.appendChild(sig);
+    document.documentElement.classList.add('sig');
+  }
+  const SIG_OWN = { cover: 1, ending: 1, section: 1 }, SIG_FOOT = { question: 1, big: 1, quote: 1, spotlight: 1, embed: 1 };
+  function sigTarget(n) {
+    const s = slides[n], lay = s.dataset.layout;
+    const t = s.querySelector(':scope > .title');
+    if (!t || lay in SIG_FOOT) return { x0: 150, x1: 1770, y: 986, foot: 1 };
+    const y = t.offsetTop + t.offsetHeight;
+    if (!(lay in SIG_OWN)) return { x0: t.offsetLeft, x1: t.offsetLeft + t.offsetWidth, y: y + 2 };
+    /* 표지·구분·마무리: 글자가 실제로 차지한 가로 폭 */
+    const sr = s.getBoundingClientRect(), k = sr.width / 1920 || 1, r = document.createRange();
+    let a = Infinity, b = -Infinity;
+    /* 글자(텍스트 노드)만 잰다 — SplitText 줄 상자는 가로 전체라 빼야 함 */
+    const tw = document.createTreeWalker(t, NodeFilter.SHOW_TEXT);
+    for (let nd = tw.nextNode(); nd; nd = tw.nextNode()) {
+      if (!nd.textContent.trim()) continue;
+      r.selectNodeContents(nd);
+      Array.from(r.getClientRects()).forEach(q => { if (q.width > 1) { a = Math.min(a, q.left); b = Math.max(b, q.right); } });
+    }
+    if (!isFinite(a)) return { x0: t.offsetLeft, x1: t.offsetLeft + t.offsetWidth, y: y + 18 };
+    const x0 = (a - sr.left) / k, x1 = (b - sr.left) / k;
+    return { x0, x1: Math.max(x1, x0 + 360), y: y + 18 };
+  }
+  function sigGo(n, mode, delay) {
+    if (!sig) return;
+    const T = sigTarget(n), w = T.x1 - T.x0, p = N > 1 ? n / (N - 1) : 1;
+    const acc = Math.max(14, w * p);
+    const [b, a, h] = sig.children;
+    gsap.killTweensOf([sig, b, a, h]);
+    sig.classList.toggle('foot', !!T.foot);
+    if (mode === 'instant') {
+      gsap.set(sig, { x: T.x0, y: T.y, width: w, autoAlpha: 1 }); gsap.set(b, { scaleX: 1 }); gsap.set(a, { width: acc }); gsap.set(h, { x: acc, autoAlpha: 1 });
+      return;
+    }
+    const tl = gsap.timeline();
+    if (mode !== 'first') {
+      /* 1) 빠져나감: 머리 점이 끝까지 달려가고 선이 오른쪽으로 접힘 */
+      tl.to(a, { width: '100%', duration: .3, ease: 'power2.in' }, 0)
+        .to(h, { x: sig.offsetWidth || w, duration: .3, ease: 'power2.in' }, 0)
+        .to([b, a], { scaleX: 0, transformOrigin: '100% 50%', duration: .32, ease: 'power2.in' }, .22)
+        .to(h, { autoAlpha: 0, duration: .2 }, .38);
+    }
+    /* 2) 다음 장: 왼쪽부터 다시 그어지고, 진한 부분이 지금 위치까지 */
+    tl.set(sig, { x: T.x0, y: T.y, width: w, autoAlpha: 1 }, Math.max(delay, mode === 'first' ? 0 : .56))
+      .set([b, a], { transformOrigin: '0% 50%' })
+      .set(a, { width: 0, scaleX: 1 }).set(h, { x: 0, autoAlpha: 0 })
+      .fromTo(b, { scaleX: 0 }, { scaleX: 1, duration: .9, ease: 'power3.inOut' })
+      .to(h, { autoAlpha: 1, duration: .25 }, '<.15')
+      .to(a, { width: acc, duration: 1.1, ease: 'power3.inOut' }, '<')
+      .to(h, { x: acc, duration: 1.1, ease: 'power3.inOut' }, '<');
+    tl.timeScale(SPEED);
   }
 
   /* ---------- 장마다 타임라인 ---------- */
@@ -202,7 +268,7 @@
   let cur = -1, step = 0, busy = null, drive = null;
   let introLock = false;
   /* 막 만든 tween은 첫 틱 전까지 isActive()가 false라, 직접 끝남 표시(_done)로 판단 */
-  const animating = () => introLock || (busy && busy.isActive()) || (drive && !drive._done);
+  const animating = () => introLock || (busy && !busy._done && busy.progress() < 1) || (drive && !drive._done);
   function playStep(k) {
     const tl = build(cur);
     const from = k === 0 ? 0 : tl.labels['S' + k];
@@ -214,7 +280,9 @@
   }
   function enter(n, dir, instant) {
     const prev = cur; cur = n;
-    slides.forEach((s, j) => { if (j !== n && j !== prev) { s.classList.remove('on'); gsap.set(s, { autoAlpha: 0 }); } });
+    /* BG.persist: 모든 장이 한 캔버스에 늘 보이는 테마(줌 캔버스) — 장을 숨기지 않고 테마가 맡음 */
+    if (!BG.persist) slides.forEach((s, j) => { if (j !== n && j !== prev) { s.classList.remove('on'); gsap.set(s, { autoAlpha: 0 }); } });
+    else slides.forEach((s, j) => { if (j !== n) s.classList.remove('on'); });
     const B = slides[n];
     const tl = build(n); tl.pause(0);
     $$('[data-a]', B).forEach(el => el._finish && 0);
@@ -223,17 +291,20 @@
     document.documentElement.dataset.slide = n + 1;
     document.documentElement.dataset.layout = B.dataset.layout;
     if (instant || RM || prev < 0) {
-      if (prev >= 0) { slides[prev].classList.remove('on'); gsap.set(slides[prev], { autoAlpha: 0 }); }
+      if (prev >= 0) { slides[prev].classList.remove('on'); if (!BG.persist) gsap.set(slides[prev], { autoAlpha: 0 }); }
       B.classList.add('on'); gsap.set(B, { autoAlpha: 1, y: 0 });
+      if (RM || prev === -2 || instant) sigGo(n, 'instant');
       if (RM) { tl.progress(1); step = tl._steps; $$('[data-a]', B).forEach(el => el._finish && el._finish()); ui(); return; }
-      if (n === 0 && prev === -1 && BG.intro) { introLock = true; busy = BG.intro(() => { introLock = false; playStep(0); }); ui(); return; }
+      if (n === 0 && prev === -1 && BG.intro) { introLock = true; busy = BG.intro(() => { introLock = false; sigGo(n, 'first', .2); playStep(0); }); ui(); return; }
+      if (prev === -1 && !instant) sigGo(n, 'first', .3);
       gsap.delayedCall(0, () => playStep(0));
       ui(); return;
     }
     const Aold = slides[prev];
-    const T = gsap.timeline({ onComplete: () => { Aold.classList.remove('on'); gsap.set(Aold, { autoAlpha: 0, clearProps: 'transform,filter' }); } });
+    const T = gsap.timeline({ onComplete() { this._done = true; Aold.classList.remove('on'); if (!BG.persist) gsap.set(Aold, { autoAlpha: 0, clearProps: 'transform,filter' }); } });
     const tin = Math.max(.35, Math.min(travel * .55, 1.6));
     T.call(() => { B.classList.add('on'); }, null, tin);
+    sigGo(n, 'move', BG.persist ? travel : tin);
     /* 장 바꿈: 테마의 DeckBG.swap(T, 나가는 장, 들어오는 장, 방향, 들어올 시각)이 있으면 그것으로 */
     if (BG.swap) BG.swap(T, Aold, B, dir, tin);
     else {
@@ -253,7 +324,7 @@
   function jump(n) {
     n = Math.max(0, Math.min(N - 1, n));
     if (busy) busy.kill(); if (drive) drive.kill(); busy = drive = null;
-    slides.forEach(s => { s.classList.remove('on'); gsap.set(s, { autoAlpha: 0, y: 0 }); });
+    slides.forEach(s => { s.classList.remove('on'); if (!BG.persist) gsap.set(s, { autoAlpha: 0, y: 0 }); });
     cur = -2; enter(n, 1, true);
   }
   function next() {
@@ -264,7 +335,7 @@
   }
   function prev() { if (animating()) return; if (cur > 0) go(cur - 1, -1); }
   function skip() {
-    if (busy && busy.isActive()) busy.progress(1);
+    if (busy && busy.progress() < 1) busy.progress(1);
     if (drive) drive.progress(1);
     const tl = build(cur); tl.progress(1); step = tl._steps;
     $$('[data-a]', slides[cur]).forEach(el => el._finish && el._finish());

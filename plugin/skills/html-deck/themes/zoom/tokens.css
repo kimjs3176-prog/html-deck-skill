@@ -1,0 +1,21 @@
+:root{--body:#E9E4DA;--bg:#F6F2EA;--ink:#1E2230;--ink2:#41475A;--mute:#7A7F8E;--line:rgba(30,34,48,.12);--line2:rgba(30,34,48,.22);--card:#fff;--card-line:rgba(30,34,48,.10);--card-shadow:0 22px 44px -26px rgba(40,30,10,.45);--chip:rgba(30,34,48,.06);--on-ac:#fff;--dim-bg:none;--dim-op:0;--menu-bg:rgba(255,253,248,.97);--sbar:#fff;--photo-shadow:0 26px 50px -26px rgba(40,30,10,.5);--title-font:Pretendard;--title-weight:800;--radius:20px;--ac1:#E4572E;--ac2:#2E86AB;--ac3:#F3A712;--grad:linear-gradient(95deg,#E4572E,#F3A712);--glow:rgba(228,87,46,.10);--glow2:rgba(228,87,46,.4);--ink-strong:#141722;--hero-radius:16px;--hv-shadow:rgba(228,87,46,.35)}
+#pz{z-index:0;overflow:hidden;pointer-events:auto;background:radial-gradient(70% 60% at 50% 40%,#FBF8F2,#EFE9DD);}
+#pz::before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(30,34,48,.12) 1.2px,transparent 1.4px);background-size:36px 36px;opacity:.6}
+#world{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0}
+#pzpath{position:absolute;left:0;top:0;overflow:visible;width:1px;height:1px}
+#pzpath path{fill:none;stroke:rgba(30,34,48,.28);stroke-width:5;stroke-dasharray:2 16;stroke-linecap:round}
+#world .pz-bub{position:absolute;border-radius:50%;background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--c) 26%,#fff),color-mix(in srgb,var(--c) 12%,#fff) 70%);border:6px solid color-mix(in srgb,var(--c) 40%,transparent);box-shadow:0 60px 120px -60px color-mix(in srgb,var(--c) 70%,transparent)}
+#world .pz-f{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:50% 50%}
+#world .pz-f::before{content:"";position:absolute;inset:-14px;border-radius:34px;background:var(--bg);box-shadow:0 50px 90px -40px rgba(40,30,10,.45),0 0 0 2px rgba(30,34,48,.08);transition:box-shadow .3s}
+#world .pz-f.cur::before{box-shadow:0 60px 110px -40px rgba(40,30,10,.5),0 0 0 3px var(--ac1)}
+#world .pz-f.big::before{background:transparent;box-shadow:none}
+html[data-theme=zoom] #world .pz-f.pick{cursor:zoom-in}
+html[data-theme=zoom] #world .pz-f.pick:hover::before{box-shadow:0 60px 110px -40px rgba(40,30,10,.5),0 0 0 8px var(--ac1)}
+html[data-theme=zoom][data-mode=present] .slide{visibility:visible;z-index:auto}
+html[data-theme=zoom] .L-section .no{color:var(--c,var(--ac1));-webkit-text-fill-color:var(--c,var(--ac1));background:none}
+html[data-theme=zoom] .L-section .hl,html[data-theme=zoom] .L-section .kicker{color:var(--c,var(--ac1));-webkit-text-fill-color:var(--c,var(--ac1))}
+html[data-theme=zoom] .card.deck.hot{--card-top:var(--ac1)}
+html[data-theme=zoom] .card.deck::before{height:6px}
+html[data-theme=zoom] #pzhint{position:absolute;left:50%;bottom:40px;z-index:21;translate:-50% 0;font-size:20px;font-weight:700;color:var(--mute);background:rgba(255,253,248,.9);border:1px solid var(--line);border-radius:30px;padding:10px 22px;opacity:0;pointer-events:none;transition:opacity .4s}
+html[data-theme=zoom].pz-over #pzhint{opacity:1}
+html[data-theme=zoom] #bar i{background:var(--grad)}

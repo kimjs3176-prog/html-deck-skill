@@ -4,7 +4,7 @@
 
 <p align="center">
   <img alt="Claude Code skill" src="https://img.shields.io/badge/Claude_Code-skill-d97757">
-  <img alt="Themes" src="https://img.shields.io/badge/themes-8-ff9f43">
+  <img alt="Themes" src="https://img.shields.io/badge/themes-9-ff9f43">
   <img alt="Layouts" src="https://img.shields.io/badge/layouts-20-7c5cff">
   <img alt="Infographics" src="https://img.shields.io/badge/infographics-7-0ea5a0">
   <img alt="Offline" src="https://img.shields.io/badge/offline-single_HTML-2ea44f">
@@ -16,8 +16,12 @@
 1920×1080 무대의 HTML 발표자료로 만듭니다. 디자인과 움직임은 엔진과 테마가 맡고, 쓰는 사람(또는 Claude)은 **무엇을 어느 장에 담을지**만 정합니다.
 결과는 파일 하나라 메일·USB로 옮겨 크롬·엣지에서 바로 엽니다.
 
+어느 테마로 만들어도 같은 **시그니처 — 이어지는 한 줄**이 발표 전체를 꿰뚫습니다. 제목 밑줄이었다가, 장을 넘기면 오른쪽으로 빠져나가 다음 장에서 다시 그어지고, 진한 부분의 길이로 발표가 얼마나 왔는지 보여 줍니다.
+마우스를 올리면 항목이 떠오르고 나머지는 물러나며, 원고에 적어 둔 풀이(`more:`)가 말풍선으로 뜹니다.
+마우스를 잡지 않아도 **자동 커서**가 장마다 강조 항목(`hot`)과 풀이가 있는 항목을 차례로 짚어 줍니다 — 리모컨만으로 발표해도 같은 연출이 납니다.
+
 > **English** — A Claude Code plugin that turns a draft report (.md .txt .docx .hwpx .pdf) or a short YAML talk script into one offline HTML presentation.
-> Eight themes (Keynote-style, product-launch style, classic report, editorial, 3D stage, 3D tree, particles, sky), twenty layouts including
+> Nine themes (classic report, Keynote-style, product-launch style, interactive glass, zoom canvas, editorial, 3D stage, 3D tree, particles) sharing one signature motion — a single continuous line that threads every slide — plus hover interactions, twenty layouts including
 > seven infographic types, built with GSAP, Motion, OGL, Rough Notation, Lenis, PixiJS, Anime.js, Lottie, ECharts, D3, Three.js and Tailwind/DaisyUI.
 
 ## 빠른 시작
@@ -100,26 +104,36 @@ $ python3 scripts/draft.py examples/draft-sample.md --outline
 - `spotlight`: 제품 그림과 사양 공개
 - `table`: 비교표(✓/—, 추천 열 강조)
 
-## 3. 테마 8종
+## 3. 테마 9종
 
 같은 예시 원고(`examples/showcase.yaml`, `examples/sample.yaml`)를 테마만 바꿔 만들었습니다.
 
 <table>
 <tr><td width="50%"><b>keynote</b> 키노트 스타일 · 어두움<br><sub>검은 무대, 큰 글씨, 넉넉한 여백. 흐릿했다 또렷해지는 등장, Motion 스프링으로 '툭' 자리 잡는 카드, 디졸브 장 바꿈</sub><br><img src="docs/previews/showcase-keynote.jpg"></td>
 <td width="50%"><b>launch</b> 언팩 스타일 · 어두움<br><sub>OGL 셰이더로 그린 푸른·보랏빛 빛의 고리. 표지에서 빛이 열리며 시작하고, 장이 바뀔 때 빛이 화면을 쓸고 지나감</sub><br><img src="docs/previews/showcase-launch.jpg"></td></tr>
-<tr><td><b>classic</b> 기본 프레젠테이션 · 밝음<br><sub>흰 바탕, 남색 글씨, 제목 구분선. 표지·구분 장에는 남색 면이 펼쳐지고, 강조어에는 손글씨 밑줄(Rough Notation). 보고와 인쇄용</sub><br><img src="docs/previews/showcase-classic.jpg"></td>
+<tr><td><b>classic</b> 기본 프레젠테이션 · 밝음 · 기본값<br><sub>흰 바탕, 남색 글씨. 표지·마무리는 비스듬히 잘린 남색 면 두 겹, 구분 장은 화면을 덮는 남색과 전체 부 목록, 내용 장 오른쪽 위에 지금 부. 손글씨 밑줄. 보고와 인쇄용</sub><br><img src="docs/previews/showcase-classic.jpg"></td>
+<td><b>glass</b> 인터랙티브 글래스 · 어두움<br><sub>커서를 따라 흐르는 빛 덩어리, 커서 주변에만 드러나는 격자, 마우스를 올리면 3D로 기울며 빛이 반사되는 유리 카드. 짚어 가며 설명·시연</sub><br><img src="docs/previews/showcase-glass.jpg"></td></tr>
+<tr><td><b>zoom</b> 줌 캔버스 · 밝음<br><sub>모든 장이 큰 캔버스 한 장 위에. 카메라가 멀어졌다 다가가며 날아가고, 부마다 색 원. O 키 전체 보기, 장을 눌러 이동, 휠로 둘러보기</sub><br><img src="docs/previews/showcase-zoom.jpg"></td>
 <td><b>stage</b> 3D 무대 · 어두움<br><sub>은은한 3D 공간을 카메라가 장마다 옮겨 감. 면접·개인 발표</sub><br><img src="docs/previews/stage.jpg"></td></tr>
 <tr><td><b>editorial</b> 라이트 에디토리얼 · 밝음<br><sub>종이 바탕과 명조 제목의 잡지형, 손글씨 밑줄. 가장 가볍고 인쇄에 잘 맞음</sub><br><img src="docs/previews/editorial.jpg"></td>
 <td><b>tree</b> 한 그루 · 어두움 · 3D<br><sub>씨앗 → 뿌리 → 새싹 → 줄기 → 수관 → 새벽. 장마다 나무가 자람. 느린 PC는 장면 그림으로 자동 전환</sub><br><img src="docs/previews/tree.jpg"></td></tr>
-<tr><td><b>basic</b> 파티클 · 어두움<br><sub>PixiJS 빛 입자와 오로라. 3D 없이 가벼움</sub><br><img src="docs/previews/basic.jpg"></td>
-<td><b>sky</b> 하늘 · 밝음<br><sub>PixiJS 구름 세 겹. 장마다 고도가 올라감</sub><br><img src="docs/previews/sky.jpg"></td></tr>
+<tr><td colspan="2"><b>basic</b> 파티클 · 어두움<br><sub>PixiJS 빛 입자와 오로라. 입자가 커서를 피하고 별자리 선으로 이어짐. 3D 없이 가벼움</sub><br><img src="docs/previews/basic.jpg" width="50%"></td></tr>
 </table>
+
+### 모든 테마에 공통
+| | |
+|---|---|
+| 시그니처 — 이어지는 한 줄 | 선 하나가 장을 꿰뚫음. 내용 장은 제목 밑줄, 표지·구분·마무리는 제목 폭, 제목 없는 장은 아래 여백 선. 진한 부분 = 진행 정도. 은은하게, 테마는 색만 바꿈 (`signature: false`로 끔) |
+| 마우스 오버 `light` | 올린 항목이 떠오르고 나머지는 물러남 · `more:` 풀이 말풍선 · 표·목차·막대 줄 강조 · 차트 값 풀이 (classic · editorial · zoom) |
+| 마우스 오버 `full` | light + 카드 3D 기울기·빛 반사 · 커서 조명 · 배경 시차 · 배경이 커서에 반응 (keynote · launch · glass · stage · tree · basic) |
+| 자동 커서 | 마우스 없이도 장의 연출이 끝나면 선의 머리 점 모양 커서가 핵심 항목을 짚음 (`cursor: off`로 끔). 사람이 마우스를 움직이면 바로 양보 |
+| 기준 | 새 테마도 같은 원고·한 장 한 누름·같은 조작·오프라인 한 파일 — `references/THEMES.md` |
 
 ## 원고는 이렇게
 
 ```yaml
 title: 신기술 소개
-theme: launch                     # stage · keynote · launch · classic · editorial · tree · basic · sky
+theme: launch                     # classic · keynote · launch · glass · zoom · editorial · stage · tree · basic
 slides:
   - layout: big
     kicker: 처리 속도
@@ -167,6 +181,7 @@ slides:
 | 숫자 + Enter | 그 장으로 |
 | M · N · F | 빠른 이동 목록 · 발표자 메모 · 전체 화면 |
 | Shift + → | 지금 장의 연출 건너뛰기 |
+| O · 휠 · 장 클릭 | (zoom 테마) 전체 보기 · 둘러보기 · 그 장으로 날아가기 |
 
 주소 끝에 붙이는 옵션:
 
@@ -188,7 +203,7 @@ slides:
 | OGL 1 | launch 테마의 빛의 고리 셰이더 |
 | Rough Notation | classic·editorial 테마의 손글씨 밑줄 |
 | Lenis | 스크롤로 읽기 |
-| PixiJS 8 | basic·sky 배경 |
+| PixiJS 8 | basic 배경 |
 | Anime.js | SVG 선 그리기 |
 | Lottie | 움직이는 그림 |
 | ECharts · D3 | 차트 · 관계도 |
