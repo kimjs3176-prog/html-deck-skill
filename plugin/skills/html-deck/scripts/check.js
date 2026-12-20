@@ -40,6 +40,8 @@ const url = q => 'file://' + file + q;
           while ((m = re.exec(t))) { rg.setStart(n, m.index); rg.setEnd(n, m.index + m[0].length); const rs = rg.getClientRects(); if (rs.length) words.push([rs[rs.length - 1].top, m[0]]); }
         }
         if (words.length < 3) return;
+        /* 칸을 나눈 상자(flex·grid: 목차 줄 등)는 안쪽 글 요소가 따로 검사되므로 줄 수를 세지 않음 */
+        if (/flex|grid/.test(getComputedStyle(el).display) && el.children.length > 1) return;
         const lines = []; words.forEach(([t, w]) => { const L = lines.find(l => Math.abs(l.t - t) < 6); L ? L.w.push(w) : lines.push({ t, w: [w] }); });
         lines.sort((a, c) => a.t - c.t);
         /* <br>로 나눈 줄은 원고가 정한 줄이므로, 원고 한 줄이 두 줄 이상으로 접혔을 때만 본다 */

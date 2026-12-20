@@ -1,9 +1,0 @@
-{
- "label": "우주 발사 (3D)",
- "dark": 1,
- "js": [
-  "space-world.js"
- ],
- "canvas": "<canvas id=\"bg3d\" class=\"bg-layer\" width=\"960\" height=\"540\"></canvas>",
- "desc": "표지에서 카운트다운 → 로켓 발사 → 지구 궤도 도착 인트로. 이후 지구·달·고리 행성·별이 도는 우주 배경."
-}

@@ -1,9 +1,0 @@
-{
- "label": "비행 (밝은 톤 · 3D)",
- "dark": 0,
- "js": [
-  "flight-world.js"
- ],
- "canvas": "<canvas id=\"fly\" class=\"bg-layer\" width=\"1152\" height=\"648\"></canvas>",
- "desc": "조종석 시점의 3D 비행. 활주로 → 들판 저공 → 구름 통과 → 구름 바다 위. 고도·속도 계기 표시."
-}

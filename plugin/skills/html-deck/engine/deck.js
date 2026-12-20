@@ -51,6 +51,10 @@
     right: (tl, el, t) => tl.fromTo(el, { autoAlpha: 0, x: 48 }, { autoAlpha: 1, x: 0, duration: .8, ease: 'power3.out' }, t),
     fade: (tl, el, t) => tl.fromTo(el, { autoAlpha: 0 }, { autoAlpha: 1, duration: .8, ease: 'power1.out' }, t),
     pop: (tl, el, t) => tl.fromTo(el, { autoAlpha: 0, scale: .86 }, { autoAlpha: 1, scale: 1, duration: .7, ease: 'back.out(1.6)' }, t),
+    /* 흐림에서 또렷하게 (키노트풍) */
+    blur: (tl, el, t) => tl.fromTo(el, { autoAlpha: 0, y: 14, filter: 'blur(14px)' }, { autoAlpha: 1, y: 0, filter: 'blur(0px)', duration: 1.1, ease: 'power2.out' }, t),
+    /* 큰 글씨가 살짝 커지며 나타남 */
+    rise: (tl, el, t) => tl.fromTo(el, { autoAlpha: 0, scale: .9, filter: 'blur(18px)' }, { autoAlpha: 1, scale: 1, filter: 'blur(0px)', duration: 1.4, ease: 'expo.out' }, t),
     zoom: (tl, el, t) => tl.fromTo(el, { autoAlpha: 0, scale: 1.12, filter: 'blur(10px)' }, { autoAlpha: 1, scale: 1, filter: 'blur(0px)', duration: 1.1, ease: 'power3.out' }, t),
     flip: (tl, el, t) => tl.fromTo(el, { autoAlpha: 0, rotateX: -70, y: 30, transformPerspective: 900, transformOrigin: '50% 0%' }, { autoAlpha: 1, rotateX: 0, y: 0, duration: .9, ease: 'power3.out' }, t),
     /* 제목: 줄 단위로 가림막 아래에서 올라옴 (SplitText) */
@@ -79,6 +83,15 @@
     },
     /* 막대 채우기 */
     bar: (tl, el, t) => { tl.set(el, { autoAlpha: 1 }, t); return tl.fromTo(el, { scaleX: 0, transformOrigin: '0 50%' }, { scaleX: +(el.dataset.v || 1), duration: 1.1, ease: 'power3.out' }, t); },
+    /* 가운데(또는 data-o 기준)에서 양옆으로 자라는 막대 — 깔때기·맞대기 */
+    grow: (tl, el, t) => { tl.set(el, { autoAlpha: 1 }, t); return tl.fromTo(el, { scaleX: 0, transformOrigin: el.dataset.o || '50% 50%' }, { scaleX: 1, duration: 1, ease: 'power3.out' }, t); },
+    /* 원형 진행 고리: <circle data-v="0.72"> 를 0에서 그 비율까지 */
+    ring: (tl, el, t) => {
+      const C = 2 * Math.PI * (+el.getAttribute('r')), v = Math.max(0, Math.min(1, +(el.dataset.v || 0)));
+      tl.set(el, { autoAlpha: 1, strokeDasharray: C }, t);
+      el._finish = () => gsap.set(el, { strokeDashoffset: C * (1 - v) });
+      return tl.fromTo(el, { strokeDashoffset: C }, { strokeDashoffset: C * (1 - v), duration: 1.5, ease: 'power3.inOut' }, t);
+    },
     /* 가로선 긋기 */
     rule: (tl, el, t) => { tl.set(el, { autoAlpha: 1 }, t); return tl.fromTo(el, { scaleX: 0, transformOrigin: '0 50%' }, { scaleX: 1, duration: 1, ease: 'power2.inOut' }, t); },
     /* SVG 선 그리기 — Anime.js가 없을 때의 대체 */
@@ -131,6 +144,29 @@
     };
   }
 
+  /* 테마가 등장 효과를 바꿀 수 있음: DeckBG.anims(A) 안에서 A.lines = A.blur 처럼 */
+  if (BG.anims) { try { BG.anims(A); } catch (e) { console.warn(e); } }
+
+  /* ---------- 손글씨 강조 ----------
+     SplitText 줄 가림막(overflow:hidden) 밖에 대리 상자를 두고 그 상자에 그린다.
+     무대가 transform 으로 확대·축소돼 있어 그린 SVG를 1/k 로 되돌린다. */
+  function unmark(B) { (B._marks || []).forEach(m => m.remove ? m.remove() : 0); B._marks = []; }
+  function mark(B) {
+    unmark(B);
+    const br = B.getBoundingClientRect(), k = br.width / 1920 || 1;
+    $$('.title em.hl, .lead em.hl, blockquote em.hl', B).forEach((em, j) => {
+      Array.from(em.getClientRects()).forEach(r => {
+        const d = document.createElement('i'); d.className = 'mk';
+        Object.assign(d.style, { position: 'absolute', left: (r.left - br.left) / k + 'px', top: (r.top - br.top) / k + 'px', width: r.width / k + 'px', height: r.height / k + 'px', pointerEvents: 'none' });
+        B.appendChild(d);
+        const cfg = Object.assign({ type: 'underline', animate: !RM, animationDuration: 700, padding: 2, strokeWidth: 4, iterations: 1 }, typeof BG.mark === 'function' ? BG.mark(em, j) : BG.mark);
+        const a = RoughNotation.annotate(d, cfg); a.show();
+        if (a._svg) { a._svg.style.transform = `scale(${1 / k})`; a._svg.style.transformOrigin = '0 0'; }
+        B._marks.push(a, d);
+      });
+    });
+  }
+
   /* ---------- 장마다 타임라인 ---------- */
   const tls = [];
   function build(i) {
@@ -153,6 +189,8 @@
       });
       tl.addLabel('E' + k, tl.duration());
     }
+    /* 손글씨 강조(Rough Notation): 테마가 DeckBG.mark 를 주면 제목·설명의 ==강조== 에 밑줄·동그라미 */
+    if (BG.mark && window.RoughNotation) { tl.call(() => unmark(s), null, 0); tl.call(() => mark(s), null, 'E0'); }
     /* 테마가 장 안의 연출을 더할 수 있음 */
     if (BG.slideTimeline) BG.slideTimeline(tl, i, N, s);
     tl._steps = steps;
@@ -187,18 +225,21 @@
     if (instant || RM || prev < 0) {
       if (prev >= 0) { slides[prev].classList.remove('on'); gsap.set(slides[prev], { autoAlpha: 0 }); }
       B.classList.add('on'); gsap.set(B, { autoAlpha: 1, y: 0 });
-      const delay = (prev < 0 && BG.intro && n === 0 && !RM) ? 0 : 0;
       if (RM) { tl.progress(1); step = tl._steps; $$('[data-a]', B).forEach(el => el._finish && el._finish()); ui(); return; }
-      if (n === 0 && prev < 0 && BG.intro) { introLock = true; busy = BG.intro(() => { introLock = false; playStep(0); }); ui(); return; }
-      gsap.delayedCall(delay, () => playStep(0));
+      if (n === 0 && prev === -1 && BG.intro) { introLock = true; busy = BG.intro(() => { introLock = false; playStep(0); }); ui(); return; }
+      gsap.delayedCall(0, () => playStep(0));
       ui(); return;
     }
     const Aold = slides[prev];
-    const T = gsap.timeline({ onComplete: () => { Aold.classList.remove('on'); gsap.set(Aold, { autoAlpha: 0, y: 0 }); } });
-    T.to(Aold, { autoAlpha: 0, y: dir > 0 ? -30 : 30, duration: .45, ease: 'power2.in' }, 0);
+    const T = gsap.timeline({ onComplete: () => { Aold.classList.remove('on'); gsap.set(Aold, { autoAlpha: 0, clearProps: 'transform,filter' }); } });
     const tin = Math.max(.35, Math.min(travel * .55, 1.6));
     T.call(() => { B.classList.add('on'); }, null, tin);
-    T.fromTo(B, { autoAlpha: 0, y: dir > 0 ? 24 : -24 }, { autoAlpha: 1, y: 0, duration: .6, ease: 'power2.out' }, tin);
+    /* 장 바꿈: 테마의 DeckBG.swap(T, 나가는 장, 들어오는 장, 방향, 들어올 시각)이 있으면 그것으로 */
+    if (BG.swap) BG.swap(T, Aold, B, dir, tin);
+    else {
+      T.to(Aold, { autoAlpha: 0, y: dir > 0 ? -30 : 30, duration: .45, ease: 'power2.in' }, 0);
+      T.fromTo(B, { autoAlpha: 0, y: dir > 0 ? 24 : -24 }, { autoAlpha: 1, y: 0, duration: .6, ease: 'power2.out' }, tin);
+    }
     if (dir > 0) T.call(() => playStep(0), null, tin + .05);
     else T.call(() => { tl.progress(1); step = tl._steps; $$('[data-a]', B).forEach(el => el._finish && el._finish()); ui(); }, null, tin);
     T.timeScale(SPEED);
@@ -213,8 +254,7 @@
     n = Math.max(0, Math.min(N - 1, n));
     if (busy) busy.kill(); if (drive) drive.kill(); busy = drive = null;
     slides.forEach(s => { s.classList.remove('on'); gsap.set(s, { autoAlpha: 0, y: 0 }); });
-    const prev = cur; cur = -2; enter(n, 1, prev >= -1 && prev !== -1 ? true : true);
-    if (n !== 0 || !BG.intro) { /* 바로 가기에서는 장 안 연출을 처음부터 재생 */ }
+    cur = -2; enter(n, 1, true);
   }
   function next() {
     if (animating()) return;

@@ -1,0 +1,22 @@
+:root{--body:#000;--bg:#000;--ink:#fff;--ink2:rgba(255,255,255,.76);--mute:rgba(255,255,255,.5);--line:rgba(255,255,255,.12);--line2:rgba(255,255,255,.22);--card:rgba(16,17,26,.62);--card-line:rgba(255,255,255,.14);--card-shadow:0 40px 80px -40px rgba(0,0,0,.95);--chip:rgba(255,255,255,.08);--on-ac:#05060A;--dim-bg:radial-gradient(90% 80% at 50% 50%,rgba(0,0,0,.55),rgba(0,0,0,.15));--dim-op:1;--menu-bg:rgba(10,11,18,.94);--sbar:#fff;--photo-shadow:0 40px 90px -30px rgba(70,80,255,.35);--title-font:Pretendard;--title-weight:800;--radius:26px;--ac1:#8AB8FF;--ac2:#9D7CFF;--ac3:#E79BFF;--grad:linear-gradient(95deg,#B9DAFF 0%,#8AB8FF 22%,#9D7CFF 58%,#E79BFF 100%);--glow:rgba(138,184,255,.13);--glow2:rgba(130,110,255,.85);--hero-radius:0}
+#lxgl{z-index:0;width:1920px;height:1080px}
+#lx{z-index:1;overflow:hidden}
+#lx .sweep{position:absolute;top:-20%;left:0;width:340px;height:140%;background:linear-gradient(90deg,transparent,rgba(180,200,255,.16) 40%,rgba(255,255,255,.42) 50%,rgba(200,180,255,.16) 60%,transparent);transform:rotate(12deg) translateX(-600px);filter:blur(6px);opacity:0;mix-blend-mode:screen}
+html[data-theme=launch] .kicker{color:var(--ac1);letter-spacing:.32em;font-size:22px}
+html[data-theme=launch] .kicker::before{display:none}
+html[data-theme=launch] .title{letter-spacing:-.04em}
+html[data-theme=launch] .title.xl{font-size:140px;line-height:1.02}
+html[data-theme=launch] .L-cover,html[data-theme=launch] .L-ending{align-items:center;text-align:center;padding-left:150px}
+html[data-theme=launch] .L-cover .kicker,html[data-theme=launch] .L-ending .kicker{justify-content:center}
+html[data-theme=launch] .L-cover .who{justify-content:center}
+html[data-theme=launch] .L-ending .fine{text-align:center}
+html[data-theme=launch] .orb{position:relative;right:auto;top:auto;margin:0 0 30px;width:200px;height:200px;order:-1;filter:drop-shadow(0 0 30px var(--glow2))}
+html[data-theme=launch] .orb b{font-size:62px}
+html[data-theme=launch] .L-section .no,html[data-theme=launch] .numi .v .hl,html[data-theme=launch] .L-big .v .hl,html[data-theme=launch] .spec .sv .hl{filter:drop-shadow(0 0 34px rgba(130,110,255,.55))}
+html[data-theme=launch] .card.deck{border:1px solid transparent;background:linear-gradient(rgba(14,15,24,.78),rgba(14,15,24,.78)) padding-box,linear-gradient(140deg,rgba(255,255,255,.34),rgba(255,255,255,.05) 38%,rgba(157,124,255,.5)) border-box;backdrop-filter:blur(18px)}
+html[data-theme=launch] .card.deck::before{display:none}
+html[data-theme=launch] .card.deck.hot{background:linear-gradient(160deg,rgba(40,44,90,.85),rgba(14,15,24,.85) 55%) padding-box,var(--grad) border-box;box-shadow:0 0 60px -10px rgba(130,110,255,.45),var(--card-shadow)}
+html[data-theme=launch] .tline .dot{background:#000;border-color:var(--ac1);box-shadow:0 0 18px var(--glow2)}
+html[data-theme=launch] .tline .st.hot .dot{background:var(--grad)}
+html[data-theme=launch] .tbl{backdrop-filter:blur(18px)}
+html[data-theme=launch] .tbl .th .td.hc{background:var(--grad)}

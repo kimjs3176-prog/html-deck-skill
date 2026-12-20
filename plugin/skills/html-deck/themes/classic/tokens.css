@@ -1,0 +1,30 @@
+:root{--body:#E7EBF1;--bg:#fff;--ink:#0F1B2D;--ink2:#3A4658;--mute:#6B7687;--line:rgba(15,27,45,.10);--line2:rgba(15,27,45,.2);--card:#fff;--card-line:#E1E6EE;--card-shadow:0 14px 34px -22px rgba(15,27,45,.35);--chip:#F1F4F8;--on-ac:#fff;--dim-bg:none;--dim-op:0;--menu-bg:rgba(255,255,255,.97);--sbar:#fff;--photo-shadow:0 24px 50px -28px rgba(15,27,45,.5);--title-font:Pretendard;--title-weight:800;--radius:16px;--ac1:#1F5BD8;--ac2:#2F7BF5;--ac3:#0EA5A0;--grad:linear-gradient(90deg,#1F5BD8,#2F7BF5);--glow:rgba(31,91,216,.08);--glow2:rgba(31,91,216,.35);--ink-strong:#0A1424;--hero-radius:12px}
+#cl{z-index:0}
+#cl .panel{position:absolute;right:0;top:0;bottom:0;width:0;background:linear-gradient(160deg,#0E2552,#163A85 60%,#1F5BD8);overflow:hidden}
+#cl .panel::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(135deg,rgba(255,255,255,.05) 0 2px,transparent 2px 26px)}
+#cl .top{position:absolute;left:0;top:0;width:100%;height:10px;background:var(--grad);transform-origin:0 50%}
+#cl .foot{position:absolute;left:150px;right:150px;bottom:92px;height:1px;background:var(--line2)}
+html[data-theme=classic] .hl{background:none;-webkit-text-fill-color:var(--ac1);color:var(--ac1)}
+html[data-theme=classic] .kicker{color:var(--ac1);font-size:23px;letter-spacing:.08em}
+html[data-theme=classic] .kicker::before{width:14px;height:14px;border-radius:3px}
+html[data-theme=classic] .slide:not(.L-cover):not(.L-section):not(.L-ending):not(.L-question):not(.L-big):not(.L-quote):not(.L-spotlight)>.title{font-size:64px;padding-bottom:26px;border-bottom:2px solid var(--line)}
+html[data-theme=classic] .slide{padding-top:96px}
+html[data-theme=classic] .L-cover .title.xl{font-size:104px}
+html[data-theme=classic] .L-cover,html[data-theme=classic] .L-ending{padding-right:760px}
+html[data-theme=classic] .orb{right:170px;filter:drop-shadow(0 20px 40px rgba(0,0,0,.35))}
+html[data-theme=classic] .orb b{-webkit-text-fill-color:#fff;color:#fff}
+html[data-theme=classic] .L-section{color:#fff}
+html[data-theme=classic] .L-section .title,html[data-theme=classic] .L-section .kicker{color:#fff}
+html[data-theme=classic] .L-section .no{-webkit-text-fill-color:rgba(255,255,255,.92);color:#fff}
+html[data-theme=classic] .L-section .lead{color:rgba(255,255,255,.72)}
+html[data-theme=classic] .L-section .hl{-webkit-text-fill-color:#9CC0FF;color:#9CC0FF}
+html[data-theme=classic] .card.deck.hot{--card-top:var(--ac1)}
+html[data-theme=classic] .card.deck::before{height:5px}
+html[data-theme=classic] .sbar{border:1px solid var(--card-line)}
+html[data-theme=classic] .tline .dot{background:#fff}
+html[data-theme=classic] .tline .st.hot .dot{background:var(--ac1)}
+html[data-theme=classic] .tbl .th .td{background:#0F1B2D;color:#fff}
+html[data-theme=classic] .tbl .th .td.hc{background:var(--ac1)}
+html[data-theme=classic] #pg{bottom:40px}
+html[data-theme=classic] #bar{display:none}
+html[data-theme=classic] .L-ending .fine{right:760px}

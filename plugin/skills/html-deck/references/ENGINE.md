@@ -5,10 +5,11 @@ engine/deck.js          런타임: 무대 맞춤, 장 타임라인(GSAP), 넘김
 engine/viz.js           ECharts 차트 옵션, D3 관계도 (chart·network 장이 있을 때만 들어감)
 engine/deck.src.css     스타일 원본 (Tailwind 3 + DaisyUI 4) → scripts/build_css.sh → engine/deck.css
 themes/<이름>/tokens.css  색·글꼴 토큰 (--bg --ink --ac1 --ac2 --ac3 --grad --card …)
-themes/<이름>/bg.js     배경: window.DeckBG = { init(), go(i, N, dir, instant) → 이동 초, intro?(done) }
+themes/<이름>/bg.js     배경·테마 훅: window.DeckBG = { init(), go(i, N, dir, instant) → 이동 초, intro?(done), swap?(), anims?(A), mark? }
 themes/<이름>/theme.json 이름·설명·캔버스 마크업·같이 넣을 파일
-vendor/                 GSAP 3.13(SplitText·ScrollTrigger) · Lenis · PixiJS 8 · Anime.js 3 · Lottie · ECharts 5 · D3 7 · Pretendard
-scripts/build.py        원고 → HTML (레이아웃 함수 L_<이름>)
+vendor/                 GSAP 3.13(SplitText·ScrollTrigger) · Lenis · PixiJS 8 · OGL 1 · Motion 11 · Rough Notation · Anime.js 3 · Lottie · ECharts 5 · D3 7 · Pretendard
+scripts/build.py        원고 → HTML (레이아웃 함수 L_<이름>, 인포그래픽 ig_<종류>)
+scripts/draft.py        초안(.md .txt .docx .hwpx .pdf) → 뼈대 원고 (구조 나누기 + 레이아웃 고르기)
 scripts/check.js        Playwright 점검   scripts/export.py  PNG·PDF·미리보기
 ```
 
@@ -19,6 +20,9 @@ scripts/check.js        Playwright 점검   scripts/export.py  PNG·PDF·미리�
 | 종류 | 움직임 |
 |---|---|
 | up · down · left · right · fade · pop · zoom · flip | 기본 등장 |
+| blur · rise | 흐림에서 또렷하게 / 큰 글씨가 살짝 커지며 (키노트풍) |
+| grow | 가운데(또는 `data-o`)에서 자라는 막대 — 깔때기·맞대기 |
+| ring | 원형 진행 고리 `<circle data-v="0.72">` |
 | lines | 제목: 줄마다 가림막 아래에서 올라옴 (SplitText) |
 | chars | 글자 단위 등장 (짧은 큰 글씨) |
 | count | 숫자 세어 올라가기 (`data-to`, `data-dec`, `data-sep`) |
@@ -33,10 +37,21 @@ scripts/check.js        Playwright 점검   scripts/export.py  PNG·PDF·미리�
 1. `scripts/build.py`에 `def L_이름(s, c)` 추가 → `LAYOUTS`에 이름 추가. 장 윗부분은 `head(s)`, 본문은 `bd(...)`, 아래 한 줄은 `note(s, 단계)`.
 2. 스타일은 `engine/deck.src.css`에 `.L-이름 …`으로 추가하고 `scripts/build_css.sh`로 `deck.css`를 다시 만든다.
    DaisyUI 컴포넌트 이름(`steps` `stats` `stat` `label` `menu` `ring` …)과 겹치는 클래스 이름은 피한다.
-3. `examples/sample.yaml`에 예시를 넣고 7개 테마 모두에서 `check.js`가 오류·넘침·외톨이 줄 0인지 본다.
+3. `examples/sample.yaml`(또는 `showcase.yaml`)에 예시를 넣고 8개 테마 모두에서 `check.js`가 오류·넘침·외톨이 줄 0인지 본다.
 
 ## 새 테마
 `themes/<이름>/`에 `tokens.css`, `bg.js`, `theme.json`을 만들고 `build.py`의 `THEME_NAMES`에 추가한다.
-`theme.json`: `label`, `desc`, `dark`(0/1), `canvas`(배경 마크업), `js`(같이 넣을 스크립트), `lib`(["pixi"] 등 엔진 라이브러리), `fonts`.
+`theme.json`: `label`, `desc`, `dark`(0/1), `canvas`(배경 마크업), `js`(같이 넣을 스크립트), `lib`(엔진 라이브러리: `pixi` · `ogl` · `motion` · `rough`), `fonts`.
+`tokens.css`에는 색 토큰 뒤에 `html[data-theme=이름] .title{…}`처럼 레이아웃을 테마답게 바꾸는 규칙을 함께 둔다(keynote·launch·classic 참고).
+
+테마 훅 (모두 선택):
+| 훅 | 하는 일 | 예 |
+|---|---|---|
+| `intro(done)` | 처음 표지를 열 때 연출, 끝나면 `done()` — 그동안 입력 잠금 | launch: 빛이 한 점에서 열림 |
+| `swap(T, 나가는 장, 들어오는 장, 방향, 들어올 시각)` | 장 바꿈 연출을 타임라인 `T`에 넣음 | keynote: 디졸브 · launch: 빛 쓸기 · classic: 옆으로 밀기 |
+| `anims(A)` | 등장 효과 표 `A`를 바꿈 | keynote: Motion spring을 GSAP ease로 바꿔 `A.flip` `A.pop`에 |
+| `mark` | 제목·설명의 `==강조==`에 Rough Notation (`{type, color, strokeWidth…}` 또는 함수) | classic·editorial: 손글씨 밑줄 |
+| `slideTimeline(tl, i, N, 장)` | 장 타임라인에 테마 연출을 덧붙임 | |
+
 `bg.js`의 `go()`는 이동에 걸리는 초를 돌려준다 — 엔진은 그 절반쯤 지나서 다음 장 글자를 들인다.
 3D·WebGL을 못 쓰는 PC(`?flat` 또는 초기화 실패)에서는 캔버스를 숨기고 CSS 바탕만 보이게 한다.

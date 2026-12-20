@@ -2,13 +2,13 @@
 
 ```yaml
 title: 브라우저 탭에 보일 제목         # 없으면 첫 장 제목
-theme: stage                          # tree · stage · basic · editorial · sky · flight · space
+theme: classic                        # stage · keynote · launch · classic · editorial · tree · basic · sky
 footer: 소속 · 이름                    # 화면 왼쪽 아래 작은 글씨 (선택)
 steps: auto                           # auto: 한 장에 한 번 누름 / click: 장 안 단계마다 누름
 speed: 1.1                            # 연출 속도 (1 = 기본, 클수록 빠름)
 hold: 0.7                             # auto에서 장 안 단계 사이 쉬는 초
 accent: "#FF7A00"                     # (선택) 강조색 하나만 바꾸기
-intro: true                           # space 테마 표지의 발사 인트로 (false면 생략)
+intro: true                           # launch 테마 표지의 '빛이 열리는' 인트로 (false면 생략)
 slides:
   - layout: cover
     ...
@@ -17,7 +17,7 @@ slides:
 ## 글 꾸미기 (모든 글 칸 공통)
 | 쓰기 | 결과 |
 |---|---|
-| `==강조==` | 테마 그라디언트 색 글씨 |
+| `==강조==` | 테마 그라디언트 색 글씨 (classic·editorial은 강조색 + 손글씨 밑줄) |
 | `**굵게**` | 굵은 글씨 |
 | `"첫 줄\n둘째 줄"` | 줄바꿈 (YAML에서는 큰따옴표 안에서 `\n`) |
 
@@ -26,7 +26,19 @@ slides:
 - 거의 모든 장에 `kicker`(작은 머리말), `badge`(머리말 옆 알약), `title`, `lead`(한 줄 설명), `note`(아래 한 줄)를 쓸 수 있다.
 - `title` 크기: `size: xl | l | s` (기본은 중간).
 
-## 레이아웃 15종
+## 테마 8종
+| 테마 | 느낌 | 어울리는 발표 |
+|---|---|---|
+| `stage` | 어두운 3D 무대, 카메라가 천천히 이동 | 면접·개인 발표 |
+| `keynote` | 검은 무대, 큰 글씨, 흐림→또렷 등장, 스프링 물리(Motion) | 한 장 한 메시지 강연·발표 |
+| `launch` | 칠흑 + 푸른·보랏빛 빛의 고리(OGL 셰이더), 빛이 쓸고 지나가는 장 바꿈 | 신기술·신제품 공개, 성과 하이라이트 |
+| `classic` | 흰 바탕·남색, 제목 구분선, 표지·구분 장의 남색 면, 손글씨 밑줄 | 사내 보고·제안·인쇄 |
+| `editorial` | 종이 바탕 + 명조 제목, 손글씨 밑줄 | 차분한 읽을거리·인쇄 |
+| `tree` | 장마다 자라는 3D 나무 | 성장 이야기 |
+| `basic` | PixiJS 빛 입자·오로라 | 가볍고 어두운 일반 발표 |
+| `sky` | PixiJS 구름, 장마다 고도가 오름 | 밝고 가벼운 발표 |
+
+## 레이아웃 20종
 
 ### cover — 표지
 ```yaml
@@ -37,13 +49,33 @@ slides:
   lead: 나를 **한 줄로** 소개
   ring: AX                            # (선택) 오른쪽 그라디언트 링 안의 짧은 글자
 ```
-space 테마는 표지에서 카운트다운 → 로켓 발사 → 궤도 도착 뒤 제목이 나온다(약 11초, `intro: false`로 끔).
+keynote·launch는 표지를 가운데 정렬로, `ring`은 제목 위 작은 고리로 놓는다. launch는 처음 열 때 빛이 한 점에서 열린 뒤(약 2.5초) 제목이 나온다.
 
 ### section — 구분 장
 `no: "02"`, `title`, `lead`, `kicker`. 성과·장(章)을 나눌 때.
 
 ### question — 질문 장
 `lead`(앞부분, 옅게) + `title`(큰 질문) + `note`.
+
+### big — 한 방 (아주 큰 숫자·말 하나)
+```yaml
+- layout: big
+  kicker: 처리 속도
+  value: "3.2"          # 숫자면 0부터 세어 올라감. 글자도 됨(IP68). 없으면 title 이 아주 크게
+  unit: 배
+  title: 같은 일을 ==세 배 넘게 빨리== 끝냅니다
+  note: 기존 방식 대비, 시험 환경 기준
+```
+키노트·언팩식으로 한 장에 한 가지만 말할 때. 마지막 '한 문장 정리'에도 쓴다(`value` 없이 `title`만).
+
+### agenda — 목차 2~8개
+```yaml
+- layout: agenda
+  title: 오늘 말씀드릴 것
+  items: [추진 배경, {title: 성과, text: 숫자로 보는 결과}, 향후 계획]
+  current: 2            # (선택) 지금 다룰 항목만 진하게 — 구분 장 대신 '지금 여기' 표시로 다시 써도 좋다
+```
+5개 이상이면 두 열로 놓인다.
 
 ### cards — 카드 1~6장
 ```yaml
@@ -80,6 +112,59 @@ chart:
   highlight: 2         # (선택) 이 막대만 강조색, 나머지는 흐리게 (계열 하나일 때)
 points: [옆에 놓을 설명, 한 줄씩]
 side: right            # 설명 위치 right | left
+```
+
+### table — 표
+```yaml
+- layout: table
+  title: 세 가지 방식 중 ==고르실 수 있습니다==
+  columns: [항목, 통상실시, 전용실시, 공동연구]    # 2~6열, 첫 열은 왼쪽 정렬·굵게
+  highlight: 2                                    # (선택) 강조할 열 번호(1부터)
+  rows:                                           # 1~8줄, 칸 수 = columns 수
+    - [기술료, 정액+경상, 협의, 별도]
+    - [기술 지원, true, true, true]               # true → ✓ , false → —
+```
+줄이 차례로 올라온다.
+
+### infographic — 인포그래픽 7종
+모든 종류에 `kicker` `title` `lead` `note` `points`(옆 설명, ratio·rings·funnel·pyramid·matrix에서)를 함께 쓸 수 있다.
+
+**ratio — 픽토그램 (몇 중 몇)**
+```yaml
+type: ratio
+value: 7                 # 강조할 개수
+total: 10                # 전체 개수 (1~100, 10개씩 줄)
+icon: person             # person · house · tree · box · drop · bolt · star · car
+big: 70%                 # (선택) 왼쪽 큰 글자. 없으면 "7/10"
+label: 설문 응답자 중 불편을 겪는 비율
+```
+**rings — 진행 고리 1~4개** — `items: [{value: 92, unit: "%", label: 정확도, desc: 목표 85%, hot: true}]` (value 0~100, 고리가 그 비율만큼 그려지며 숫자가 올라감)
+
+**funnel — 깔때기 2~6단** — `items: [{label: 설명회 참석, value: "1,200", unit: 명, desc: …}]` (막대 너비 = 첫 단 대비 비율, 최소 30%)
+
+**cycle — 순환 3~6단계** — `center: "가운데\n글"`, `items: [{title: 수집, text: 오른쪽에 붙는 설명, hot: true}]` (화살표 고리가 그려지고 단계가 차례로)
+
+**pyramid — 피라미드 2~5층 (위 → 아래)** — `items: [{title: 맨 위(가장 작고 중요), text: 설명, value: "01"}]`
+
+**versus — 맞대기 비교 1~6줄**
+```yaml
+type: versus
+left: {name: 기존 방식}
+right: {name: 새 기술}          # 오른쪽이 강조색
+rows:
+  - {label: 처리 시간, left: 48, right: 15, unit: 분}   # 막대 길이 = 그 줄의 큰 값 대비
+```
+**matrix — 2×2 매트릭스** — `axes: {x: 적용 난이도, y: 기대 효과}`, `items:` 4개(왼위·오른위·왼아래·오른아래 순, cards와 같은 칸 `icon` `title` `text` `hot`)
+
+### spotlight — 제품·결과물 공개
+```yaml
+- layout: spotlight
+  kicker: 한눈에 보기
+  title: 손바닥 크기에 ==모든 기능==을
+  image: assets/product.png        # 배경 지운 PNG가 가장 좋음 (가운데, 아래에 빛)
+  caption: 그림 설명
+  specs:                           # 0~4개, 반씩 왼쪽·오른쪽
+    - {value: "120", unit: g, label: 무게}
 ```
 
 ### photos — 사진 1~4장

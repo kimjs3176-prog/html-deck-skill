@@ -2,13 +2,14 @@
 """원고(deck.yaml) + 사진 → 인터넷 없이 열리는 HTML 발표자료 한 파일.
 
     python3 scripts/build.py examples/sample.yaml -o out/sample.html
-    python3 scripts/build.py deck.yaml --theme space        # 테마만 바꿔 보기
+    python3 scripts/build.py deck.yaml --theme keynote      # 테마만 바꿔 보기
     python3 scripts/build.py --list                          # 테마·레이아웃 목록
 
 원고 형식은 docs/WRITING.md, 레이아웃은 docs/LAYOUTS.md 를 보세요.
 """
 import argparse
 import base64
+import math
 import html
 import io
 import json
@@ -23,9 +24,9 @@ except ImportError:  # pragma: no cover
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ENGINE, VENDOR, THEMES = (os.path.join(ROOT, d) for d in ('engine', 'vendor', 'themes'))
-THEME_NAMES = ['tree', 'stage', 'basic', 'editorial', 'sky', 'flight', 'space']
-LAYOUTS = ['cover', 'section', 'question', 'cards', 'steps', 'compare', 'stats', 'chart', 'photos', 'search',
-           'network', 'plan', 'quote', 'ending', 'embed']
+THEME_NAMES = ['stage', 'keynote', 'launch', 'classic', 'editorial', 'tree', 'basic', 'sky']
+LAYOUTS = ['cover', 'section', 'question', 'big', 'agenda', 'cards', 'steps', 'compare', 'stats', 'chart', 'table',
+           'infographic', 'photos', 'spotlight', 'search', 'network', 'plan', 'quote', 'ending', 'embed']
 
 
 class DeckError(Exception):
@@ -103,6 +104,17 @@ ICONS = {
     'patent': '<circle cx="12" cy="9" r="6"/><path d="M9 14.5L7 22l5-3 5 3-2-7.5"/><path d="M10 9h3a1.5 1.5 0 0 0 0-3h-3v6"/>',
     'building': '<rect x="4" y="3" width="16" height="18" rx="1"/><path d="M8 7h2M14 7h2M8 11h2M14 11h2M8 15h2M14 15h2M10 21v-3h4v3"/>',
     'arrow': '<path d="M5 12h14M13 6l6 6-6 6"/>',
+}
+# 인포그래픽 픽토그램(채운 도형, 24x24)
+PICTO = {
+    'person': '<circle cx="12" cy="5.2" r="3.6"/><path d="M5.5 23v-9.2A4.8 4.8 0 0 1 10.3 9h3.4a4.8 4.8 0 0 1 4.8 4.8V23z"/>',
+    'house': '<path d="M12 2.5 2 11h3v11h5.5v-6.5h3V22H19V11h3z"/>',
+    'tree': '<path d="M12 1.5 4 13h4l-4 5.5h6.5V23h3v-4.5H20L16 13h4z"/>',
+    'box': '<path d="M12 1.5 2.5 6.5v11L12 22.5l9.5-5v-11zM12 4l6.6 3.4L12 10.8 5.4 7.4z"/>',
+    'drop': '<path d="M12 1.5C9 6.5 4.5 11 4.5 15.5a7.5 7.5 0 0 0 15 0C19.5 11 15 6.5 12 1.5z"/>',
+    'bolt': '<path d="M13.5 1 3.5 14h7l-1.5 9 11-13.5h-7z"/>',
+    'star': '<path d="M12 1.8l3.2 6.6 7.2 1-5.2 5.1 1.3 7.2L12 18.3l-6.5 3.4 1.3-7.2L1.6 9.4l7.2-1z"/>',
+    'car': '<path d="M5 6.5h14l3 6.5v6.5h-3a2.5 2.5 0 0 1-5 0h-4a2.5 2.5 0 0 1-5 0H2V13zM6.4 8.5 4.8 12h14.4l-1.6-3.5z"/>',
 }
 
 
@@ -199,6 +211,87 @@ def L_section(s, c):
 def L_question(s, c):
     lead = f'<p class="lead"{A("fade")}>{rt(s["lead"])}</p>' if s.get('lead') else ''
     return f'{lead}<h2 class="title"{A("lines", 0, .25)}>{rt(s.get("title"))}</h2>' + note(s, 1)
+
+
+def L_big(s, c):
+    """한 장에 한 가지: 아주 큰 숫자·말 한 개 + 그 뜻 한 줄 (키노트·언팩식 '한 방')."""
+    k = f'<div class="kicker"{A("fade")}>{rt(s.get("kicker"), False)}</div>' if s.get('kicker') else ''
+    big, st = '', 0
+    if s.get('value') not in (None, ''):
+        v = stat_value(s)
+        if 'data-a="count"' not in v:
+            v = v.replace('<div class="v', f'<div{A("rise")} class="v', 1)
+        big, st = f'<div class="big">{v}</div>', 1
+    t = f'<h2 class="title{" xl" if not big else ""}"{A("blur" if big else "lines", st)}>{rt(s.get("title"))}</h2>' if s.get('title') else ''
+    lead = f'<p class="lead"{A("up", st)}>{rt(s["lead"])}</p>' if s.get('lead') else ''
+    return k + big + t + lead + note(s, st + 1)
+
+
+def L_agenda(s, c):
+    it = s.get('items') or []
+    if not 2 <= len(it) <= 8:
+        raise DeckError('agenda: 항목은 2~8개')
+    cur = int(s.get('current') or 0)
+    body = ''
+    for j, x in enumerate(it, 1):
+        x = x if isinstance(x, dict) else {'title': x}
+        cls = ' on' if cur == j else (' off' if cur else '')
+        body += (f'<li class="ag{cls}"{A("up", 1, None, .08)}><b class="num">{j:02d}</b><div>'
+                 f'<h3>{rt(x.get("title"))}</h3>' + (f'<p>{rt(x.get("text"))}</p>' if x.get('text') else '') + '</div></li>')
+    cols = 1 if len(it) <= 4 else 2
+    return head(s) + bd(f'<ol class="agenda" style="--c:{cols}">{body}</ol>') + note(s, 2)
+
+
+def cell(v):
+    if v is True:
+        return '<span class="ok">' + icon('check') + '</span>'
+    if v is False or v is None:
+        return '<span class="no-v">—</span>'
+    return rt(v, False)
+
+
+def L_table(s, c):
+    cols = s.get('columns') or []
+    rows = s.get('rows') or []
+    if not 2 <= len(cols) <= 6:
+        raise DeckError('table: columns 는 2~6개')
+    if not 1 <= len(rows) <= 8:
+        raise DeckError('table: rows 는 1~8줄')
+    hc = int(s.get('highlight') or 0)  # 강조할 열 (1부터)
+    def row(cells, cls, a):
+        out = ''
+        for j, v in enumerate(cells, 1):
+            out += f'<div class="td{" hc" if j == hc else ""}">{cell(v)}</div>'
+        return f'<div class="tr {cls}"{a}>{out}</div>'
+    body = row([str(x) for x in cols], 'th', A('fade', 1))
+    for i, r in enumerate(rows, 1):
+        r = list(r) if isinstance(r, (list, tuple)) else [r]
+        if len(r) != len(cols):
+            raise DeckError(f'table: {i}번째 줄 칸 수({len(r)})가 columns({len(cols)})와 다릅니다')
+        body += row(r, 'tb', A('up', 1, None, .09))
+    tc = ' '.join(['1.25fr'] + ['1fr'] * (len(cols) - 1))
+    return head(s) + bd(f'<div class="tbl" style="--tc:{tc}">{body}</div>') + note(s, 2)
+
+
+def L_spotlight(s, c):
+    """제품·결과물 공개: 가운데 큰 그림(배경 지운 PNG가 가장 좋음) + 양옆 사양 숫자 최대 4개."""
+    specs = s.get('specs') or []
+    if len(specs) > 4:
+        raise DeckError('spotlight: specs 는 0~4개')
+    src = s.get('image') or s.get('src')
+    d = image_data(src, c.base, c.warn)
+    img = f'<img src="{d}" alt="{attr(s.get("caption") or s.get("title"))}">' if d else f'<div class="ph"><b>그림</b>{attr(os.path.basename(str(src or "")))}</div>'
+    cap = f'<figcaption>{rt(s.get("caption"), False)}</figcaption>' if s.get('caption') else ''
+    hero = f'<figure class="hero"{A("rise", 1)}><i class="halo"></i>{img}{cap}</figure>'
+    def spec(x, kind):
+        x = x if isinstance(x, dict) else {'value': x}
+        u = f'<small>{rt(x["unit"], False)}</small>' if x.get('unit') else ''
+        return (f'<div class="spec"{A(kind, 2)}><div class="sv"><span class="hl">{rt(x.get("value"), False)}</span>{u}</div>'
+                f'<div class="sk">{rt(x.get("label"), False)}</div></div>')
+    h = (len(specs) + 1) // 2
+    L = ''.join(spec(x, 'right') for x in specs[:h])
+    R = ''.join(spec(x, 'left') for x in specs[h:])
+    return head(s) + bd(f'<div class="spot{" solo" if not specs else ""}"><div class="specs l">{L}</div>{hero}<div class="specs r">{R}</div></div>') + note(s, 3)
 
 
 def card(x, step, kind='up', extra=''):
@@ -414,6 +507,142 @@ def L_embed(s, c):
     return head(s) + bd(f'<div class="split" style="--cols:{"1.4fr 1fr" if side else "1fr"};height:620px">{box}{side}</div>')
 
 
+# ---------------------------------------------------------------- 인포그래픽
+def _num(v):
+    try:
+        return float(str(v).replace(',', '').replace('%', ''))
+    except (TypeError, ValueError):
+        return None
+
+
+def ig_ratio(s, c):
+    """픽토그램: '10명 중 7명' — 아이콘 total 개 중 value 개를 강조."""
+    total, val = int(s.get('total') or 10), _num(s.get('value'))
+    if val is None or not 1 <= total <= 100 or not 0 <= val <= total:
+        raise DeckError('infographic ratio: value(0~total) 와 total(1~100) 이 필요합니다')
+    shape = PICTO.get(str(s.get('icon') or 'person'), PICTO['person'])
+    cols = 10 if total >= 10 else total
+    gap = .03 if total <= 20 else (.012 if total <= 50 else .006)
+    icons = ''.join(f'<svg class="pi{" on" if j < round(val) else ""}" viewBox="0 0 24 24"{A("pop", 1, None, gap)}>{shape}</svg>' for j in range(total))
+    big = s.get('big') or f'{int(val) if val == int(val) else val}/{total}'
+    stat = stat_value({'value': big, 'unit': s.get('unit')}).replace('data-a="count"', 'data-a="count" data-step="1"')
+    lab = f'<div class="k">{rt(s.get("label"))}</div>' if s.get('label') else ''
+    return f'<div class="ig-ratio" style="--cols:{cols}"><div class="numi"{A("up", 1)}>{stat}{lab}</div><div class="picto">{icons}</div></div>'
+
+
+def ig_rings(s, c):
+    it = s.get('items') or []
+    if not 1 <= len(it) <= 4:
+        raise DeckError('infographic rings: items 1~4개 (value 는 0~100)')
+    out = ''
+    for x in it:
+        v = _num(x.get('value'))
+        if v is None:
+            raise DeckError('infographic rings: value 는 숫자(0~100)')
+        dec = len(str(x.get('value')).split('.')[1]) if '.' in str(x.get('value')) else 0
+        out += (f'<div class="rg{" hot" if x.get("hot") else ""}"{A("up", 1)}><div class="rgc"><svg viewBox="0 0 200 200">'
+                f'<circle class="trk" cx="100" cy="100" r="86"/><circle class="val" cx="100" cy="100" r="86" data-a="ring" data-step="1" data-v="{max(0, min(100, v)) / 100}"/></svg>'
+                f'<div class="rv"><span class="hl" data-a="count" data-step="1" data-to="{v}" data-dec="{dec}" data-sep="0">{attr(x.get("value"))}</span><small>{rt(x.get("unit", "%"), False)}</small></div></div>'
+                f'<div class="k">{rt(x.get("label"))}</div>' + (f'<div class="d">{rt(x.get("desc"))}</div>' if x.get('desc') else '') + '</div>')
+    return f'<div class="ig-rings" style="--n:{len(it)}">{out}</div>'
+
+
+def ig_funnel(s, c):
+    it = s.get('items') or []
+    if not 2 <= len(it) <= 6:
+        raise DeckError('infographic funnel: items 2~6개')
+    vals = [_num(x.get('value')) for x in it]
+    top = max([v for v in vals if v] or [1])
+    out = ''
+    for j, (x, v) in enumerate(zip(it, vals)):
+        w = 100 - j * (62 / max(1, len(it) - 1)) if v is None else max(30, 100 * v / top)
+        out += (f'<div class="fn"><div class="fb" style="--w:{w:.1f}%;--o:{1 - j * .5 / len(it):.2f}"{A("grow", 1, None, .14)}>'
+                f'<b>{rt(x.get("value"), False)}{rt(x.get("unit", ""), False)}</b></div>'
+                f'<div class="fl"{A("left", 1, None, .14)}><h3>{rt(x.get("label"))}</h3>' + (f'<p>{rt(x.get("desc"))}</p>' if x.get('desc') else '') + '</div></div>')
+    return f'<div class="ig-funnel">{out}</div>'
+
+
+def ig_cycle(s, c):
+    it = s.get('items') or []
+    if not 3 <= len(it) <= 6:
+        raise DeckError('infographic cycle: items 3~6개')
+    n, R, cx = len(it), 300, 380
+    arcs, nodes = '', ''
+    for j, x in enumerate(it):
+        x = x if isinstance(x, dict) else {'title': x}
+        a = -math.pi / 2 + 2 * math.pi * j / n
+        a0, a1 = a + .34, a + 2 * math.pi / n - .34
+        p0 = (cx + R * math.cos(a0), cx + R * math.sin(a0))
+        p1 = (cx + R * math.cos(a1), cx + R * math.sin(a1))
+        arcs += f'<path d="M{p0[0]:.1f} {p0[1]:.1f} A{R} {R} 0 0 1 {p1[0]:.1f} {p1[1]:.1f}" marker-end="url(#ah)"/>'
+        X, Y = 50 + 50 * R / cx * math.cos(a), 50 + 50 * R / cx * math.sin(a)
+        nodes += (f'<div class="cn{" hot" if x.get("hot") else ""}" style="left:{X:.2f}%;top:{Y:.2f}%"{A("pop", 1, None, .12)}>'
+                  f'<b>{j + 1:02d}</b><h3>{rt(x.get("title"), False)}</h3></div>')
+    center = f'<div class="cc"{A("rise")}>{rt(s.get("center"))}</div>' if s.get('center') else ''
+    svg = (f'<svg viewBox="0 0 {2 * cx} {2 * cx}"{A("draw", 2)}><defs><marker id="ah" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">'
+           f'<path d="M0 0L10 5L0 10z" fill="var(--ac1)" stroke="none"/></marker></defs>{arcs}</svg>')
+    descs = ''.join(f'<li{A("left", 2)}><b>{j + 1:02d}</b>{rt((x if isinstance(x, dict) else {}).get("text"))}</li>' for j, x in enumerate(it) if isinstance(x, dict) and x.get('text'))
+    side = f'<ul class="cdesc">{descs}</ul>' if descs else ''
+    return f'<div class="ig-cycle{" wside" if side else ""}"><div class="cwrap">{svg}{center}{nodes}</div>{side}</div>'
+
+
+def ig_pyramid(s, c):
+    it = s.get('items') or []
+    if not 2 <= len(it) <= 5:
+        raise DeckError('infographic pyramid: items 2~5개 (위 → 아래)')
+    n, out = len(it), ''
+    for j, x in enumerate(it):
+        x = x if isinstance(x, dict) else {'title': x}
+        a, b = j / n, (j + 1) / n
+        clip = f'polygon({50 - a * 50:.2f}% 0,{50 + a * 50:.2f}% 0,{50 + b * 50:.2f}% 100%,{50 - b * 50:.2f}% 100%)'
+        out += (f'<div class="py"><div class="ps" style="clip-path:{clip};--o:{.55 + .45 * (j + 1) / n:.2f}"{A("up", 1, None, .14)}><b>{rt(x.get("value") or f"{j + 1:02d}", False)}</b></div>'
+                f'<div class="pt"{A("left", 1, None, .14)}><h3>{rt(x.get("title"))}</h3>' + (f'<p>{rt(x.get("text"))}</p>' if x.get('text') else '') + '</div></div>')
+    return f'<div class="ig-pyramid" style="--n:{n}">{out}</div>'
+
+
+def ig_versus(s, c):
+    L, R = s.get('left') or {}, s.get('right') or {}
+    rows = s.get('rows') or []
+    if not rows or not 1 <= len(rows) <= 6:
+        raise DeckError('infographic versus: left·right 이름과 rows 1~6줄 (label, left, right)')
+    head_ = (f'<div class="vh"><div class="vn l"{A("left", 1)}>{rt(L.get("name") if isinstance(L, dict) else L, False)}</div><div></div>'
+             f'<div class="vn r hot"{A("right", 1)}>{rt(R.get("name") if isinstance(R, dict) else R, False)}</div></div>')
+    out = ''
+    for x in rows:
+        a, b = _num(x.get('left')), _num(x.get('right'))
+        m = max(a or 0, b or 0) or 1
+        u = rt(x.get('unit', ''), False)
+        out += (f'<div class="vr"><div class="vs l"><span>{rt(x.get("left"), False)}{u}</span><i style="--w:{100 * (a or 0) / m:.1f}%"{A("grow", 2, None, .1)} data-o="100% 50%"></i></div>'
+                f'<div class="vl"{A("fade", 2, None, .1)}>{rt(x.get("label"), False)}</div>'
+                f'<div class="vs r"><i style="--w:{100 * (b or 0) / m:.1f}%"{A("grow", 2, None, .1)} data-o="0% 50%"></i><span>{rt(x.get("right"), False)}{u}</span></div></div>')
+    return f'<div class="ig-versus">{head_}{out}</div>'
+
+
+def ig_matrix(s, c):
+    it = s.get('items') or []
+    if len(it) != 4:
+        raise DeckError('infographic matrix: items 는 4개 (왼위 · 오른위 · 왼아래 · 오른아래)')
+    ax = s.get('axes') or {}
+    cells = ''.join(card(x if isinstance(x, dict) else {'title': x}, 1, 'pop') for x in it)
+    xl = f'<div class="mx-x"{A("fade", 1)}>{rt(ax.get("x"), False)}<i></i></div>' if ax.get('x') else ''
+    yl = f'<div class="mx-y"{A("fade", 1)}>{rt(ax.get("y"), False)}<i></i></div>' if ax.get('y') else ''
+    return f'<div class="ig-matrix">{yl}<div class="mx">{cells}</div>{xl}</div>'
+
+
+IG = {'ratio': ig_ratio, 'rings': ig_rings, 'funnel': ig_funnel, 'cycle': ig_cycle, 'pyramid': ig_pyramid, 'versus': ig_versus, 'matrix': ig_matrix}
+
+
+def L_infographic(s, c):
+    kind = s.get('type')
+    if kind not in IG:
+        raise DeckError(f'infographic.type 은 {" · ".join(IG)} 중 하나')
+    g = IG[kind](s, c)
+    side = side_list(s, 3)
+    if side and kind not in ('versus', 'cycle'):
+        return head(s) + bd(f'<div class="split" style="--cols:1.5fr 1fr">{g}{side}</div>') + note(s, 4)
+    return head(s) + bd(g) + note(s, 4)
+
+
 RENDER = {k: globals()['L_' + k] for k in LAYOUTS}
 
 
@@ -491,7 +720,7 @@ def build(deck_path, out_path=None, theme=None, warn=print, minimal_font=True):
         notes = rt(s.get('notes'), False) if s.get('notes') else ''
         secs.append(f'<section class="slide L-{lay}" data-layout="{lay}" data-title="{attr(title[:40])}" data-notes="{attr(notes)}">{inner}</section>')
     # 화면에 쓰인 글자 → 폰트 줄이기
-    visible = re.sub(r'<[^>]+>', ' ', ''.join(secs)) + html.unescape(''.join(secs)) + '빠른 이동메모 없음고도속도'
+    visible = re.sub(r'<[^>]+>', ' ', ''.join(secs)) + html.unescape(''.join(secs)) + '빠른 이동메모 없음'
     font, did = subset_font(os.path.join(VENDOR, 'PretendardVariable.woff2'), visible) if minimal_font else (read(os.path.join(VENDOR, 'PretendardVariable.woff2'), 'rb'), False)
     css = read(os.path.join(ENGINE, 'deck.css'))
     css = css.replace('var(--font-pretendard)', 'url(data:font/woff2;base64,' + base64.b64encode(font).decode() + ')')
@@ -504,8 +733,10 @@ def build(deck_path, out_path=None, theme=None, warn=print, minimal_font=True):
         css += f"\n:root{{--ac1:{D['accent']}}}"
     cfg = {'hold': D.get('hold', .7), 'speed': D.get('speed', 1.1), 'steps': D.get('steps', 'auto'), 'intro': D.get('intro', True)}
     libs = ['gsap.min.js', 'SplitText.min.js', 'ScrollTrigger.min.js', 'lenis.min.js', 'anime.min.js']
-    if 'pixi' in c.need:
-        libs.append('pixi.min.js')
+    # 테마가 theme.json "lib" 로 부르는 라이브러리
+    for k, f in (('pixi', 'pixi.min.js'), ('ogl', 'ogl.min.js'), ('motion', 'motion.min.js'), ('rough', 'rough-notation.min.js')):
+        if k in c.need:
+            libs.append(f)
     if 'echarts' in c.need:
         libs.append('echarts.common.min.js')
     if 'd3' in c.need:

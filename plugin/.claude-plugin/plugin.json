@@ -1,8 +1,8 @@
 {
   "name": "html-deck",
   "displayName": "HTML Deck",
-  "description": "Write the talk as a short YAML script (text, numbers, photos) and get one offline HTML presentation: 1920x1080 stage, one press per slide with auto-played in-slide motion, quick jump, speaker notes, scroll-reading and PDF export. Seven themes and fifteen layouts.",
-  "version": "1.0.0",
+  "description": "Write the talk as a short YAML script (text, numbers, photos) — or hand over a draft report (.md .txt .docx .hwpx .pdf) to be structured into slides — and get one offline HTML presentation: 1920x1080 stage, one press per slide with auto-played in-slide motion, quick jump, speaker notes, scroll-reading and PDF export. Eight themes (Keynote-style, product-launch style, classic report, light editorial, 3D stage, 3D tree, particles, sky), twenty layouts including seven infographic types (pictogram ratio, progress rings, funnel, cycle, pyramid, versus, 2x2 matrix), built with GSAP, Motion, OGL, Rough Notation, Lenis, PixiJS, Anime.js, Lottie, ECharts, D3, Three.js and Tailwind/DaisyUI.",
+  "version": "1.1.0",
   "author": {
     "name": "Kim Jinseon",
     "url": "https://github.com/kimjs3176-prog"
@@ -10,5 +10,17 @@
   "homepage": "https://github.com/kimjs3176-prog/html-deck-skill",
   "repository": "https://github.com/kimjs3176-prog/html-deck-skill",
   "license": "MIT",
-  "keywords": ["presentation", "slides", "html", "gsap", "three.js", "echarts", "d3", "korean"]
+  "keywords": [
+    "presentation",
+    "slides",
+    "html",
+    "infographic",
+    "keynote",
+    "gsap",
+    "ogl",
+    "echarts",
+    "d3",
+    "hwpx",
+    "korean"
+  ]
 }
