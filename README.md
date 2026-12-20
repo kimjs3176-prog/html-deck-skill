@@ -24,9 +24,10 @@
 
 **1. 설치** — Claude Code에서
 ```
-/plugin install html-deck --marketplace kimjs3176-prog/html-deck-skill
+/plugin marketplace add kimjs3176-prog/html-deck-skill
+/plugin install html-deck@html-deck-skill
 ```
-(이전 버전은 `/plugin marketplace add kimjs3176-prog/html-deck-skill` 뒤 `/plugin install html-deck@html-deck-skill`)
+플러그인 없이 쓰려면 `plugin/skills/html-deck` 폴더를 `~/.claude/skills/`에 복사해도 됩니다.
 
 **2. 맡기기** — 이렇게 요청합니다.
 - "이 보고서(hwpx)로 발표자료 만들어 줘"
