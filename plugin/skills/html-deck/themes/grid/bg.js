@@ -16,6 +16,19 @@
     anims(A) {
       A.flip = (tl, el, t) => tl.fromTo(el, { autoAlpha: 0, clipPath: 'inset(0 0 100% 0)' }, { autoAlpha: 1, clipPath: 'inset(0 0 0% 0)', duration: .6, ease: 'expo.out', clearProps: 'clipPath' }, t);
     },
+    intro(done) {
+      if (window.DECK && DECK.intro === false) { done(); return null; }
+      const s = document.querySelector('.slide'), lay = s ? s.dataset.layout : '';
+      const side = lay === 'cover' || lay === 'ending', full = lay in DARK;
+      const tl = gsap.timeline();
+      tl.fromTo('#gd .lines', { autoAlpha: 0, scale: 1.04 }, { autoAlpha: 1, scale: 1, duration: 1, ease: 'expo.out' }, 0);
+      if (side || full) {
+        tl.fromTo('#gd .ink', { clipPath: 'inset(0 0 0 100%)' }, { clipPath: full ? 'inset(0 0 0 0%)' : 'inset(0 0 0 62%)', duration: 1, ease: 'expo.inOut', overwrite: true }, .15);
+        if (side) tl.fromTo('#gd .red', { scaleY: 0, transformOrigin: '50% 0' }, { scaleY: 1, duration: .8, ease: 'expo.inOut', overwrite: true }, .75);
+      }
+      tl.call(done, null, side || full ? 1.1 : .6);
+      return tl;
+    },
     go(i, N, dir, instant) {
       const all = document.querySelectorAll('.slide'), s = all[i], lay = s ? s.dataset.layout : '';
       const side = lay === 'cover' || lay === 'ending', full = lay in DARK, d = instant ? 0 : .9;

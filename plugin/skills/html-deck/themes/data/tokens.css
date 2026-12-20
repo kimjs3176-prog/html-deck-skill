@@ -40,3 +40,6 @@ html[data-theme=data] .compare .arrow svg{filter:drop-shadow(0 0 8px #22D3EE)}
 html[data-theme=data] .compare .specs dt{font-family:var(--mono);font-size:22px;letter-spacing:.04em}
 html[data-theme=data] .tbl .th .td{background:rgba(34,211,238,.12);color:#22D3EE;font-family:var(--mono);letter-spacing:.06em}
 html[data-theme=data] .L-section .no{font-family:var(--mono);font-weight:500;-webkit-text-fill-color:#22D3EE;color:#22D3EE;background:none;text-shadow:0 0 40px rgba(34,211,238,.5)}
+html[data-theme=data] .sbar{color:var(--ink);border:1px solid var(--card-line);box-shadow:0 0 0 1px rgba(34,211,238,.15),0 20px 50px -20px #000}
+html[data-theme=data] .sbar svg{stroke:#22D3EE}
+html[data-theme=data] .sbar .q::after{background:#22D3EE}

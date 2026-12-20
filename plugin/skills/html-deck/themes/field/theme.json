@@ -1,0 +1,22 @@
+{
+ "label": "데이터 들판 (3D)",
+ "dark": 1,
+ "hover": "full",
+ "js": [
+  "world.bundle.js"
+ ],
+ "canvas": "<div id=\"fd\" class=\"bg-layer\"><canvas id=\"fd3d\" width=\"1920\" height=\"1080\"></canvas><i class=\"veil\"></i></div>",
+ "desc": "짙은 숲색 밤 들판에 수천 개의 데이터 기둥이 물결처럼 오르내리고, 빛 씨앗이 떠오릅니다. 처음 열면 기둥이 바닥에서 솟고, 장이 넘어갈수록 카메라가 들판을 따라 한 방향으로 이어서 돕니다. 민트·라임 강조, 고정폭 눈썹 글씨, 반투명 판. 공공 AI·데이터·성과 발표에 맞습니다.",
+ "fonts": [
+  {
+   "file": "fonts/BricolageGrotesque.woff2",
+   "family": "Bricolage Grotesque",
+   "weight": "400 800"
+  },
+  {
+   "file": "fonts/JetBrainsMono.woff2",
+   "family": "JetBrains Mono",
+   "weight": "400 600"
+  }
+ ]
+}

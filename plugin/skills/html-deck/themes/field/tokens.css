@@ -1,0 +1,35 @@
+:root{--body:#04110C;--bg:#04110C;--ink:#ECF7F1;--ink2:#C3DACE;--mute:#9DBCAD;--line:rgba(150,240,200,.16);--line2:rgba(150,240,200,.32);--card:rgba(6,26,19,.72);--card-line:rgba(150,240,200,.18);--card-shadow:0 30px 70px -30px rgba(0,0,0,.85),inset 0 1px 0 rgba(255,255,255,.04);--chip:rgba(94,242,168,.07);--on-ac:#04110C;--dim-bg:linear-gradient(90deg,rgba(3,14,10,.88) 0%,rgba(3,14,10,.62) 46%,rgba(3,14,10,.34) 100%);--dim-op:1;--menu-bg:rgba(3,14,10,.95);--sbar:#0B1F17;--photo-shadow:0 40px 110px -30px rgba(0,0,0,.9);--title-font:Pretendard;--title-weight:800;--radius:28px;--ac1:#5EF2A8;--ac2:#C8F26B;--ac3:#2FD3C2;--grad:linear-gradient(95deg,#5EF2A8,#C8F26B);--glow:rgba(94,242,168,.12);--glow2:rgba(94,242,168,.5);--ink-strong:#fff;--hv-shadow:rgba(94,242,168,.4);--spot:rgba(94,242,168,.08);--glare:rgba(200,255,230,.12);--sig:#5EF2A8;--sig-base:rgba(150,240,200,.2);--up:#5EF2A8;--down:#FFC46B;--mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;--disp:'Bricolage Grotesque',Pretendard,sans-serif}
+#fd{z-index:0;background:radial-gradient(120% 90% at 70% 30%,#0E3A2C,#04110C 70%)}
+#fd canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#fd .veil{position:absolute;inset:0;pointer-events:none;background:linear-gradient(0deg,rgba(3,14,10,.55),transparent 30%),linear-gradient(90deg,rgba(3,14,10,.55),transparent 55%)}
+html[data-theme=field] .kicker{font-family:var(--mono);font-weight:600;font-size:22px;letter-spacing:.14em;text-transform:uppercase;color:#5EF2A8}
+html[data-theme=field] .kicker::before{width:34px;height:2px;border-radius:0;background:#5EF2A8}
+html[data-theme=field] .title{letter-spacing:-.045em}
+html[data-theme=field] .hl{background:none;-webkit-text-fill-color:#5EF2A8;color:#5EF2A8}
+html[data-theme=field][data-layout=cover] .hl,html[data-theme=field][data-layout=ending] .hl{-webkit-text-fill-color:#C8F26B;color:#C8F26B}
+html[data-theme=field] .badge.deck{font-family:var(--mono);background:rgba(94,242,168,.08);color:#5EF2A8;border:1px solid rgba(150,240,200,.32);letter-spacing:.06em}
+html[data-theme=field] .card.deck{background:var(--card);border:1px solid var(--card-line);backdrop-filter:blur(14px) saturate(1.2)}
+html[data-theme=field] .card.deck.hot{border-color:#5EF2A8;background:linear-gradient(180deg,rgba(94,242,168,.16),var(--card) 70%)}
+html[data-theme=field] .card.deck .no,html[data-theme=field] .compare .lbl,html[data-theme=field] .tline .when{font-family:var(--mono);letter-spacing:.08em;color:#5EF2A8}
+html[data-theme=field] .numi .v{font-variant-numeric:tabular-nums}
+html[data-theme=field] .numi .k{font-family:var(--mono);letter-spacing:.06em}
+html[data-theme=field] .L-section .no{background:none;-webkit-text-fill-color:transparent;color:transparent;-webkit-text-stroke:2px #5EF2A8}
+html[data-theme=field] .tbl .th .td{background:rgba(94,242,168,.12);color:#5EF2A8;font-family:var(--mono);letter-spacing:.06em}
+html[data-theme=field] .sbar{color:var(--ink);border:1px solid var(--card-line)}
+html[data-theme=field] .sbar svg{stroke:#5EF2A8}
+html[data-theme=field] .tline .s-now .pill{color:#C8F26B;border-color:#C8F26B;background:rgba(200,242,107,.12)}
+/* 원안 타이포: 고정폭 눈썹(짧은 선) · 굵은 제목 · 숫자는 Bricolage · 단원 번호는 외곽선 */
+html[data-theme=field] .kicker{font-size:20px;letter-spacing:.14em}
+html[data-theme=field] .title{font-size:76px;font-weight:800;letter-spacing:-.045em;line-height:1.08}
+html[data-theme=field] .title.xl{font-size:118px;letter-spacing:-.055em;line-height:1.04}
+html[data-theme=field] .lead{font-size:30px;font-weight:450;color:var(--mute);letter-spacing:-.02em}
+html[data-theme=field] .lead b,html[data-theme=field] .lead strong{color:var(--ink)}
+html[data-theme=field][data-layout=cover] .hl,html[data-theme=field][data-layout=ending] .hl{font-family:var(--disp);font-weight:800;letter-spacing:-.04em}
+html[data-theme=field] .numi .v,html[data-theme=field] .big .v,html[data-theme=field] .spec .sv,html[data-theme=field] .L-big .num{font-family:var(--disp);font-weight:700;letter-spacing:-.045em}
+html[data-theme=field] .L-section .no{font-family:var(--disp);font-size:190px;font-weight:800;letter-spacing:-.06em;line-height:.8}
+html[data-theme=field] .L-ending .title{font-size:150px;letter-spacing:-.06em;line-height:.98}
+html[data-theme=field] #bar{top:0;bottom:auto;height:3px;background:transparent}
+html[data-theme=field] #bar i{background:linear-gradient(90deg,#5EF2A8,#C8F26B)}
+html[data-theme=field] #pg{font-family:var(--mono);font-size:18px;letter-spacing:.06em}
+html[data-theme=field] .L-org .en{font-family:var(--mono)}
+html[data-theme=field] .bui .hd,html[data-theme=field] .bui small{font-family:var(--mono)}

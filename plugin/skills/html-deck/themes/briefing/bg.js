@@ -10,6 +10,20 @@
     anims(A) {
       A.flip = (tl, el, t) => tl.fromTo(el, { autoAlpha: 0, y: 30 }, { autoAlpha: 1, y: 0, duration: .7, ease: 'power3.out' }, t);
     },
+    intro(done) {
+      if (window.DECK && DECK.intro === false) { done(); return null; }
+      const s = document.querySelector('.slide'), lay = s ? s.dataset.layout : '';
+      const deco = lay === 'cover' || lay === 'ending';
+      const tl = gsap.timeline();
+      tl.fromTo('#bf .paper', { autoAlpha: 0 }, { autoAlpha: 1, duration: .7, ease: 'power1.out' }, 0);
+      if (deco || lay === 'section') tl.fromTo('#bf .corner', { autoAlpha: 1, scale: 1, clipPath: 'inset(0 0 100% 100%)' }, { clipPath: 'inset(0 0 0% 0%)', duration: 1.1, ease: 'expo.inOut', clearProps: 'clipPath', overwrite: true }, .2);
+      if (deco) {
+        tl.fromTo('#bf .fold', { autoAlpha: 0, x: 40, y: -40 }, { autoAlpha: 1, x: 0, y: 0, duration: .7, ease: 'power3.out', overwrite: true }, .5)
+          .fromTo('#bf .rule', { autoAlpha: 1, scaleX: 0 }, { scaleX: 1, duration: 1.2, ease: 'expo.inOut', overwrite: true }, .35);
+      }
+      tl.call(done, null, .9);
+      return tl;
+    },
     go(i, n, dir, instant) {
       const s = document.querySelectorAll('.slide')[i], lay = s ? s.dataset.layout : '';
       const deco = lay === 'cover' || lay === 'ending', sec = lay === 'section', d = instant ? 0 : .8;

@@ -68,6 +68,17 @@
       A.flip = (tl, el, t) => tl.fromTo(el, { autoAlpha: 0, y: 24, filter: 'blur(6px)' }, { autoAlpha: 1, y: 0, filter: 'blur(0px)', duration: .6, ease: 'power3.out', clearProps: 'filter' }, t);
     },
     pointer(x, y) { px = x * W; py = y * H; },
+    intro(done) {
+      if (window.DECK && DECK.intro === false) { done(); return null; }
+      const tl = gsap.timeline();
+      tl.fromTo('#dt canvas', { autoAlpha: 0 }, { keyframes: [{ autoAlpha: .5, duration: .08 }, { autoAlpha: .1, duration: .08 }, { autoAlpha: .8, duration: .1 }, { autoAlpha: .3, duration: .06 }, { autoAlpha: 1, duration: .3 }], ease: 'none' }, .1)
+        .fromTo('#dt .br', { autoAlpha: 0, scale: 2.2 }, { autoAlpha: 1, scale: 1, duration: .8, ease: 'expo.out', stagger: .06 }, 0)
+        .fromTo('#dt .hud span', { autoAlpha: 0, clipPath: 'inset(0 100% 0 0)' }, { autoAlpha: 1, clipPath: 'inset(0 0% 0 0)', duration: .7, ease: 'steps(14)', stagger: .15, clearProps: 'clipPath' }, .45);
+      const o = { y: -10 };
+      tl.to(o, { y: H + 130, duration: 1.1, ease: 'power2.inOut', onUpdate() { scan = o.y; }, onComplete() { scan = -1; } }, .35);
+      tl.call(done, null, 1.0);
+      return tl;
+    },
     go(i, n, dir, instant) {
       const s = document.querySelectorAll('.slide')[i], lay = s ? s.dataset.layout : '';
       const on = lay === 'cover' || lay === 'ending';

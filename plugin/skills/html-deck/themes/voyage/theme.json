@@ -1,0 +1,9 @@
+{
+ "label": "행성 항해 (줌 캔버스 · 우주)",
+ "dark": 1,
+ "hover": "light",
+ "data": ["voyage.js"],
+ "js": ["../zoom/bg.js"],
+ "canvas": "<div id=\"pz\" class=\"bg-layer\"><i class=\"neb\"></i><i class=\"stars s1\"></i><i class=\"stars s2\"></i><i class=\"stars s3\"></i><div id=\"world\"><svg id=\"pzpath\"></svg></div><i id=\"ship\"><b></b></i></div><div id=\"pzhint\"></div>",
+ "desc": "줌 캔버스를 우주로 옮긴 판. 단원 하나가 행성 하나가 되고, 그 단원의 내용 장들은 행성 궤도를 도는 정거장처럼 둘레에 놓입니다. 장을 넘기면 빛나는 항적을 남기며 별 사이를 항해해 다음 정거장·다음 행성으로 건너갑니다(멀리 갈수록 별빛이 길게 늘어남). 처음엔 행성계 전체를 보여 주고 O 키로 언제든 전체 보기. 큰 그림·여러 단원을 오가는 비전·전략·기획 발표에 맞습니다."
+}

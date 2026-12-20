@@ -4,8 +4,8 @@
 
 <p align="center">
   <img alt="Claude Code skill" src="https://img.shields.io/badge/Claude_Code-skill-d97757">
-  <img alt="Themes" src="https://img.shields.io/badge/themes-12-ff9f43">
-  <img alt="Layouts" src="https://img.shields.io/badge/layouts-20-7c5cff">
+  <img alt="Themes" src="https://img.shields.io/badge/themes-16-ff9f43">
+  <img alt="Layouts" src="https://img.shields.io/badge/layouts-21-7c5cff">
   <img alt="Infographics" src="https://img.shields.io/badge/infographics-7-0ea5a0">
   <img alt="Offline" src="https://img.shields.io/badge/offline-single_HTML-2ea44f">
 </p>
@@ -56,6 +56,7 @@ python3 $D/scripts/build.py $D/examples/showcase.yaml --theme keynote -o out/key
 npm i -D playwright && npx playwright install chromium
 node $D/scripts/check.js deck.html --press
 python3 $D/scripts/export.py deck.html --pdf deck.pdf --sheet 미리보기.jpg
+python3 $D/scripts/export.py deck.html --pptx deck.pptx               # 파워포인트(장마다 완성 화면 + 발표자 노트, pip install python-pptx)
 ```
 </details>
 
@@ -108,7 +109,7 @@ $ python3 scripts/draft.py examples/draft-sample.md --outline
 - `spotlight`: 제품 그림과 사양 공개
 - `table`: 비교표(✓/—, 추천 열 강조)
 
-## 3. 테마 12종
+## 3. 테마 16종
 
 같은 예시 원고(`examples/showcase.yaml`, `examples/sample.yaml`)를 테마만 바꿔 만들었습니다.
 
@@ -125,6 +126,10 @@ $ python3 scripts/draft.py examples/draft-sample.md --outline
 <td><b>grid</b> 건축 그리드 · 밝음/검정<br><sub>아이보리와 검정 두 면, 빨간 띠, 가는 제도선 테두리, 굵은 제목. 표지·구분·인용은 검정 면이 무대를 가르고, 비교는 좌우 두 면의 사양표로</sub><br><img src="docs/previews/showcase-grid.jpg"></td></tr>
 <tr><td><b>data</b> 데이터 대시보드 · 어두움<br><sub>남색 격자 위 청록·호박색 빛, 고정폭 색인과 모서리 표식, 표지의 빛나는 연결망, 계기판처럼 켜지는 숫자 카드와 로드맵. 데이터·AI·기술 구조</sub><br><img src="docs/previews/sample-data.jpg"></td>
 <td><b>basic</b> 파티클 · 어두움<br><sub>PixiJS 빛 입자와 오로라. 입자가 커서를 피하고 별자리 선으로 이어짐. 3D 없이 가벼움</sub><br><img src="docs/previews/basic.jpg"></td></tr>
+<tr><td><b>field</b> 3D 데이터 들판 · 어두움<br><sub>숲빛 들판에 기둥이 물결치고 씨앗이 떠오름. 장마다 카메라가 들판 위를 돌고, 표지는 들판에서 떠오르며 시작. 기관 소개(org) 장의 3D 건물과 잘 어울림. AI·데이터·디지털 전환</sub><br><img src="docs/previews/showcase-field.jpg"></td>
+<td><b>orbit</b> 다크 그라디언트 · 어두움<br><sub>검정 위 보라·파랑 그라디언트, 도는 빛 고리로 열리는 표지, 위쪽 장 이동 막대, 큰 유령 번호의 구분 장. 기관·사업 소개, 행사 발표</sub><br><img src="docs/previews/sample-orbit.jpg"></td></tr>
+<tr><td><b>voyage</b> 행성 항해 · 어두움<br><sub>줌 캔버스의 우주판. 묶음마다 행성이 되고, 배가 항로를 따라 행성 사이를 항해, 먼 이동은 워프. O 키로 성계 전체 보기</sub><br><img src="docs/previews/sample-voyage.jpg"></td>
+<td><b>treelite</b> 가벼운 한 그루 · 어두움<br><sub>tree의 가벼운 판(SVG). 장마다 가지와 잎이 늘어남. 그래픽카드 없는 노트북에서도 부드러움</sub><br><img src="docs/previews/sample-treelite.jpg"></td></tr>
 </table>
 
 ### 모든 테마에 공통
@@ -166,7 +171,7 @@ slides:
 - **발표자 메모:** 모든 장에 `notes:`를 붙일 수 있습니다.
 - **더 보기:** 전체 형식은 [`references/WRITING.md`](plugin/skills/html-deck/references/WRITING.md)에 있습니다. 예시 원고는 [`sample.yaml`](plugin/skills/html-deck/examples/sample.yaml)(16장)과 [`showcase.yaml`](plugin/skills/html-deck/examples/showcase.yaml)(14장)입니다.
 
-## 레이아웃 20종
+## 레이아웃 21종
 
 | 레이아웃 | 쓰는 곳 |
 |---|---|
@@ -178,6 +183,7 @@ slides:
 | `infographic` | 위 7종 |
 | `photos` `spotlight` | 사진 1~4장, 제품 공개(가운데 그림 + 양옆 사양) |
 | `search` `network` `embed` | 검색 장면, D3 관계도, Lottie·Spline |
+| `org` | 기관 소개: 건물 사진을 보고 적은 규모(층수·폭·유리·지붕·옆 동)로 3D 건물이 기초부터 지어지고, 끝나면 끌어서 360° 항공 시점 |
 
 ## 발표할 때
 
@@ -187,6 +193,7 @@ slides:
 | ← · PageUp | 이전 |
 | 숫자 + Enter | 그 장으로 |
 | M · N · F | 빠른 이동 목록 · 발표자 메모 · 전체 화면 |
+| P | 발표자 보기 — 새 창에 지금 장·다음 장·메모·경과 시간·시계. 두 창 어느 쪽에서 넘겨도 함께 움직임 (T 시간 다시, + − 메모 글자 크기) |
 | Shift + → | 지금 장의 연출 건너뛰기 |
 | O · 휠 · 장 클릭 | (zoom 테마) 전체 보기 · 둘러보기 · 그 장으로 날아가기 |
 
@@ -225,8 +232,11 @@ slides:
 - 스크립트 오류
 - 화면 밖으로 넘친 글자
 - 마지막 줄에 한 단어만 남은 줄(외톨이 줄)
+- 작은 글자(1920 무대 기준 18px 미만)
+- 대비 부족 — 화면을 실제로 찍어 글자 뒤 배경색을 재므로 캔버스·색 면·그림 위 글자도 정확히 봄 (24px 이상 3:1, 그 밖 4.5:1)
+- 깨진 그림(열리지 않거나 경로가 빈 그림)
 
-`--press`를 붙이면 실제 발표처럼 끝까지 넘기며 누른 횟수를 셉니다. 시험은 `python3 -m pytest tests`로 돌립니다(8개 테마 빌드, 초안 구조화 규칙).
+`--press`를 붙이면 실제 발표처럼 끝까지 넘기며 누른 횟수를 셉니다. `--no-contrast`는 대비 검사를 건너뜁니다. 시험은 `python3 -m pytest tests`로 돌립니다(16개 테마 빌드, 테마 공통 기준, 초안 구조화·맞춤 템플릿 규칙).
 
 ## 라이선스
 

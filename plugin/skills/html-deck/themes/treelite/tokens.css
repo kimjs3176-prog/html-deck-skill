@@ -1,0 +1,17 @@
+:root{--body:#000;--ink:#F4F6FB;--ink2:rgba(244,246,251,.86);--mute:rgba(244,246,251,.72);--line:rgba(255,255,255,.12);--line2:rgba(255,255,255,.22);--card:rgba(14,19,34,.72);--card-line:rgba(255,255,255,.12);--card-shadow:0 30px 60px -30px rgba(0,0,0,.8);--chip:rgba(255,255,255,.08);--on-ac:#0A0E1A;--dim-bg:radial-gradient(120% 110% at 30% 45%,rgba(3,5,11,.86),rgba(2,3,9,.55));--dim-op:.55;--menu-bg:rgba(8,11,20,.92);--sbar:#fff;--photo-shadow:0 40px 80px -30px rgba(0,0,0,.9);--title-font:Pretendard;--radius:22px;--bg:#020409;--ac1:#C8FF3D;--ac2:#3DE0FF;--ac3:#FFD27A;--grad:linear-gradient(100deg,#C8FF3D,#3DE0FF 60%,#FFD27A);--glow:rgba(200,255,61,.12);--glow2:rgba(200,255,61,.5);--title-weight:900}
+
+#tl{z-index:0;overflow:hidden;background:#03060D}
+#tl .sky{position:absolute;inset:0;background:radial-gradient(120% 90% at 70% 100%,#0B1A2E 0%,#050B16 55%,#020409 100%)}
+#tl .dawn{position:absolute;inset:0;opacity:0;background:linear-gradient(180deg,#14243F 0%,#3B3A5C 38%,#B5677A 66%,#F2A65A 86%,#FFD27A 100%)}
+#tl .stars{position:absolute;inset:0;background-image:radial-gradient(1.4px 1.4px at 12% 18%,#fff,transparent),radial-gradient(1.2px 1.2px at 28% 8%,#cfe,transparent),radial-gradient(1.6px 1.6px at 44% 22%,#fff,transparent),radial-gradient(1.2px 1.2px at 63% 12%,#fff,transparent),radial-gradient(1.4px 1.4px at 81% 26%,#dff,transparent),radial-gradient(1.1px 1.1px at 92% 9%,#fff,transparent),radial-gradient(1.3px 1.3px at 6% 40%,#fff,transparent),radial-gradient(1.2px 1.2px at 36% 44%,#eef,transparent),radial-gradient(1.2px 1.2px at 72% 40%,#fff,transparent);opacity:.7}
+#tl svg{position:absolute;inset:0;width:100%;height:100%}
+#tl .fog{position:absolute;left:0;right:0;bottom:0;height:260px;background:linear-gradient(180deg,transparent,rgba(2,4,9,.75))}
+#tl .br{fill:none;stroke-linecap:round;stroke-dasharray:1 1}
+#tl .rt{fill:none;stroke:rgba(200,255,61,.32);stroke-linecap:round;stroke-dasharray:1 1}
+#tl .lf{transform-box:fill-box;transform-origin:50% 50%}
+#tl .crown{transform-origin:1440px 930px;animation:tlsway 9s ease-in-out infinite alternate}
+@keyframes tlsway{from{rotate:-.6deg}to{rotate:.8deg}}
+html[data-hover=full] #tl .crown{translate:calc(var(--px,0) * 14px) 0}
+@media (prefers-reduced-motion:reduce){#tl .crown{animation:none}}
+
+.L-ending .thanks{color:var(--ink);text-shadow:0 2px 18px rgba(0,0,0,.55)}

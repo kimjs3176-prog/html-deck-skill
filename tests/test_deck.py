@@ -173,3 +173,36 @@ def test_draft_tailor_writes_template(tmp_path):
     assert r.returncode == 0, r.stderr
     assert (tmp_path / 'deck.template.yaml').exists() and 'template: deck.template.yaml' in out.read_text(encoding='utf-8')
     assert build.build(str(out), str(tmp_path / 'deck.html'), warn=lambda m: None)[1] >= 10
+
+
+def test_org_layout(tmp_path):
+    p = tmp_path / 'org.yaml'
+    p.write_text('slides:\n  - layout: org\n    title: 기관\n    facts: [[설립, 2000]]\n'
+                 '    building: {floors: 4, width: 80, wing: {floors: 2}}\n', encoding='utf-8')
+    html = open(build.build(str(p), str(tmp_path / 'o.html'), 'field', warn=lambda m: None)[0], encoding='utf-8').read()
+    assert 'class="bld is3d"' in html and 'data-building=' in html and 'window.ORG3D={' in html
+    p.write_text('slides:\n  - layout: org\n    title: 기관\n', encoding='utf-8')
+    with pytest.raises(build.DeckError, match='building'):
+        build.build(str(p), str(tmp_path / 'x.html'), warn=lambda m: None)
+    # 3D 를 안 쓰는 원고에는 three.js 번들이 들어가지 않음
+    plain = open(build.build(os.path.join(EX, 'sample.yaml'), str(tmp_path / 's.html'), 'classic', warn=lambda m: None)[0], encoding='utf-8').read()
+    assert 'window.ORG3D={' not in plain
+
+
+def test_pptx_export(tmp_path):
+    pptx = pytest.importorskip('pptx')
+    from PIL import Image
+    import export
+    pngs = []
+    for k in range(2):
+        f = tmp_path / f'{k}.png'
+        Image.new('RGB', (192, 108), (k * 90, 40, 80)).save(f)
+        pngs.append(str(f))
+    h = tmp_path / 'd.html'
+    h.write_text('<section class="slide L-cover" data-layout="cover" data-title="표지" data-notes="첫 &amp; 메모"></section>'
+                 '<section class="slide L-cards" data-layout="cards" data-title="둘째" data-notes=""></section>', encoding='utf-8')
+    out = tmp_path / 'd.pptx'
+    export.to_pptx(str(h), pngs, str(out))
+    prs = pptx.Presentation(str(out))
+    assert len(prs.slides) == 2 and prs.slide_width * 9 == prs.slide_height * 16
+    assert prs.slides[0].notes_slide.notes_text_frame.text == '첫 & 메모'

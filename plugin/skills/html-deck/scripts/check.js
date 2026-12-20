@@ -3,13 +3,15 @@
    node scripts/check.js out/deck.html [--shots 폴더] [--press]
    - 모든 장을 완성 상태(?still)로 열어 오류 · 화면 밖으로 넘친 글자 · '한 단어만 남은 마지막 줄'을 찾음
    - --shots: 장마다 그림 저장 (scripts/sheet.py 로 한 장에 모아 보기)
-   - --press: 실제 발표처럼 키를 눌러 끝까지 넘겨 보고, 누른 횟수를 셈 */
+   - --press: 실제 발표처럼 키를 눌러 끝까지 넘겨 보고, 누른 횟수를 셈
+   - 작은 글자(18px 미만) · 대비 부족(실제 화면을 찍어 글자 뒤 배경을 재서 WCAG 기준: 24px 이상 3:1, 그 밖 4.5:1) · 깨진 그림
+   - --no-contrast: 대비 검사 생략(빠르게) */
 const path = require('path'), fs = require('fs');
 let chromium; try { ({ chromium } = require('playwright')); } catch (e) { console.error('Playwright가 필요합니다: npm i -D playwright && npx playwright install chromium'); process.exit(2); }
 const args = process.argv.slice(2), si = args.indexOf('--shots');
 const file = path.resolve(args.find((a, j) => !a.startsWith('--') && !(si >= 0 && j === si + 1)) || '');
 const shots = args.includes('--shots') ? path.resolve(args[args.indexOf('--shots') + 1]) : null;
-const press = args.includes('--press');
+const press = args.includes('--press'), contrast = !args.includes('--no-contrast');
 if (!fs.existsSync(file) || !fs.statSync(file).isFile()) { console.error('파일이 없습니다:', file); process.exit(2); }
 const url = q => 'file://' + file + q;
 (async () => {
@@ -50,6 +52,63 @@ const url = q => 'file://' + file + q;
       return out;
     });
     r.forEach(x => problems.push(`${i}장 ${x[0]}: ${x[1]}`));
+    /* ---- 작은 글자 · 깨진 그림 · 대비 ---- */
+    const info = await p.evaluate(() => {
+      const s = document.querySelector('.slide.on'), out = { small: [], broken: [], items: [] }, seen = new Set();
+      const vis = el => { for (let n = el; n && n !== document.body; n = n.parentElement) { const c = getComputedStyle(n); if (c.display === 'none' || c.visibility === 'hidden' || +c.opacity === 0) return false; } return true; };
+      const op = el => { let o = 1; for (let n = el; n && n !== document.body; n = n.parentElement) o *= +getComputedStyle(n).opacity; return o; };
+      const walk = document.createTreeWalker(s, NodeFilter.SHOW_TEXT);
+      let t;
+      while ((t = walk.nextNode())) {
+        const el = t.parentElement, txt = t.textContent.trim();
+        if (!txt || !el || seen.has(el) || el.closest('svg,.more,.mdot,[aria-hidden=true],.chartbox,.lottie')) continue;
+        seen.add(el);
+        if (!vis(el)) continue;
+        const rg = document.createRange(); rg.selectNodeContents(t); const rc = rg.getBoundingClientRect();
+        if (rc.width < 2 || rc.height < 2) continue;
+        const cs = getComputedStyle(el), fs = parseFloat(cs.fontSize);
+        if (fs < 18) out.small.push(`${Math.round(fs)}px "${txt.slice(0, 24)}"`);
+        const fill = cs.webkitTextFillColor || cs.color;
+        out.items.push({ x: rc.left, y: rc.top, w: rc.width, h: rc.height, fill, color: cs.color, fs, fw: +cs.fontWeight || 400, op: op(el), txt: txt.slice(0, 24) });
+      }
+      s.querySelectorAll('img').forEach(im => { if (vis(im) && (!im.getAttribute('src') || (im.complete && !im.naturalWidth))) out.broken.push((im.getAttribute('alt') || im.getAttribute('src') || '(경로 없음)').slice(0, 40)); });
+      return out;
+    });
+    info.small.forEach(x => problems.push(`${i}장 작은 글자: ${x}`));
+    info.broken.forEach(x => problems.push(`${i}장 깨진 그림: ${x}`));
+    if (contrast && info.items.length) {
+      const st = await p.addStyleTag({ content: '.slide *,#ghost,#hvtip{color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important;caret-color:transparent!important}' });
+      await p.waitForTimeout(120);
+      const png = (await p.screenshot({ type: 'png' })).toString('base64');
+      const low = await p.evaluate(async ({ png, items }) => {
+        const im = new Image(); im.src = 'data:image/png;base64,' + png; await im.decode();
+        const cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height;
+        const cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(im, 0, 0);
+        const k = im.width / innerWidth;
+        const parse = c => { const m = c.match(/[\d.]+/g); if (!m) return null; if (/^color\(srgb/.test(c)) return [m[0] * 255, m[1] * 255, m[2] * 255, m[3] != null ? +m[3] : 1]; return [+m[0], +m[1], +m[2], m[3] != null ? +m[3] : 1]; };
+        const L = ([r, g, b]) => { const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }; return .2126 * f(r) + .7152 * f(g) + .0722 * f(b); };
+        const out = [];
+        items.forEach(it => {
+          let c = parse(it.fill); if (!c || c[3] < .05) return;            /* 그라디언트로 칠한 글자는 건너뜀 */
+          const pts = [];
+          for (let a = 0; a < 5; a++) for (let b = 0; b < 3; b++) {
+            const x = Math.round((it.x + it.w * (.1 + .2 * a)) * k), y = Math.round((it.y + it.h * (.25 + .25 * b)) * k);
+            if (x < 0 || y < 0 || x >= cv.width || y >= cv.height) continue;
+            pts.push(Array.from(cx.getImageData(x, y, 1, 1).data));
+          }
+          if (!pts.length) return;
+          pts.sort((p1, p2) => L(p1) - L(p2));
+          const bg = pts[pts.length >> 1], a = c[3] * it.op;
+          const fg = [0, 1, 2].map(j => c[j] * a + bg[j] * (1 - a));
+          const l1 = L(fg), l2 = L(bg), ratio = (Math.max(l1, l2) + .05) / (Math.min(l1, l2) + .05);
+          const need = it.fs >= 24 || (it.fs >= 19 && it.fw >= 700) ? 3 : 4.5;
+          if (ratio < need) out.push(`${ratio.toFixed(1)}:1 (기준 ${need}:1) "${it.txt}"`);
+        });
+        return out;
+      }, { png, items: info.items });
+      low.forEach(x => problems.push(`${i}장 대비 부족: ${x}`));
+      await st.evaluate(n => n.remove());
+    }
     if (shots) await p.screenshot({ path: path.join(shots, String(i).padStart(2, '0') + '.png') });
   }
   let pressed = null;

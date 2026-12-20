@@ -9,21 +9,22 @@
 | 원고 | 같은 YAML, 같은 레이아웃 20종. 테마 전용 필드를 만들지 않는다 |
 | 무대 | 1920×1080 한 무대, 바깥 여백(좌우 150px, 위 96~118px, 아래 120px)과 글 크기 위계 유지 |
 | 누름 | 한 장 = 한 번 누름(`steps: auto`). 연출 중에는 넘김 입력을 받지 않고, Shift+→ 로 건너뜀 |
-| 조작 | ← → · 숫자+Enter · M(빠른 이동) · N(메모) · F(전체 화면) · 클릭(왼쪽 ¼ 뒤로) |
-| 모드 | `?still`(완성 상태) · `?scroll`(스크롤로 읽기) · `?print`(PDF) · `?flat`(3D 끄기)에서 글이 모두 보이고 깨지지 않는다 |
+| 조작 | ← → · 숫자+Enter · M(빠른 이동) · N(메모) · P(발표자 보기) · F(전체 화면) · 클릭(왼쪽 ¼ 뒤로) |
+| 모드 | `?presenter`(발표자 보기 창, 무대를 돌리지 않음) · `?embed`(미리보기 창) · `?still`(완성 상태) · `?scroll`(스크롤로 읽기) · `?print`(PDF) · `?flat`(3D 끄기)에서 글이 모두 보이고 깨지지 않는다 |
 | 오프라인 | 한 파일, 외부 주소 없음. 라이브러리는 `vendor/`에서만, 테마가 `lib`로 부른 것만 들어감 |
 | 실패 대비 | WebGL·3D가 안 되면 캔버스를 숨기고 CSS 바탕만으로도 발표가 된다 |
 | 움직임 줄이기 | `prefers-reduced-motion`이면 연출 없이 완성 상태 |
 | 이름 | 실제 회사·제품·서비스 이름이나 로고를 쓰지 않는다(“키노트 스타일”처럼 일반 명칭) |
 
 ## 2. 테마가 갖출 것
-- `theme.json`: `label`, `desc`(어떤 발표에 맞는지 한 줄), `dark`(0/1), `canvas`, `hover`(`light`/`full`), 필요하면 `lib`·`js`·`fonts`
+- `theme.json`: `label`, `desc`(어떤 발표에 맞는지 한 줄), `dark`(0/1), `canvas`, `hover`(`light`/`full`), 필요하면 `lib`·`js`(테마 폴더 기준, `../zoom/bg.js`처럼 다른 테마 엔진을 빌려 쓸 수 있음)·`data`(`js`보다 먼저 들어가는 설정 스크립트)·`fonts`(파일 경로 또는 `{file, family, weight}`)
 - `tokens.css`: 아래 **토큰 전부**를 정의하고, 레이아웃 손질은 `html[data-theme=이름] …` 안에서만
 
   `--body --bg --ink --ink2 --mute --line --line2 --card --card-line --card-shadow --chip --on-ac --dim-bg --dim-op --menu-bg --title-font --title-weight --radius --ac1 --ac2 --ac3 --grad --glow --glow2`
   (선택: `--ink-strong --hero-radius --hv-shadow --spot --glare --sig --sig-base --up --down`)
 - 장 세부(숫자 카드의 `delta`·`trend`·`gauge`, 단계 `status` 배지, 비교 `specs`·`value`)는 엔진 공통 부품이다. 테마는 색·모양만 다듬고 새 필드를 만들지 않는다.
 - `bg.js`: `window.DeckBG = { init, go }` 은 반드시. `go()`는 이동에 걸리는 초를 돌려준다
+- 오프닝(선택): `intro(done)`은 처음 열 때 한 번 도는 연출로, GSAP 트윈·타임라인(또는 null)을 돌려준다. `DECK.intro === false`·움직임 줄이기·`?still`·`?print`에서는 건너뛴다. 2초 안팎, 발표 글보다 튀지 않게
 
 ## 3. 연출 세 겹 (모든 테마가 같은 틀 안에서 자기 색을 냄)
 | 겹 | 무엇 | 훅 |
@@ -35,8 +36,8 @@
 ## 4. 마우스 오버 (engine/hover.js — 모든 테마 공통)
 | 단계 | 내용 | 쓰는 테마 |
 |---|---|---|
-| `light` | 올린 항목이 떠오르고 같은 줄 나머지는 물러남 · `more:` 풀이 말풍선 · 표·목차·막대 줄 강조 · 차트 풀이 | classic · briefing · editorial · zoom |
-| `full` | light + 카드 3D 기울기와 빛 반사 · 커서 조명 · 배경 시차 · 큰 글씨 시차 · 배경이 커서에 반응(`pointer`) | keynote · launch · glass · grid · data · stage · tree · basic |
+| `light` | 올린 항목이 떠오르고 같은 줄 나머지는 물러남 · `more:` 풀이 말풍선 · 표·목차·막대 줄 강조 · 차트 풀이 | classic · briefing · editorial · zoom · voyage |
+| `full` | light + 카드 3D 기울기와 빛 반사 · 커서 조명 · 배경 시차 · 큰 글씨 시차 · 배경이 커서에 반응(`pointer`) | keynote · launch · glass · grid · data · stage · tree · treelite · field · orbit · basic |
 
 - 원고 맨 위 `hover: off | light | full` 로 덮어쓸 수 있다.
 - **자동 커서**(`cursor: auto`, 기본): 마우스 없이도 장마다 핵심 항목을 짚는 커서. 시그니처 선의 머리 점과 같은 모양·색(`--sig`)이라 테마가 따로 만들지 않는다. 테마의 `pointer()`·기울기·조명이 실제 마우스와 똑같이 반응해야 한다.
@@ -45,7 +46,7 @@
 
 ## 5. 점검 (새 테마·고친 테마 모두)
 1. `python3 scripts/build.py examples/sample.yaml --theme 이름` 과 `showcase.yaml` 둘 다 빌드
-2. `node scripts/check.js 파일.html --press` → 오류 0 · 넘침 0 · 외톨이 줄 0, 누름 횟수 = 장 수 − 1
+2. `node scripts/check.js 파일.html --press` → 오류 0 · 넘침 0 · 외톨이 줄 0 · 작은 글자 0 · 대비 부족 0 · 깨진 그림 0, 누름 횟수 = 장 수 − 1
 3. `?scroll` `?print` 로 열어 모든 장이 보이는지
 4. `tests/test_deck.py` 통과 (토큰·훅·모드 검사 포함)
 5. `docs/previews/`에 미리보기를 만들고 README 테마 표에 한 칸

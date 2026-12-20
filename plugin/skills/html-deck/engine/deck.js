@@ -20,6 +20,9 @@
   const HOLD = CFG.hold ?? 0.7, SPEED = CFG.speed ?? 1.1;
   const AUTO = (CFG.steps || 'auto') === 'auto';
   document.documentElement.dataset.mode = MODE;
+  /* 발표자 보기 창(engine/presenter.js): 무대를 돌리지 않음 */
+  const PRES = QS.has('presenter');
+  if (PRES) document.documentElement.classList.add('presenter');
   if (QS.has('flat')) document.documentElement.classList.add('flat');
   if (QS.has('nomenu')) document.documentElement.classList.add('nomenu');
   gsap.registerPlugin(...[window.ScrollTrigger, window.SplitText].filter(Boolean));
@@ -144,6 +147,31 @@
     };
   }
 
+  /* 기관 소개(org): 3D 건물이 기초 → 골조 → 슬래브 → 외피 → 지붕 → 간판·조경 순서로 지어짐(engine/org3d.src.js).
+     진행도 하나(p 0→1)로 3D 장면과 진행 판을 함께 그려 되감기·바로 완성·인쇄가 어긋나지 않는다.
+     WebGL 이 없으면 건물 사진(있으면)을 보여 준다. */
+  A.build = (tl, el, t) => {
+    const S = el.closest('.slide'), q = (r, sel) => r ? Array.from(r.querySelectorAll(sel)) : [];
+    const ph = q(S, '.bui .phases > div'), pct = S && S.querySelector('.bui .pct'), ui = S && S.querySelector('.bui');
+    const P = ph.length || 1, PH = window.ORG3D && P === 6 ? ORG3D.PH : null;
+    let gl = null;
+    function draw(p) {
+      if (gl === null) { gl = el.classList.contains('is3d') && window.ORG3D ? ORG3D.set(el, p) : false; if (!gl) el.classList.add('nogl'); }
+      else if (gl) ORG3D.set(el, p);
+      if (!gl) el.style.opacity = Math.min(1, p * 4).toFixed(3);
+      ph.forEach((d, j) => {
+        const k = PH ? Math.max(0, Math.min(1, (p - PH[j]) / (PH[j + 1] - PH[j]))) : Math.max(0, Math.min(1, p * P - j));
+        d.style.setProperty('--p', (k * 100).toFixed(1) + '%'); d.classList.toggle('on', k > 0);
+      });
+      if (pct) pct.textContent = Math.round(p * 100) + '%';
+      if (ui) ui.classList.toggle('done', p >= 1);
+    }
+    const o = { p: 0 };
+    tl.set(el, { autoAlpha: 1 }, t);
+    if (ui) tl.fromTo(ui, { autoAlpha: 0, y: 20 }, { autoAlpha: 1, y: 0, duration: .6, ease: 'power3.out' }, t);
+    tl.fromTo(o, { p: 0 }, { p: 1, duration: 12, ease: 'none', onUpdate: () => draw(o.p), onStart: () => draw(o.p) }, t + .1);
+    el._finish = () => draw(1);
+  };
   /* 테마가 등장 효과를 바꿀 수 있음: DeckBG.anims(A) 안에서 A.lines = A.blur 처럼 */
   if (BG.anims) { try { BG.anims(A); } catch (e) { console.warn(e); } }
   if (MODE !== 'present') BG.persist = false;
@@ -365,7 +393,7 @@
     menu.addEventListener('click', e => { const li = e.target.closest('li'); if (li) { menu.classList.remove('on'); jump(+li.dataset.n); } e.stopPropagation(); });
   }
   addEventListener('keydown', e => {
-    if (MODE !== 'present') return;
+    if (MODE !== 'present' || PRES) return;
     if (/^[0-9]$/.test(e.key)) { buf += e.key; clearTimeout(bufT); bufT = setTimeout(() => { buf = ''; ui(); }, 2500); ui(); return; }
     if (e.key === 'Enter' && buf) { e.preventDefault(); const n = +buf; buf = ''; if (n >= 1 && n <= N) jump(n - 1); ui(); return; }
     if (e.key === 'ArrowRight' && e.shiftKey) { e.preventDefault(); skip(); return; }
@@ -379,7 +407,7 @@
     else if (e.key === 'Escape') { menu && menu.classList.remove('on'); }
   });
   addEventListener('click', e => {
-    if (MODE !== 'present' || e.target.closest('#menu,#hud a,button')) return;
+    if (MODE !== 'present' || PRES || e.target.closest('#menu,#hud a,button')) return;
     e.clientX < innerWidth * .25 ? prev() : next();
   });
 
@@ -457,6 +485,6 @@
     }
     if (MODE === 'print') { charts && slides.forEach(s => $$('[data-a=chart]', s).forEach(el => charts.play(el))); $$('[data-a=graph]').forEach(el => graphs.play(el)); }
   }
-  const boot = () => (MODE === 'present' ? startPresent() : startScroll());
+  const boot = () => (PRES ? null : MODE === 'present' ? startPresent() : startScroll());
   (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(() => requestAnimationFrame(boot));
 })();

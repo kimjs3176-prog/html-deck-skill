@@ -26,10 +26,10 @@ except ImportError:  # pragma: no cover
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ENGINE, VENDOR, THEMES = (os.path.join(ROOT, d) for d in ('engine', 'vendor', 'themes'))
-THEME_NAMES = ['stage', 'keynote', 'launch', 'glass', 'zoom', 'classic', 'briefing', 'grid', 'data', 'editorial', 'tree', 'basic']
+THEME_NAMES = ['stage', 'keynote', 'launch', 'glass', 'zoom', 'classic', 'briefing', 'grid', 'data', 'editorial', 'tree', 'treelite', 'field', 'orbit', 'voyage', 'basic']
 HOVER = ('off', 'light', 'full')
 LAYOUTS = ['cover', 'section', 'question', 'big', 'agenda', 'cards', 'steps', 'compare', 'stats', 'chart', 'table',
-           'infographic', 'photos', 'spotlight', 'search', 'network', 'plan', 'quote', 'ending', 'embed']
+           'infographic', 'photos', 'spotlight', 'search', 'network', 'plan', 'quote', 'ending', 'embed', 'org']
 
 
 class DeckError(Exception):
@@ -208,7 +208,10 @@ def L_cover(s, c):
                 f'<b class="hl">{rt(s["ring"], False)}</b></div>')
     k = f'<div class="kicker"{A("left")}>{rt(s.get("kicker"), False)}</div>' if s.get('kicker') else ''
     lead = f'<p class="lead"{A("up")}>{rt(s["lead"])}</p>' if s.get('lead') else ''
-    return f'{k}<h1 class="title xl"{A("lines")}>{rt(s.get("title"))}</h1>{w}{lead}{ring}'
+    en = f'<p class="en"{A("fade")}>{rt(s["en"], False)}</p>' if s.get('en') else ''
+    plain = re.sub(r'(\*\*|==|\n)', '', str(s.get('title') or ''))
+    short = ' short' if 0 < len(plain) <= 6 else ''
+    return f'{k}<h1 class="title xl{short}"{A("lines")} data-text="{attr(plain)}">{rt(s.get("title"))}</h1>{en}{w}{lead}{ring}'
 
 
 def L_section(s, c):
@@ -406,7 +409,7 @@ def delta(x):
     t = str(d).strip()
     down = t[:1] in '-−▼↓'
     t = t.lstrip('▲▼↑↓ ')
-    return f'<div class="delta {"dn" if down else "up"}"><i>{"▼" if down else "▲"}</i>{rt(t, False)}</div>'
+    return f'<div class="delta {"dn" if down else "up"}"><i aria-hidden="true">{"▼" if down else "▲"}</i>{rt(t, False)}</div>'
 
 
 def mini(x):
@@ -728,6 +731,60 @@ def L_infographic(s, c):
     return head(s) + bd(g) + note(s, 4)
 
 
+# ---------------------------------------------------------------- 기관 소개(건물 사진이 지어지는 인트로)
+ORG_PHASES = ['기초', '골조', '슬래브', '외피', '지붕', '조경·완공']
+
+
+def L_org(s, c):
+    """기관 소개: 왼쪽 기관 정보(제목·영문·설명·facts·chips), 오른쪽 건물 사진이
+    설계선 → 골조 → 층 → 외피 → 지붕 → 완공 순서로 지어진다(진행 판 포함)."""
+    src = s.get('photo') or s.get('image') or s.get('src')
+    d = image_data(src, c.base, c.warn)
+    facts = s.get('facts') or []
+    if isinstance(facts, dict):
+        facts = [[k, v] for k, v in facts.items()]
+    if len(facts) > 6:
+        raise DeckError('org: facts 는 6개까지')
+    chips = s.get('chips') or []
+    if len(chips) > 8:
+        raise DeckError('org: chips 는 8개까지')
+    phases = s.get('phases') or ORG_PHASES
+    if not 3 <= len(phases) <= 6:
+        raise DeckError('org: phases 는 3~6개')
+    k = f'<div class="kicker"{A("left")}>{rt(s.get("kicker"), False)}</div>' if s.get('kicker') else ''
+    t = f'<h2 class="title"{A("lines")}>{rt(s.get("title"))}</h2>'
+    en = f'<p class="en"{A("up")}>{rt(s["en"], False)}</p>' if s.get('en') else ''
+    lead = f'<p class="lead"{A("up")}>{rt(s["lead"])}</p>' if s.get('lead') else ''
+    fx = ''
+    for f in facts:
+        f = list(f) if isinstance(f, (list, tuple)) else [f.get('label'), f.get('value'), f.get('note')] if isinstance(f, dict) else [f, '']
+        sm = f' <small>{rt(f[2], False)}</small>' if len(f) > 2 and f[2] else ''
+        fx += f'<dt>{rt(f[0], False)}</dt><dd>{rt(f[1], False)}{sm}</dd>'
+    fx = f'<dl class="ofacts"{A("up", 1)}>{fx}</dl>' if fx else ''
+    ch = ''.join(f'<span class="chip{" on" if j == 0 else ""}">{rt(x, False)}</span>' for j, x in enumerate(chips))
+    ch = f'<div class="ochips"{A("up", 1)}>{ch}</div>' if ch else ''
+    left = f'<div class="orgL">{k}{t}{en}{lead}{fx}{ch}</div>'
+    bspec = s.get('building') if isinstance(s.get('building'), dict) else {}
+    if not bspec and not d:
+        raise DeckError('org: building(건물 값) 또는 photo(사진) 중 하나는 있어야 합니다')
+    if bspec:
+        c.need.add('org3d')
+        bs = dict(bspec)
+        bs.setdefault('sign', s.get('sign') or re.sub(r'(\*\*|==|\n)', ' ', str(s.get('title') or '')).strip())
+        tags = ''.join(f'<span class="otag">{rt(x, False)}</span>' for x in (s.get('tags') or [])[:2])
+        bg = f'<img class="b3dph" src="{d}" alt="">' if d else ''
+        fig = (f'<figure class="bld is3d"{A("build")} data-building="{attr(json.dumps(bs, ensure_ascii=False))}" '
+               f'aria-label="{attr(s.get("caption") or s.get("title"))} 3D 모형">{bg}<i class="veil"></i>{tags}</figure>')
+    else:
+        fig = f'<figure class="bld"{A("build")}><img class="b3dph" src="{d}" alt="{attr(s.get("caption") or s.get("title"))}"></figure>'
+    name = rt(s.get('caption') or '짓는 중', False)
+    ph = ''.join(f'<div><small>{j + 1:02d}</small>{rt(x, False)}</div>' for j, x in enumerate(phases))
+    hint = '<div class="cap"><span>드래그 · 360° 항공 시점</span></div>' if bspec else ''
+    ui = (f'<div class="bui" aria-hidden="true"><div class="hd"><span>{name}</span><b class="pct">0%</b></div>'
+          f'<div class="phases" style="--n:{len(phases)}">{ph}</div>{hint}</div>')
+    return f'<div class="org">{left}</div>{fig}{ui}' + note(s, 2)
+
+
 RENDER = {k: globals()['L_' + k] for k in LAYOUTS}
 
 
@@ -831,9 +888,11 @@ def build(deck_path, out_path=None, theme=None, warn=print, minimal_font=True, t
     css = css.replace('var(--font-pretendard)', 'url(data:font/woff2;base64,' + base64.b64encode(font).decode() + ')')
     css += '\n' + read(os.path.join(THEMES, theme, 'tokens.css'))
     for fnt in T.get('fonts', []):
-        fam = 'SerifEmb'
-        data = subset_font(os.path.join(THEMES, theme, fnt), visible)[0] if minimal_font else read(os.path.join(THEMES, theme, fnt), 'rb')
-        css += f"\n@font-face{{font-family:'{fam}';src:url(data:font/woff2;base64,{base64.b64encode(data).decode()}) format('woff2');font-weight:700}}"
+        # "글꼴.woff2"(옛 방식: SerifEmb 700) 또는 {"file", "family", "weight"}
+        fd = fnt if isinstance(fnt, dict) else {'file': fnt, 'family': 'SerifEmb', 'weight': '700'}
+        fp = os.path.join(THEMES, theme, fd['file'])
+        data = subset_font(fp, visible)[0] if minimal_font else read(fp, 'rb')
+        css += f"\n@font-face{{font-family:'{fd['family']}';src:url(data:font/woff2;base64,{base64.b64encode(data).decode()}) format('woff2');font-weight:{fd.get('weight', '400')};font-display:block}}"
     toks = dict(tpl.get('tokens') or {})
     if D.get('accent') and D.get('accent') != tpl.get('accent'):
         if not re.match(r'^#[0-9A-Fa-f]{6}$', str(D['accent'])):
@@ -874,11 +933,14 @@ def build(deck_path, out_path=None, theme=None, warn=print, minimal_font=True, t
     for f in T.get('js', []):
         js += script(read(os.path.join(THEMES, theme, f)))
     js += script(read(os.path.join(THEMES, theme, 'bg.js')))
+    if 'org3d' in c.need:
+        js += script(read(os.path.join(ENGINE, 'org3d.bundle.js')))
     if c.need & {'echarts', 'd3'}:
         js += script(read(os.path.join(ENGINE, 'viz.js')))
     js += script(read(os.path.join(ENGINE, 'deck.js')))
     if hv != 'off':
         js += script(read(os.path.join(ENGINE, 'hover.js')))
+    js += script(read(os.path.join(ENGINE, 'presenter.js')))
     title = html.escape(str(D.get('title') or re.sub(r'(\*\*|==|\n)', ' ', str(slides[0].get('title', '발표')))).strip())
     brand = f'<div id="brand">{rt(D["footer"], False)}</div>' if D.get('footer') else ''
     body = '\n'.join(secs)

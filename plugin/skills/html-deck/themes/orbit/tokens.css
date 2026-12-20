@@ -1,0 +1,71 @@
+:root{--body:#000;--bg:#000;--ink:#F5F6FA;--ink2:#C2C7D4;--mute:#9AA1B3;--line:rgba(255,255,255,.10);--line2:rgba(255,255,255,.18);--card:linear-gradient(180deg,rgba(255,255,255,.075),rgba(255,255,255,.025));--card-line:rgba(255,255,255,.09);--card-shadow:0 40px 80px -40px rgba(0,0,0,.95);--chip:rgba(255,255,255,.06);--on-ac:#0A0B10;--dim-bg:radial-gradient(90% 80% at 50% 50%,rgba(0,0,0,.35),rgba(0,0,0,.1));--dim-op:1;--menu-bg:rgba(10,11,18,.96);--sbar:#11131B;--photo-shadow:0 50px 100px -40px rgba(0,0,0,.95),0 0 120px -40px rgba(109,123,255,.5);--title-font:Pretendard;--title-weight:800;--radius:30px;--ac1:#8B93FF;--ac2:#7DD3FC;--ac3:#C084FC;--grad:linear-gradient(100deg,#7DD3FC 0%,#8B93FF 38%,#C084FC 70%,#F0ABFC 100%);--glow:rgba(109,123,255,.16);--glow2:rgba(124,108,255,.6);--ink-strong:#fff;--hv-shadow:rgba(109,123,255,.5);--spot:rgba(109,123,255,.12);--glare:rgba(255,255,255,.12);--sig:#A5B4FF;--sig-base:rgba(255,255,255,.14);--up:#7DD3FC;--down:#FF8FA3}
+#ob{z-index:0;overflow:hidden;background:#000}
+#ob .glows{position:absolute;inset:-6%;background:radial-gradient(42% 46% at 92% 0%,rgba(109,123,255,.30),transparent 70%),radial-gradient(36% 42% at 0% 100%,rgba(168,85,247,.22),transparent 70%),radial-gradient(30% 34% at 60% 110%,rgba(76,201,240,.16),transparent 70%);animation:obAur 26s ease-in-out infinite alternate}
+@keyframes obAur{50%{transform:translate3d(-3%,2%,0) rotate(3deg)}100%{transform:translate3d(2%,-2%,0) rotate(-2deg)}}
+#ob .grain{position:absolute;inset:0;opacity:.13;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+#ob .streaks i{position:absolute;left:-40%;width:180%;height:2px;border-radius:2px;opacity:0;background:linear-gradient(90deg,transparent,rgba(125,211,252,0) 20%,rgba(125,211,252,.85) 48%,rgba(168,85,247,.9) 52%,transparent 80%);transform:rotate(-8deg);animation:obStreak 9s ease-in-out infinite}
+#ob .streaks i:nth-child(1){top:22%}
+#ob .streaks i:nth-child(2){top:58%;animation-delay:-3s;transform:rotate(-5deg)}
+#ob .streaks i:nth-child(3){top:84%;animation-delay:-6s;transform:rotate(-10deg)}
+@keyframes obStreak{0%{translate:-30% 0;opacity:0}20%{opacity:.5}60%{opacity:.22}100%{translate:30% 0;opacity:0}}
+@property --obang{syntax:'<angle>';inherits:false;initial-value:0deg}
+@keyframes obSpin{to{--obang:360deg}}
+#ob .obring{position:absolute;left:50%;top:50%;width:980px;height:980px;margin:-470px 0 0 -490px;opacity:0;transform:scale(.6)}
+#ob .obring .rx{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from var(--obang),transparent 0 8%,#7DD3FC 18%,#6D7BFF 34%,#A855F7 52%,#F0ABFC 62%,transparent 72%,transparent 100%);-webkit-mask:radial-gradient(circle,transparent 57%,#000 58.4%,#000 60%,transparent 61.5%);mask:radial-gradient(circle,transparent 57%,#000 58.4%,#000 60%,transparent 61.5%);filter:blur(1.5px) drop-shadow(0 0 30px rgba(124,108,255,.9));animation:obSpin 7s linear infinite}
+#ob .obring .glow{position:absolute;inset:18%;border-radius:50%;background:radial-gradient(circle,rgba(109,123,255,.38),rgba(168,85,247,.16) 45%,transparent 70%);filter:blur(30px)}
+/* 단원 메뉴 막대 */
+#obnav{position:absolute;left:120px;right:120px;top:36px;height:66px;z-index:25;display:flex;align-items:center;gap:12px;padding:0 12px 0 22px;border-radius:999px;background:rgba(255,255,255,.05);box-shadow:0 0 0 1px rgba(255,255,255,.08) inset;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);pointer-events:auto}
+#obnav button{all:unset;cursor:pointer}
+#obnav .lg{display:flex;align-items:center;gap:12px;font-size:22px;font-weight:800;letter-spacing:-.03em;color:#fff;max-width:360px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#obnav .lg i{flex:none;width:30px;height:30px;border-radius:10px;background:var(--grad);box-shadow:0 0 18px rgba(109,123,255,.6)}
+#obnav .nv{display:flex;gap:4px;margin-left:24px;min-width:0;overflow:hidden}
+#obnav .nv button{position:relative;display:flex;align-items:center;gap:8px;font-size:19px;font-weight:600;color:#AEB4C4;padding:10px 16px;border-radius:999px;white-space:nowrap;transition:background .3s,color .3s}
+#obnav .nv button:hover{background:rgba(255,255,255,.06);color:#fff}
+#obnav .nv button em{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,.1);font-style:normal;font-size:18px;font-weight:800;color:#D5D9E4}
+#obnav .nv button.on{background:rgba(255,255,255,.95);color:#0A0B10;font-weight:800;box-shadow:0 0 30px -6px rgba(109,123,255,.8)}
+#obnav .nv button.on em{background:linear-gradient(135deg,#4F5BFF,#7C3AED);color:#fff}
+#obnav .nv button.on::after{content:"";position:absolute;left:50%;bottom:-9px;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:#A5B4FF;box-shadow:0 0 12px #A5B4FF}
+#obnav .live{margin-left:auto;display:flex;align-items:center;gap:10px;font-size:18px;font-weight:700;color:#C7CCFF;background:rgba(109,123,255,.16);padding:10px 16px;border-radius:999px;white-space:nowrap;font-variant-numeric:tabular-nums}
+#obnav .live::before{content:"";width:9px;height:9px;border-radius:50%;background:#A5B4FF;animation:obPulse 2s infinite}
+@keyframes obPulse{50%{box-shadow:0 0 0 8px rgba(109,123,255,0)}0%{box-shadow:0 0 0 0 rgba(109,123,255,.6)}}
+html.embed #obnav,html[data-mode=print] #obnav,html[data-mode=scroll] #obnav{display:none}
+html[data-theme=orbit] .slide:not(.L-cover):not(.L-section):not(.L-ending):not(.L-question){padding-top:150px}
+/* 표지(원안): 가운데 큰 글자(짧으면 300px) · 위로 드러남 · 빛이 한 번씩 훑음 · 영문 넓은 자간 · 그라데이션 한 줄 · 아래 정보 */
+html[data-theme=orbit] .L-cover{align-items:center;text-align:center;padding:40px 150px 0}
+html[data-theme=orbit] .L-cover .kicker{font-size:26px;font-weight:700;color:#C7CBD8;letter-spacing:.02em}
+html[data-theme=orbit] .L-cover .kicker::before{display:none}
+html[data-theme=orbit] .L-cover .title{margin:26px auto 8px;font-size:124px;font-weight:900;letter-spacing:-.05em;line-height:1.04;max-width:1500px;
+  background:linear-gradient(110deg,transparent 35%,rgba(255,255,255,.95) 50%,transparent 65%) 150% 0/250% 100% no-repeat,linear-gradient(180deg,#fff 0%,#E9EBFF 45%,#8B93FF 100%);
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;animation:obSweep 5s ease-in-out 2.6s infinite}
+html[data-theme=orbit] .L-cover .title.short{font-size:300px;line-height:.9;letter-spacing:-.06em}
+html[data-theme=orbit] .L-cover .title .hl{background:none;-webkit-text-fill-color:transparent}
+@keyframes obSweep{0%{background-position:150% 0,0 0}55%,100%{background-position:-60% 0,0 0}}
+html[data-theme=orbit] .L-cover .en{font-size:44px;font-weight:300;letter-spacing:.32em;color:#E7E9F5;margin-top:0}
+html[data-theme=orbit] .L-cover .lead{margin:44px auto 0;font-size:40px;font-weight:700;letter-spacing:-.03em;background:var(--grad);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent}
+html[data-theme=orbit] .L-cover .who{position:absolute;left:0;right:0;bottom:60px;justify-content:center;gap:36px;margin:0;font-size:22px;color:#E7E9F5}
+html[data-theme=orbit] .L-cover .who span{color:#9AA1B3}
+html[data-theme=orbit] .kicker{color:#C7CBD8;font-weight:700;letter-spacing:.02em}
+html[data-theme=orbit] .kicker::before{background:var(--grad)}
+html[data-theme=orbit] .hl{background:var(--grad);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+html[data-theme=orbit] .title{font-size:70px;font-weight:800;letter-spacing:-.045em;line-height:1.22}
+html[data-theme=orbit] #pg{display:flex;align-items:center;gap:12px;right:120px;font-size:20px;color:#9AA1B3}
+html[data-theme=orbit] #pg::before{content:"";width:60px;height:3px;border-radius:3px;background:linear-gradient(90deg,#A5B4FF var(--obp,0%),rgba(255,255,255,.12) var(--obp,0%))}
+html[data-theme=orbit] #bar{display:none}
+/* 카드: 어두운 유리 + 빛 가장자리 */
+html[data-theme=orbit] .card.deck,html[data-theme=orbit] .numi,html[data-theme=orbit] .compare .side{background:var(--card);border:1px solid rgba(255,255,255,.08);border-radius:36px;box-shadow:0 0 0 1px rgba(255,255,255,.08) inset,0 40px 80px -40px rgba(0,0,0,.9);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+html[data-theme=orbit] .card.deck.hot{background:linear-gradient(150deg,rgba(109,123,255,.18),rgba(168,85,247,.08));border-color:rgba(124,108,255,.7)}
+html[data-theme=orbit] .badge.deck{background:linear-gradient(135deg,#4F5BFF,#7C3AED);color:#fff;border:0}
+/* 단원 장(원안): 큰 흐린 번호 · PART 0N · 큰 제목 · 설명 · 빛나는 막대 */
+html[data-theme=orbit] .L-section .no{position:absolute;left:50%;top:50%;transform:translate(-50%,-56%);font-size:420px;font-weight:900;line-height:.8;letter-spacing:-.06em;z-index:0;background:linear-gradient(180deg,rgba(255,255,255,.18),rgba(255,255,255,0) 85%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent}
+html[data-theme=orbit] .L-section .k1{position:relative;z-index:1;font-size:26px;font-weight:700;letter-spacing:.24em;color:#A5B4FF}
+html[data-theme=orbit] .L-section .title,html[data-theme=orbit] .L-section .lead{position:relative;z-index:1}
+html[data-theme=orbit] .L-section .title{font-size:108px;letter-spacing:-.05em;line-height:1.1;margin-top:26px}
+html[data-theme=orbit] .L-section .lead{font-size:32px;font-weight:500;color:#9AA1B3;margin-top:28px}
+html[data-theme=orbit] .L-section .bar1{position:relative;z-index:1;display:block;width:120px;height:3px;margin:40px auto 0;background:var(--grad);box-shadow:0 0 20px rgba(124,108,255,.9);transform-origin:50% 50%}
+html[data-theme=orbit] .tbl .th .td{background:rgba(109,123,255,.16);color:#D5D9FF}
+html[data-theme=orbit] .tline .dot{box-shadow:0 0 0 6px rgba(124,131,255,.25),0 0 24px 6px rgba(124,131,255,.45)}
+html[data-theme=orbit] .L-cover .orb{display:none}
+
+.sbar{color:var(--ink);border:1px solid var(--card-line)}
+.sbar svg{stroke:var(--ac2)}
+.sbar .q::after{background:var(--ac2)}

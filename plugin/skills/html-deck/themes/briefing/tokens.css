@@ -1,4 +1,4 @@
-:root{--body:#E8E2D4;--bg:#F5F1E8;--ink:#1F2420;--ink2:#424A43;--mute:#7C8278;--line:rgba(31,36,32,.10);--line2:rgba(31,36,32,.2);--card:#FBF9F4;--card-line:rgba(31,36,32,.07);--card-shadow:0 24px 46px -30px rgba(60,50,25,.45),0 2px 6px -2px rgba(60,50,25,.08);--chip:rgba(94,130,102,.10);--on-ac:#fff;--dim-bg:none;--dim-op:0;--menu-bg:rgba(251,249,244,.97);--sbar:#fff;--photo-shadow:0 26px 50px -28px rgba(60,50,25,.5);--title-font:Pretendard;--title-weight:800;--radius:14px;--ac1:#5E8266;--ac2:#A9844C;--ac3:#8AA68F;--grad:linear-gradient(90deg,#5E8266,#A9844C);--glow:rgba(94,130,102,.10);--glow2:rgba(94,130,102,.35);--ink-strong:#151915;--hero-radius:12px;--hv-shadow:rgba(94,130,102,.4);--spot:rgba(169,132,76,.06);--sig:#A9844C;--sig-base:rgba(31,36,32,.12);--up:#5E8266;--down:#B4532A}
+:root{--body:#E8E2D4;--bg:#F5F1E8;--ink:#1F2420;--ink2:#424A43;--mute:#666C62;--line:rgba(31,36,32,.10);--line2:rgba(31,36,32,.2);--card:#FBF9F4;--card-line:rgba(31,36,32,.07);--card-shadow:0 24px 46px -30px rgba(60,50,25,.45),0 2px 6px -2px rgba(60,50,25,.08);--chip:rgba(94,130,102,.10);--on-ac:#fff;--dim-bg:none;--dim-op:0;--menu-bg:rgba(251,249,244,.97);--sbar:#fff;--photo-shadow:0 26px 50px -28px rgba(60,50,25,.5);--title-font:Pretendard;--title-weight:800;--radius:14px;--ac1:#5E8266;--ac2:#A9844C;--ac3:#8AA68F;--grad:linear-gradient(90deg,#5E8266,#A9844C);--glow:rgba(94,130,102,.10);--glow2:rgba(94,130,102,.35);--ink-strong:#151915;--hero-radius:12px;--hv-shadow:rgba(94,130,102,.4);--spot:rgba(169,132,76,.06);--sig:#A9844C;--sig-base:rgba(31,36,32,.12);--up:#5E8266;--down:#B4532A}
 #bf{z-index:0}
 #bf .paper{position:absolute;inset:0;background:radial-gradient(110% 90% at 15% 0%,#FAF7F0,#EFE9DC)}
 #bf .paper::after{content:"";position:absolute;inset:0;opacity:.5;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .4 0 0 0 0 .35 0 0 0 0 .25 0 0 0 .08 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
@@ -32,7 +32,7 @@ html[data-theme=briefing] .numi .v{font-size:112px}
 html[data-theme=briefing] .numi .v .hl{-webkit-text-fill-color:var(--ink);color:var(--ink)}
 html[data-theme=briefing] .numi .k{order:-1}
 html[data-theme=briefing] .tline .dot{background:var(--bg);border-color:#5E8266;box-shadow:none}
-html[data-theme=briefing] .tline .st:nth-child(n+4) .when{color:#A9844C}
+html[data-theme=briefing] .tline .st:nth-child(n+4) .when{color:#8A672F}
 html[data-theme=briefing] .tline .when{letter-spacing:.02em}
 html[data-theme=briefing] .tbl .th .td{background:#5E8266;color:#fff}
 html[data-theme=briefing][data-layout=section] #sig{--sig:#5E8266}

@@ -10,7 +10,10 @@
   function apply() {
     /* 화면 가운데(960,540)에 캔버스의 (x,y)가 오도록, 배율 1/s, 회전 -r */
     world.style.transform = `translate(960px,540px) rotate(${-cam.r}deg) scale(${1 / cam.s}) translate(${-cam.x}px,${-cam.y}px)`;
+    if (X.frame) X.frame(cam);
   }
+  /* 확장(행성 항해 테마 등): window.PZX = { frame(cam), bubble(el, g), ready(F), travel(a, b, dur) } */
+  const X = window.PZX || {};
   /* 배치: 표지는 가운데, 마무리는 표지 바로 아래.
      나머지 장은 '묶음'(구분 장마다, 구분 장이 없으면 4~5장씩)으로 나눠 표지 둘레 타원에 시계 방향으로.
      묶음 하나 = 색 원 하나: 가운데에 구분 장(없으면 묶음 번호·이름 글씨), 둘레에 내용 장 고리(최대 6장) */
@@ -45,7 +48,7 @@
     let colorK = -1;
     G.forEach((g, q) => {
       if (!g.cont) colorK++;
-      const c = COLORS[colorK % COLORS.length];
+      const PAL = X.colors || COLORS, c = PAL[colorK % PAL.length];
       const a = (-135 + (360 / Math.max(n, 1)) * q) * Math.PI / 180;
       const cx = n === 1 ? 0 : Math.cos(a) * ERX, cy = n === 1 ? -ERY * .9 : Math.sin(a) * ERY;
       g.c = c; g.x = cx; g.y = cy; g.no = colorK + 1;
@@ -101,7 +104,8 @@
     let len = 0;
     for (let k = 1; k <= 12; k++) { const p = routeAt(a, b, k / 12), q = routeAt(a, b, (k - 1) / 12); len += Math.hypot(p.x - q.x, p.y - q.y); }
     const zp = zoomPath(1920 * from.s, 1920 * to.s, len);
-    dur = dur || Math.max(near ? 1.15 : 1.3, Math.min(2.6, zp.S * .55 + (near ? .5 : .6)));
+    dur = dur || Math.max(near ? 1.15 : 1.3, Math.min(2.6, zp.S * .55 + (near ? .5 : .6))) * (X.slow || 1);
+    if (X.travel) X.travel(a, b, dur, near);
     /* 지금 구간 긋기 (앞으로 갈 때만) */
     const sg = segs[b.i], fwd = b.i === a.i + 1;
     if (sg && fwd) { sg.classList.add('done'); gsap.fromTo(sg, { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: dur, ease: 'power2.inOut' }); }
@@ -171,12 +175,13 @@
         b.innerHTML = `<b>${String(g.no).padStart(2, '0')}</b>` + (g.head < 0 ? `<span>${name.replace(/[<&]/g, '').split('·')[0].trim().slice(0, 18)}</span>` : '');
         if (g.head >= 0) b.classList.add('has-head');
         world.insertBefore(b, svg);
+        if (X.bubble) X.bubble(b, g);
       });
       /* 지나가는 길: 장 순서대로 점선 곡선 */
       svg.innerHTML = F.map((f, j) => j ? `<path class="base" d="${routeD(F[j - 1], f)}"/>` : '').join('') + F.map((f, j) => j ? `<path class="tr" pathLength="1" d="${routeD(F[j - 1], f)}"/>` : '<g></g>').join('');
       segs = [null].concat(Array.from(svg.querySelectorAll('path.tr')));
       F.forEach(f => {
-        const w = document.createElement('div'); w.className = 'pz-f' + (f.big ? ' big' : '');
+        const w = document.createElement('div'); w.className = 'pz-f' + (f.big ? ' big' : '') + (f.head ? ' head' : '');
         w.style.transform = `translate(${f.x - 960}px,${f.y - 540}px) rotate(${f.r}deg) scale(${f.z})`;
         if (f.c) w.style.setProperty('--c', f.c);
         f.s.parentNode.insertBefore(w, f.s); w.appendChild(f.s);
@@ -194,6 +199,7 @@
       });
       /* 모든 장을 완성 상태로 그려 둠 (주변에 보이도록). 들어갈 때 엔진이 처음부터 다시 재생 */
       ss.forEach((s, i) => { const tl = Deck.build(i); tl.progress(1); s.querySelectorAll('[data-a]').forEach(el => el._finish && el._finish()); gsap.set(s, { autoAlpha: .8 }); });
+      if (X.ready) X.ready(F);
       $('#pzhint').textContent = '전체 보기 — 장을 누르면 그곳으로, O 키로 돌아가기';
       Object.assign(cam, overview()); apply();
       addEventListener('keydown', e => { if ((e.key === 'o' || e.key === 'O') && !e.metaKey && !e.ctrlKey) { e.stopImmediatePropagation(); setOver(!over); } }, true);

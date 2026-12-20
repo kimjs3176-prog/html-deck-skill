@@ -1,0 +1,7 @@
+{
+ "label": "한 그루 (가벼움)",
+ "dark": 1,
+ "hover": "full",
+ "canvas": "<div id=\"tl\" class=\"bg-layer\"><i class=\"sky\"></i><i class=\"dawn\"></i><i class=\"stars\"></i><svg viewBox=\"0 0 1920 1080\" preserveAspectRatio=\"xMidYMax slice\"></svg><i class=\"fog\"></i></div>",
+ "desc": "한 그루의 가벼운 판. 씨앗이 뿌리를 내리고 새싹·줄기·가지·잎이 자라 새벽을 맞는 나무를 3D 없이 SVG 선으로 그립니다. 장이 넘어갈수록 나무가 자라고, 잎이 바람에 흔들리고 커서 쪽으로 살짝 기웁니다. 어떤 PC에서도 가볍고 파일도 작습니다."
+}
