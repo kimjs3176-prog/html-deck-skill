@@ -221,10 +221,6 @@ slides:
 
 `--press`를 붙이면 실제 발표처럼 끝까지 넘기며 누른 횟수를 셉니다. 시험은 `python3 -m pytest tests`로 돌립니다(8개 테마 빌드, 초안 구조화 규칙).
 
-## 함께 쓰기 — 특허 기술소개영상 스킬
-
-[patent-video-skill](https://github.com/kimjs3176-prog/patent-video-skill)의 콘텐츠 JSON은 `tools/deck.py`를 거쳐 이 스킬의 원고가 됩니다. 그 원고로 기술이전 설명회 발표자료를 만듭니다.
-
 ## 라이선스
 
 코드는 MIT입니다. 함께 들어 있는 라이브러리와 글꼴의 라이선스는 [NOTICE.md](NOTICE.md)에 있습니다.
