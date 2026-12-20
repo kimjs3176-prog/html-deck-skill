@@ -21,7 +21,8 @@
 - `tokens.css`: 아래 **토큰 전부**를 정의하고, 레이아웃 손질은 `html[data-theme=이름] …` 안에서만
 
   `--body --bg --ink --ink2 --mute --line --line2 --card --card-line --card-shadow --chip --on-ac --dim-bg --dim-op --menu-bg --title-font --title-weight --radius --ac1 --ac2 --ac3 --grad --glow --glow2`
-  (선택: `--ink-strong --hero-radius --hv-shadow --spot --glare`)
+  (선택: `--ink-strong --hero-radius --hv-shadow --spot --glare --sig --sig-base --up --down`)
+- 장 세부(숫자 카드의 `delta`·`trend`·`gauge`, 단계 `status` 배지, 비교 `specs`·`value`)는 엔진 공통 부품이다. 테마는 색·모양만 다듬고 새 필드를 만들지 않는다.
 - `bg.js`: `window.DeckBG = { init, go }` 은 반드시. `go()`는 이동에 걸리는 초를 돌려준다
 
 ## 3. 연출 세 겹 (모든 테마가 같은 틀 안에서 자기 색을 냄)
@@ -34,8 +35,8 @@
 ## 4. 마우스 오버 (engine/hover.js — 모든 테마 공통)
 | 단계 | 내용 | 쓰는 테마 |
 |---|---|---|
-| `light` | 올린 항목이 떠오르고 같은 줄 나머지는 물러남 · `more:` 풀이 말풍선 · 표·목차·막대 줄 강조 · 차트 풀이 | classic · editorial · zoom |
-| `full` | light + 카드 3D 기울기와 빛 반사 · 커서 조명 · 배경 시차 · 큰 글씨 시차 · 배경이 커서에 반응(`pointer`) | keynote · launch · glass · stage · tree · basic |
+| `light` | 올린 항목이 떠오르고 같은 줄 나머지는 물러남 · `more:` 풀이 말풍선 · 표·목차·막대 줄 강조 · 차트 풀이 | classic · briefing · editorial · zoom |
+| `full` | light + 카드 3D 기울기와 빛 반사 · 커서 조명 · 배경 시차 · 큰 글씨 시차 · 배경이 커서에 반응(`pointer`) | keynote · launch · glass · grid · data · stage · tree · basic |
 
 - 원고 맨 위 `hover: off | light | full` 로 덮어쓸 수 있다.
 - **자동 커서**(`cursor: auto`, 기본): 마우스 없이도 장마다 핵심 항목을 짚는 커서. 시그니처 선의 머리 점과 같은 모양·색(`--sig`)이라 테마가 따로 만들지 않는다. 테마의 `pointer()`·기울기·조명이 실제 마우스와 똑같이 반응해야 한다.
@@ -48,3 +49,10 @@
 3. `?scroll` `?print` 로 열어 모든 장이 보이는지
 4. `tests/test_deck.py` 통과 (토큰·훅·모드 검사 포함)
 5. `docs/previews/`에 미리보기를 만들고 README 테마 표에 한 칸
+
+## 6. 맞춤 템플릿 (scripts/tailor.py)
+초안의 성격·분량에 맞춘 **자료별 템플릿**. 테마를 새로 만들지 않고 위 기준을 모두 물려받는다.
+| 바꾸는 것 | 바꾸지 않는 것 |
+|---|---|
+| 바탕 테마 선택, 강조색 묶음(대비 3:1 맞춤), `hover`·`cursor`, `speed`·`hold`, 분량 기준(`density`) | 무대·여백·글 크기 위계, 레이아웃, 연출 세 겹, 시그니처, 조작, 모드, 오프라인 |
+`tokens`에는 색·모양 토큰(`--ac1 --ac2 --ac3 --grad --glow --glow2 --hv-shadow --spot --sig --sig-base --ink … --radius`)만 쓸 수 있고, 빌드가 그 밖의 토큰·외부 주소를 막는다.

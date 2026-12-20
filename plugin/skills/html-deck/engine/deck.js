@@ -203,6 +203,7 @@
     const x0 = (a - sr.left) / k, x1 = (b - sr.left) / k;
     return { x0, x1: Math.max(x1, x0 + 360), y: y + 18 };
   }
+  let sigP = 0;
   function sigGo(n, mode, delay) {
     if (!sig) return;
     const T = sigTarget(n), w = T.x1 - T.x0, p = N > 1 ? n / (N - 1) : 1;
@@ -211,25 +212,33 @@
     gsap.killTweensOf([sig, b, a, h]);
     sig.classList.toggle('foot', !!T.foot);
     if (mode === 'instant') {
-      gsap.set(sig, { x: T.x0, y: T.y, width: w, autoAlpha: 1 }); gsap.set(b, { scaleX: 1 }); gsap.set(a, { width: acc }); gsap.set(h, { x: acc, autoAlpha: 1 });
+      gsap.set(sig, { x: T.x0, y: T.y, width: w, autoAlpha: 1 }); gsap.set(b, { scaleX: 1 }); gsap.set(a, { width: acc, scaleX: 1 }); gsap.set(h, { x: acc, autoAlpha: 1 });
+      sigP = p;
       return;
     }
     const tl = gsap.timeline();
-    if (mode !== 'first') {
-      /* 1) 빠져나감: 머리 점이 끝까지 달려가고 선이 오른쪽으로 접힘 */
-      tl.to(a, { width: '100%', duration: .3, ease: 'power2.in' }, 0)
-        .to(h, { x: sig.offsetWidth || w, duration: .3, ease: 'power2.in' }, 0)
-        .to([b, a], { scaleX: 0, transformOrigin: '100% 50%', duration: .32, ease: 'power2.in' }, .22)
-        .to(h, { autoAlpha: 0, duration: .2 }, .38);
+    if (mode === 'first') {
+      /* 처음 한 번만: 왼쪽부터 그어지고, 진한 부분이 지금 위치까지 */
+      tl.set(sig, { x: T.x0, y: T.y, width: w, autoAlpha: 1 }, delay)
+        .set([b, a], { transformOrigin: '0% 50%' })
+        .set(a, { width: 0, scaleX: 1 }).set(h, { x: 0, autoAlpha: 0 })
+        .fromTo(b, { scaleX: 0 }, { scaleX: 1, duration: .9, ease: 'power3.inOut' })
+        .to(h, { autoAlpha: 1, duration: .25 }, '<.15')
+        .to(a, { width: acc, duration: 1.1, ease: 'power3.inOut' }, '<')
+        .to(h, { x: acc, duration: 1.1, ease: 'power3.inOut' }, '<');
+    } else {
+      /* 장을 옮길 때: 다시 긋지 않는다. 조용히 사라졌다가 새 자리에 그대로 나타나고,
+         진한 부분만 이전 진행 위치에서 한 칸 더 자란다 — 끊기지 않고 이어지는 한 줄 */
+      const prev = Math.max(0, Math.min(1, sigP));
+      tl.to(sig, { autoAlpha: 0, duration: .22, ease: 'power1.out' }, 0)
+        .set(sig, { x: T.x0, y: T.y, width: w }, Math.max(delay, .24))
+        .set([b, a], { transformOrigin: '0% 50%', scaleX: 1 })
+        .set(a, { width: Math.max(14, w * prev) }).set(h, { x: Math.max(14, w * prev), autoAlpha: 1 })
+        .to(sig, { autoAlpha: 1, duration: .35, ease: 'power1.out' })
+        .to(a, { width: acc, duration: .8, ease: 'power2.inOut' }, '<.1')
+        .to(h, { x: acc, duration: .8, ease: 'power2.inOut' }, '<');
     }
-    /* 2) 다음 장: 왼쪽부터 다시 그어지고, 진한 부분이 지금 위치까지 */
-    tl.set(sig, { x: T.x0, y: T.y, width: w, autoAlpha: 1 }, Math.max(delay, mode === 'first' ? 0 : .56))
-      .set([b, a], { transformOrigin: '0% 50%' })
-      .set(a, { width: 0, scaleX: 1 }).set(h, { x: 0, autoAlpha: 0 })
-      .fromTo(b, { scaleX: 0 }, { scaleX: 1, duration: .9, ease: 'power3.inOut' })
-      .to(h, { autoAlpha: 1, duration: .25 }, '<.15')
-      .to(a, { width: acc, duration: 1.1, ease: 'power3.inOut' }, '<')
-      .to(h, { x: acc, duration: 1.1, ease: 'power3.inOut' }, '<');
+    sigP = p;
     tl.timeScale(SPEED);
   }
 

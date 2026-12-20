@@ -118,3 +118,58 @@ def test_hover_and_more(tmp_path):
 def test_removed_themes_stay_removed():
     for t in ('sky', 'space', 'flight'):
         assert t not in build.THEME_NAMES and not os.path.isdir(os.path.join(ROOT, 'themes', t))
+
+
+# ---------------------------------------------------------------- 맞춤 템플릿 (scripts/tailor.py)
+import tailor  # noqa: E402
+
+
+def _blocks(md, tmp_path):
+    p = tmp_path / 'd.md'
+    p.write_text(md, encoding='utf-8')
+    return draft.read_any(str(p))
+
+
+def test_tailor_reads_genre_and_volume(tmp_path):
+    edu = tailor.profile(_blocks('# 신청 안내 교육\n## 신청 방법\n- 절차를 단계별로 안내\n- 준비물 안내\n## 유의 사항\n- 기한\n', tmp_path))
+    assert edu['genre'] == 'teach' and edu['density'] == 'airy'
+    t = tailor.make_template(edu)
+    assert t['base'] == 'editorial' and t['hover'] == 'light' and t['tokens']['--ac1']
+    big = '# 추진 현황 보고\n' + ''.join(f'## {i}. 분야\n' + '□ 과제 현황\n○ 점검 결과 12건, 전년 대비 5% 증가, 상반기 실적 보고\n' * 8 for i in range(1, 5))
+    p = tailor.profile(_blocks(big, tmp_path))
+    assert p['genre'] == 'report' and p['density'] == 'dense' and p['slides'] >= 30
+    t = tailor.make_template(p)
+    assert t['base'] == 'classic' and t['speed'] > 1.1 and t['hold'] < .7
+
+
+@pytest.mark.parametrize('theme', build.THEME_NAMES)
+def test_tailor_palette_is_readable(theme):
+    for ac in ('#203040', '#FFE066', '#12B886'):
+        t = tailor.palette(ac, theme)
+        assert set(t) <= set(tailor.TOKENS)
+        assert tailor.contrast(t['--ac1'], tailor.BG[theme]) >= 3.0
+
+
+def test_template_builds_and_deck_wins(tmp_path):
+    (tmp_path / 'm.template.yaml').write_text('name: 맞춤\nbase: editorial\nhover: off\nspeed: 1.3\ndensity: dense\naccent: "#2F9E44"\n'
+                                             'tokens: {"--ac1": "#2F9E44", "--radius": "8px"}\n', encoding='utf-8')
+    deck = tmp_path / 'd.yaml'
+    deck.write_text('template: m.template.yaml\nspeed: 1.0\nslides:\n  - layout: cover\n    title: 시험\n', encoding='utf-8')
+    html = open(build.build(str(deck), str(tmp_path / 'd.html'), warn=lambda m: None)[0], encoding='utf-8').read()
+    assert 'data-theme="editorial"' in html and 'data-density="dense"' in html and '--radius:8px' in html
+    assert '"speed": 1.0' in html and '"hover": "off"' in html
+    (tmp_path / 'm.template.yaml').write_text('base: editorial\ntokens: {"--pad": "0"}\n', encoding='utf-8')
+    with pytest.raises(build.DeckError, match='--pad'):
+        build.build(str(deck), str(tmp_path / 'd.html'), warn=lambda m: None)
+    (tmp_path / 'm.template.yaml').write_text('base: editorial\ntokens: {"--ac1": "url(http://x)"}\n', encoding='utf-8')
+    with pytest.raises(build.DeckError):
+        build.build(str(deck), str(tmp_path / 'd.html'), warn=lambda m: None)
+
+
+def test_draft_tailor_writes_template(tmp_path):
+    out = tmp_path / 'deck.yaml'
+    r = subprocess.run([sys.executable, os.path.join(ROOT, 'scripts', 'draft.py'), os.path.join(EX, 'draft-sample.md'), '-o', str(out), '--tailor'],
+                       capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    assert (tmp_path / 'deck.template.yaml').exists() and 'template: deck.template.yaml' in out.read_text(encoding='utf-8')
+    assert build.build(str(out), str(tmp_path / 'deck.html'), warn=lambda m: None)[1] >= 10

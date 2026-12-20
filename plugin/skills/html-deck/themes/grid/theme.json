@@ -1,0 +1,7 @@
+{
+ "label": "건축 그리드",
+ "dark": 0,
+ "hover": "full",
+ "canvas": "<div id=\"gd\" class=\"bg-layer\"><i class=\"ink\"></i><i class=\"red\"></i><i class=\"lines\"></i><div class=\"idx\"></div><b class=\"big\"></b></div>",
+ "desc": "아이보리와 검정 두 면, 빨간 띠, 가는 제도선 격자의 굵고 단단한 구성. 표지·구분·인용은 검정 면이 무대를 가르고, 내용 장은 격자 위에 정확히 놓입니다. 건축·디자인·브랜드 발표, 대비가 분명한 제안에 맞습니다."
+}

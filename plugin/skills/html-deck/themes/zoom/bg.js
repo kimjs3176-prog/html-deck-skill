@@ -5,44 +5,120 @@
    - 엔진의 BG.persist: 장을 숨기지 않음(지나간 장·다음 장이 주변에 보임) */
 (function () {
   const COLORS = ['#E4572E', '#2E86AB', '#F3A712', '#6A994E', '#8E5BD6', '#D1495B'];
-  let first = true, F = [], world, cam = { x: 960, y: 540, s: 1, r: 0 }, cur = 0, over = false, fly = null, bbox = null;
+  let first = true, F = [],  world, cam = { x: 960, y: 540, s: 1, r: 0 }, cur = 0, over = false, fly = null, bbox = null;
   const $ = s => document.querySelector(s);
   function apply() {
     /* 화면 가운데(960,540)에 캔버스의 (x,y)가 오도록, 배율 1/s, 회전 -r */
     world.style.transform = `translate(960px,540px) rotate(${-cam.r}deg) scale(${1 / cam.s}) translate(${-cam.x}px,${-cam.y}px)`;
   }
+  /* 배치: 표지는 가운데, 마무리는 표지 바로 아래.
+     나머지 장은 '묶음'(구분 장마다, 구분 장이 없으면 4~5장씩)으로 나눠 표지 둘레 타원에 시계 방향으로.
+     묶음 하나 = 색 원 하나: 가운데에 구분 장(없으면 묶음 번호·이름 글씨), 둘레에 내용 장 고리(최대 6장) */
+  const RX = 1350, RY = 880, ZI = .42, ZH = .5;
+  function groups(slides) {
+    const G = [];
+    let g = null;
+    slides.forEach((s, i) => {
+      const lay = s.dataset.layout;
+      if (i === 0 || lay === 'ending') return;
+      if (lay === 'section') { g = { head: i, items: [] }; G.push(g); return; }
+      if (!g) { g = { head: -1, items: [] }; G.push(g); }
+      g.items.push(i);
+    });
+    /* 6장 넘는 묶음, 구분 장 없이 긴 묶음은 고르게 나눔 */
+    const out = [];
+    G.forEach(g => {
+      const m = g.items.length, per = g.head < 0 ? 5 : 6;
+      if (m <= per) { out.push(g); return; }
+      const k = Math.ceil(m / per), n = Math.ceil(m / k);
+      for (let j = 0; j < k; j++) out.push({ head: j ? -1 : g.head, items: g.items.slice(j * n, (j + 1) * n), cont: j > 0 && g.head >= 0, from: g });
+    });
+    return out;
+  }
   function layout(slides) {
-    const secIdx = slides.map(s => s.dataset.layout === 'section');
-    const nsec = secIdx.filter(Boolean).length;
-    const R = nsec ? 3400 + nsec * 260 : 0;
-    let k = -1, inSec = [], pre = [];
-    F = slides.map((s, i) => ({ s, i, sec: -1 }));
-    slides.forEach((s, i) => { if (secIdx[i]) { k++; inSec[k] = []; F[i].sec = k; F[i].head = true; } else if (k < 0 || s.dataset.layout === 'ending') pre.push(i); else { inSec[k].push(i); F[i].sec = k; } });
-    /* 가운데: 표지·목차·마무리 — 위에서 아래로 */
-    pre.forEach((i, j) => { const lay = slides[i].dataset.layout; Object.assign(F[i], { x: 0, y: j === 0 ? 0 : 1150 + (j - 1) * 820, z: j === 0 ? 1.25 : .62, r: 0, big: lay === 'cover' }); });
-    /* 둘레: 부마다 원 하나, 원 안에 구분 장(크게) + 내용 장(작게, 고리 모양) */
-    for (let q = 0; q < nsec; q++) {
-      const a = -Math.PI / 2 + Math.PI / Math.max(nsec, 2) * .5 + (2 * Math.PI * q) / nsec;
-      const cx = Math.cos(a) * R, cy = Math.sin(a) * R * .78;
-      const items = inSec[q], m = items.length;
-      const head = F.find(f => f.head && f.sec === q);
-      const ring = m ? 980 + m * 70 : 0;
-      Object.assign(head, { x: cx, y: cy, z: .72, r: (q % 2 ? 4 : -4), c: COLORS[q % COLORS.length] });
-      items.forEach((i, j) => {
-        const b = a + Math.PI + (j - (m - 1) / 2) * (Math.PI * 1.45 / Math.max(m, 2)) + Math.PI;
-        Object.assign(F[i], { x: cx + Math.cos(b) * ring, y: cy + Math.sin(b) * ring * .8, z: .44, r: ((i * 37) % 11) - 5, c: head.c });
+    F = slides.map((s, i) => ({ s, i }));
+    const G = groups(slides), n = G.length;
+    Object.assign(F[0], { x: 0, y: 0, z: 1, r: 0, big: true });
+    const end = slides.findIndex(s => s.dataset.layout === 'ending');
+    if (end > 0) Object.assign(F[end], { x: 0, y: 800, z: .36, r: 0 });
+    const ERX = Math.max(3500, n * 720), ERY = Math.max(2500, n * 500);
+    let colorK = -1;
+    G.forEach((g, q) => {
+      if (!g.cont) colorK++;
+      const c = COLORS[colorK % COLORS.length];
+      const a = (-135 + (360 / Math.max(n, 1)) * q) * Math.PI / 180;
+      const cx = n === 1 ? 0 : Math.cos(a) * ERX, cy = n === 1 ? -ERY * .9 : Math.sin(a) * ERY;
+      g.c = c; g.x = cx; g.y = cy; g.no = colorK + 1;
+      if (g.head >= 0) Object.assign(F[g.head], { x: cx, y: cy, z: ZH, r: 0, c, head: true, g });
+      const m = g.items.length, step = 360 / Math.max(m, 1);
+      g.items.forEach((i, j) => {
+        /* 왼쪽 위에서 시작해 시계 방향 — 읽는 순서대로 */
+        const b = (-150 + step * j + (m <= 2 ? 30 : 0)) * Math.PI / 180;
+        Object.assign(F[i], { x: cx + Math.cos(b) * RX, y: cy + Math.sin(b) * RY, z: ZI, r: (j % 2 ? 1.5 : -1.5), c, g, b });
       });
-      head.bub = { x: cx, y: cy, R: ring + 620 };
-    }
+      F[g.head >= 0 ? g.head : g.items[0]].bub = g;
+    });
+    return G;
   }
   /* 장 둘레가 조금 보이게(이웃 장이 살짝 비치도록) 6% 물러서서 */
-  function frameCam(f) { return { x: f.x, y: f.y, s: f.z * 1.06, r: f.r }; }
+  function frameCam(f) { return { x: f.x, y: f.y, s: f.z * 1.035, r: f.r }; }
   function overview() {
-    const pad = 900;
+    const pad = 500;
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-    F.forEach(f => { const w = f.bub ? Math.max(f.bub.R, 960 * f.z) : 960 * f.z, h = f.bub ? Math.max(f.bub.R, 540 * f.z) : 540 * f.z; x0 = Math.min(x0, f.x - w); x1 = Math.max(x1, f.x + w); y0 = Math.min(y0, f.y - h); y1 = Math.max(y1, f.y + h); });
+    const box = (x, y, w, h) => { x0 = Math.min(x0, x - w); x1 = Math.max(x1, x + w); y0 = Math.min(y0, y - h); y1 = Math.max(y1, y + h); };
+    F.forEach(f => { box(f.x, f.y, 960 * f.z, 540 * f.z); if (f.bub) box(f.bub.x, f.bub.y, f.bub.w / 2, f.bub.h / 2); });
     return { x: (x0 + x1) / 2, y: (y0 + y1) / 2, s: Math.max((x1 - x0 + pad) / 1920, (y1 - y0 + pad) / 1080), r: 0 };
   }
+  /* ---------- 이동 경로 ----------
+     같은 원 안의 이웃 장: 고리를 따라 둥글게(가운데를 가로지르지 않음)
+     그 밖: 두 장을 잇는 완만한 곡선 위를, 거리만큼만 물러났다 다가가는 '줌·이동 최적 경로'(van Wijk)로.
+     지도에 그린 길 = 카메라가 실제로 지나는 길. 지나온 길은 진하게, 지금 구간은 비행과 함께 그어짐 */
+  const ring = (a, b) => a && b && a.g && a.g === b.g && a.b !== undefined && b.b !== undefined;
+  function arcAng(a, b) { let a0 = a.b, a1 = b.b; if (b.i > a.i && a1 < a0) a1 += 2 * Math.PI; if (b.i < a.i && a1 > a0) a1 -= 2 * Math.PI; return [a0, a1]; }
+  function ctrl(a, b) { const k = .16; return { x: (a.x + b.x) / 2 + (b.y - a.y) * k, y: (a.y + b.y) / 2 - (b.x - a.x) * k }; }
+  function routeAt(a, b, u) {
+    if (ring(a, b)) { const [a0, a1] = arcAng(a, b), t = a0 + (a1 - a0) * u; return { x: a.g.x + Math.cos(t) * RX, y: a.g.y + Math.sin(t) * RY }; }
+    const c = ctrl(a, b), v = 1 - u;
+    return { x: v * v * a.x + 2 * v * u * c.x + u * u * b.x, y: v * v * a.y + 2 * v * u * c.y + u * u * b.y };
+  }
+  function routeD(a, b) {
+    if (ring(a, b)) { let d = ''; for (let k = 0; k <= 24; k++) { const p = routeAt(a, b, k / 24); d += (k ? ' L' : 'M') + p.x.toFixed(1) + ' ' + p.y.toFixed(1); } return d; }
+    const c = ctrl(a, b); return `M${a.x} ${a.y} Q${c.x} ${c.y} ${b.x} ${b.y}`;
+  }
+  /* van Wijk & Nuij: 화면 폭 w 를 함께 보간해 '필요한 만큼만' 물러남. u(0~1)=경로 위 위치 */
+  function zoomPath(w0, w1, d1) {
+    const rho = 1.25, r2 = rho * rho, r4 = r2 * r2;
+    if (d1 < 1) { const S = Math.log(w1 / w0) / rho; return { S: Math.abs(S), at: t => ({ u: t, w: w0 * Math.exp(rho * t * S) }) }; }
+    const b0 = (w1 * w1 - w0 * w0 + r4 * d1 * d1) / (2 * w0 * r2 * d1), b1 = (w1 * w1 - w0 * w0 - r4 * d1 * d1) / (2 * w1 * r2 * d1);
+    const q0 = Math.log(Math.sqrt(b0 * b0 + 1) - b0), q1 = Math.log(Math.sqrt(b1 * b1 + 1) - b1), S = (q1 - q0) / rho;
+    return { S, at: t => { const s = t * S, ch = Math.cosh(q0); return { u: w0 / (r2 * d1) * (ch * Math.tanh(rho * s + q0) - Math.sinh(q0)), w: w0 * ch / Math.cosh(rho * s + q0) }; } };
+  }
+  let segs = [];
+  function travel(a, b, dur) {
+    if (fly) fly.kill();
+    const to = frameCam(b), from = Object.assign({}, cam), o = { t: 0 };
+    const near = ring(a, b);
+    let len = 0;
+    for (let k = 1; k <= 12; k++) { const p = routeAt(a, b, k / 12), q = routeAt(a, b, (k - 1) / 12); len += Math.hypot(p.x - q.x, p.y - q.y); }
+    const zp = zoomPath(1920 * from.s, 1920 * to.s, len);
+    dur = dur || Math.max(near ? 1.15 : 1.3, Math.min(2.6, zp.S * .55 + (near ? .5 : .6)));
+    /* 지금 구간 긋기 (앞으로 갈 때만) */
+    const sg = segs[b.i], fwd = b.i === a.i + 1;
+    if (sg && fwd) { sg.classList.add('done'); gsap.fromTo(sg, { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: dur, ease: 'power2.inOut' }); }
+    fly = gsap.to(o, {
+      t: 1, duration: dur, ease: 'power2.inOut', onUpdate() {
+        const z = zp.at(o.t), u = Math.max(0, Math.min(1, z.u)), p = routeAt(a, b, u);
+        /* 출발·도착 틀의 미세한 차이(가운데 맞춤)를 끝에서 흡수 */
+        cam.x = p.x + (from.x - a.x) * (1 - o.t) + (to.x - b.x) * o.t;
+        cam.y = p.y + (from.y - a.y) * (1 - o.t) + (to.y - b.y) * o.t;
+        cam.s = z.w / 1920; cam.r = from.r + (to.r - from.r) * o.t;
+        apply();
+      },
+      onComplete() { Object.assign(cam, to); apply(); },
+    });
+    return dur;
+  }
+  /* 전체 보기 ↔ 장: 단순 줌(같은 최적 경로, 곧은 길) */
   /* 멀어졌다 다가가는 비행: 배율은 로그 공간에서 잇고 가운데서 부풀림 */
   function flyTo(to, dur) {
     if (fly) fly.kill();
@@ -66,7 +142,7 @@
     F.forEach(f => {
       f.el.classList.toggle('cur', f.i === i && !over);
       f.el.classList.toggle('pick', over || f.i !== i);
-      gsap.to(f.s0, { autoAlpha: over || f.i === i ? 1 : .55, duration: .6, overwrite: 'auto' });
+      gsap.to(f.s0, { autoAlpha: over || f.i === i ? 1 : .8, duration: .6, overwrite: 'auto' });
     });
   }
   function setOver(on) {
@@ -85,15 +161,20 @@
       /* 원과 장 틀 만들기 */
       const svg = $('#pzpath');
       F.filter(f => f.bub).forEach(f => {
+        const g = f.bub, w = 2 * (RX + 960 * ZI) + 260, h = 2 * (RY + 540 * ZI) + 300;
+        g.w = w; g.h = h;
         const b = document.createElement('div'); b.className = 'pz-bub';
-        Object.assign(b.style, { left: f.bub.x - f.bub.R + 'px', top: f.bub.y - f.bub.R + 'px', width: 2 * f.bub.R + 'px', height: 2 * f.bub.R + 'px' });
-        b.style.setProperty('--c', f.c);
-        world.insertBefore(b, svg.nextSibling);
+        Object.assign(b.style, { left: g.x - w / 2 + 'px', top: g.y - h / 2 + 'px', width: w + 'px', height: h + 'px' });
+        b.style.setProperty('--c', g.c);
+        /* 구분 장이 없는 묶음: 가운데에 번호·이름을 캔버스 글씨로 */
+        const first = ss[g.items[0]] || {}, name = g.head >= 0 ? '' : ((first.querySelector && (first.querySelector('.kicker') || first.querySelector('.title'))) || {}).textContent || '';
+        b.innerHTML = `<b>${String(g.no).padStart(2, '0')}</b>` + (g.head < 0 ? `<span>${name.replace(/[<&]/g, '').split('·')[0].trim().slice(0, 18)}</span>` : '');
+        if (g.head >= 0) b.classList.add('has-head');
+        world.insertBefore(b, svg);
       });
       /* 지나가는 길: 장 순서대로 점선 곡선 */
-      let d = '';
-      F.forEach((f, j) => { if (!j) { d = `M${f.x} ${f.y}`; return; } const p = F[j - 1], mx = (p.x + f.x) / 2 + (f.y - p.y) * .18, my = (p.y + f.y) / 2 - (f.x - p.x) * .18; d += ` Q${mx} ${my} ${f.x} ${f.y}`; });
-      svg.innerHTML = `<path d="${d}"/>`;
+      svg.innerHTML = F.map((f, j) => j ? `<path class="base" d="${routeD(F[j - 1], f)}"/>` : '').join('') + F.map((f, j) => j ? `<path class="tr" pathLength="1" d="${routeD(F[j - 1], f)}"/>` : '<g></g>').join('');
+      segs = [null].concat(Array.from(svg.querySelectorAll('path.tr')));
       F.forEach(f => {
         const w = document.createElement('div'); w.className = 'pz-f' + (f.big ? ' big' : '');
         w.style.transform = `translate(${f.x - 960}px,${f.y - 540}px) rotate(${f.r}deg) scale(${f.z})`;
@@ -112,7 +193,7 @@
         });
       });
       /* 모든 장을 완성 상태로 그려 둠 (주변에 보이도록). 들어갈 때 엔진이 처음부터 다시 재생 */
-      ss.forEach((s, i) => { const tl = Deck.build(i); tl.progress(1); s.querySelectorAll('[data-a]').forEach(el => el._finish && el._finish()); gsap.set(s, { autoAlpha: .55 }); });
+      ss.forEach((s, i) => { const tl = Deck.build(i); tl.progress(1); s.querySelectorAll('[data-a]').forEach(el => el._finish && el._finish()); gsap.set(s, { autoAlpha: .8 }); });
       $('#pzhint').textContent = '전체 보기 — 장을 누르면 그곳으로, O 키로 돌아가기';
       Object.assign(cam, overview()); apply();
       addEventListener('keydown', e => { if ((e.key === 'o' || e.key === 'O') && !e.metaKey && !e.ctrlKey) { e.stopImmediatePropagation(); setOver(!over); } }, true);
@@ -134,6 +215,7 @@
       return gsap.delayedCall(2.1, done);
     },
     go(i, N, dir, instant) {
+      const prev = cur;
       cur = i;
       if (!world) return 0;
       /* 첫 장은 intro 가 전체 지도에서 날아옴 */
@@ -141,8 +223,11 @@
       const was = over;
       over = false; document.documentElement.classList.remove('pz-over');
       mark(i);
+      segs.forEach((sg, k) => sg && sg.classList.toggle('done', k < i || (k === i && (instant || i < prev || was))));
+      segs.forEach((sg, k) => sg && k !== i && gsap.set(sg, { strokeDashoffset: 0 }));
       if (instant && !was) return flyTo(frameCam(F[i]), 0);
-      return flyTo(frameCam(F[i]), F[i].head || was ? 2 : 1.6);
+      if (was || Math.abs(i - prev) !== 1 || !F[prev]) return flyTo(frameCam(F[i]), F[i].head || was ? 2 : 1.6);
+      return travel(F[prev], F[i]);
     },
     swap(T, out, inn, dir, tin) {
       T.set(inn, { autoAlpha: 1 }, 0);

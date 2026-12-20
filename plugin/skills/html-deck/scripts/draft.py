@@ -427,15 +427,32 @@ def main():
     ap = argparse.ArgumentParser(description='초안 문서 → 발표 원고(YAML) 뼈대')
     ap.add_argument('src', help='초안 (.md .txt .docx .hwpx .pdf)')
     ap.add_argument('-o', '--out', help='원고 YAML 저장 경로 (없으면 화면에)')
-    ap.add_argument('--theme', default='stage')
+    ap.add_argument('--theme', default=None)
+    ap.add_argument('--tailor', action='store_true', help='초안의 성격·분량을 진단해 맞춤 템플릿(<원고>.template.yaml)을 만들고 원고가 그것을 쓰게 함 (scripts/tailor.py)')
     ap.add_argument('--outline', action='store_true', help='원고 대신 구조(어느 내용 → 어느 장)만 보기')
     a = ap.parse_args()
+    a.theme_given = a.theme is not None
+    a.theme = a.theme or 'stage'
     if yaml is None:
         sys.exit('pyyaml 이 필요합니다: pip install pyyaml')
     blocks = read_any(a.src)
     if not blocks:
         sys.exit('글을 찾지 못했습니다')
+    tpl = None
+    if a.tailor:
+        import tailor
+        prof = tailor.profile(blocks)
+        tpl = tailor.check_template(tailor.make_template(prof, a.theme if a.theme_given else None))
+        print(tailor.report(prof, tpl), file=sys.stderr)
+        a.theme = tpl['base']
     deck, why = make_deck(blocks, a.theme, a.src)
+    if tpl:
+        tpath = os.path.splitext(a.out)[0] + '.template.yaml' if a.out else None
+        if tpath:
+            with open(tpath, 'w', encoding='utf-8') as f:
+                f.write(tailor.dump(tpl, a.src))
+            deck = dict([('title', deck['title']), ('template', os.path.basename(tpath))] + [(k, v) for k, v in deck.items() if k != 'title'])
+            print(f'맞춤 템플릿: {tpath}', file=sys.stderr)
     if a.outline:
         for k, (s, w) in enumerate(zip(deck['slides'], why), 1):
             t = str(s.get('title') or s.get('text') or '').replace('\n', ' ')

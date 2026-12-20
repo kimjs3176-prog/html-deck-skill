@@ -122,6 +122,22 @@ slides:
       - [독점 사용, false, true, false]
       - [계약 기간, 3년, 5년, 과제 기간]
 
+  - layout: compare
+    kicker: 기존과 비교
+    title: 무겁던 공정이 ==가벼워졌습니다==
+    before:
+      label: 기존
+      title: 수작업 중심
+      specs: [[처리 시간, 4시간], [투입 인력, 3명], [오류율, 2.1%]]
+      value: 65%
+      unit: 수작업 비중
+    after:
+      label: 개선
+      title: 자동화 중심
+      specs: [[처리 시간, 1.2시간], [투입 인력, 1명], [오류율, 0.4%]]
+      value: 22%
+      unit: 수작업 비중
+
   - layout: big
     kicker: 한 문장으로
     title: "더 빠르게, 더 정확하게,\n==더 적은 비용으로=="

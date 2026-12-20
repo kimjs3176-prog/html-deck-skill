@@ -17,6 +17,8 @@ import os
 import re
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
 try:
     import yaml
 except ImportError:  # pragma: no cover
@@ -24,7 +26,7 @@ except ImportError:  # pragma: no cover
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ENGINE, VENDOR, THEMES = (os.path.join(ROOT, d) for d in ('engine', 'vendor', 'themes'))
-THEME_NAMES = ['stage', 'keynote', 'launch', 'glass', 'zoom', 'classic', 'editorial', 'tree', 'basic']
+THEME_NAMES = ['stage', 'keynote', 'launch', 'glass', 'zoom', 'classic', 'briefing', 'grid', 'data', 'editorial', 'tree', 'basic']
 HOVER = ('off', 'light', 'full')
 LAYOUTS = ['cover', 'section', 'question', 'big', 'agenda', 'cards', 'steps', 'compare', 'stats', 'chart', 'table',
            'infographic', 'photos', 'spotlight', 'search', 'network', 'plan', 'quote', 'ending', 'embed']
@@ -331,21 +333,42 @@ def L_steps(s, c):
         raise DeckError('steps: 항목은 2~6개')
     rail = (f'<svg class="rail" viewBox="0 0 1000 6" preserveAspectRatio="none"{A("draw", 1)}>'
             '<line x1="0" y1="3" x2="1000" y2="3" stroke="var(--line2)" stroke-width="4" vector-effect="non-scaling-stroke"/></svg>')
-    body = ''
-    for x in it:
+    body, last = '', -1
+    for k, x in enumerate(it):
         mc, mh = more(x)
-        body += (f'<div class="st{" hot" if x.get("hot") else ""}{mc}"{A("up", 1)}><i class="dot"></i>'
+        st = str(x.get('status') or '').strip()
+        if st and st not in STATUS:
+            raise DeckError(f'steps: status 는 {", ".join(STATUS)} 중 하나')
+        if st in ('done', 'now'):
+            last = k
+        pill = f'<span class="pill">{STATUS[st]}</span>' if st else ''
+        body += (f'<div class="st{" hot" if x.get("hot") else ""}{" s-" + st if st else ""}{mc}"{A("up", 1)}><i class="dot"></i>'
                  + (f'<div class="when">{rt(x.get("when"), False)}</div>' if x.get('when') else '')
-                 + f'<h3>{rt(x.get("title"))}</h3>' + (f'<p>{rt(x.get("text"))}</p>' if x.get('text') else '') + mh + '</div>')
-    return head(s) + bd(f'<div class="tline" style="--n:{len(it)}">{rail}{body}</div>') + note(s, 2)
+                 + f'<h3>{rt(x.get("title"))}</h3>' + (f'<p>{rt(x.get("text"))}</p>' if x.get('text') else '') + pill + mh + '</div>')
+    if last >= 0:
+        # 지나온 구간을 강조색으로 (마지막 완료·진행 중 단계까지)
+        x2 = round(1000 * (last + .5) / len(it))
+        rail = rail.replace('</svg>', f'<line class="done" x1="0" y1="3" x2="{x2}" y2="3" stroke="var(--ac1)" stroke-width="6" vector-effect="non-scaling-stroke"/></svg>')
+    return head(s) + bd(f'<div class="tline{" has-status" if any(x.get("status") for x in it) else ""}" style="--n:{len(it)}">{rail}{body}</div>') + note(s, 2)
+
+
+STATUS = {'done': '완료', 'now': '진행 중', 'next': '예정', 'plan': '계획'}
 
 
 def L_compare(s, c):
     def side(x, cls, step, kind):
         x = x or {}
         items = ''.join(f'<li>{rt(i)}</li>' for i in (x.get('items') or []))
+        sp = x.get('specs') or []
+        if isinstance(sp, dict):
+            sp = list(sp.items())
+        if sp and not all(isinstance(r, (list, tuple)) and len(r) == 2 for r in sp):
+            raise DeckError('compare: specs 는 [항목, 값] 짝의 목록')
+        specs = ''.join(f'<div><dt>{rt(k, False)}</dt><dd>{rt(v, False)}</dd></div>' for k, v in sp)
+        foot = (f'<div class="cfoot"><b>{rt(x["value"], False)}</b>' + (f'<span>{rt(x.get("unit"), False)}</span>' if x.get('unit') else '') + '</div>') if x.get('value') not in (None, '') else ''
         return (f'<div class="card deck {cls}"{A(kind, step)}><div class="lbl">{rt(x.get("label", ""), False)}</div>'
-                + (f'<h3>{rt(x.get("title"))}</h3>' if x.get('title') else '') + (f'<ul>{items}</ul>' if items else '') + '</div>')
+                + (f'<h3>{rt(x.get("title"))}</h3>' if x.get('title') else '') + (f'<ul>{items}</ul>' if items else '')
+                + (f'<dl class="specs">{specs}</dl>' if specs else '') + foot + '</div>')
     arrow = f'<div class="arrow"{A("draw", 2)}><svg viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></svg></div>'
     after = dict(s.get('after') or {})
     return head(s) + bd(f'<div class="compare">{side(s.get("before"), "before", 1, "left")}{arrow}{side(after, "after hot", 3, "right")}</div>') + note(s, 4)
@@ -375,6 +398,50 @@ def stat_value(x):
             f'{attr(v)}</span>{unit}</div>')
 
 
+def delta(x):
+    """증감 표시 delta: "+5.8%" → ▲ (음수 → ▼). 받은 글 그대로 보인다."""
+    d = x.get('delta')
+    if d in (None, ''):
+        return ''
+    t = str(d).strip()
+    down = t[:1] in '-−▼↓'
+    t = t.lstrip('▲▼↑↓ ')
+    return f'<div class="delta {"dn" if down else "up"}"><i>{"▼" if down else "▲"}</i>{rt(t, False)}</div>'
+
+
+def mini(x):
+    """숫자 카드 안의 작은 그림: trend(추이선, 숫자 3개↑) 또는 gauge(0~1 반원 게이지)."""
+    tr = x.get('trend')
+    if tr:
+        if not isinstance(tr, list) or len(tr) < 3:
+            raise DeckError('stats: trend 는 숫자 3개 이상의 목록')
+        try:
+            v = [float(str(a).replace(',', '')) for a in tr]
+        except ValueError:
+            raise DeckError('stats: trend 에는 숫자만')
+        lo, hi = min(v), max(v)
+        rng = (hi - lo) or 1
+        pts = [(round(i * 300 / (len(v) - 1), 1), round(70 - (a - lo) / rng * 58, 1)) for i, a in enumerate(v)]
+        line = ' '.join(f'{x_},{y_}' for x_, y_ in pts)
+        ex, ey = pts[-1]
+        return (f'<svg class="spark" viewBox="-6 -6 312 86" preserveAspectRatio="none" data-a="draw" data-step="1">'
+                f'<path class="ar" d="M0,80 L{line.replace(" ", " L")} L300,80Z"/><polyline points="{line}"/>'
+                f'<circle cx="{ex}" cy="{ey}" r="5"/></svg>')
+    g = x.get('gauge')
+    if g is not None:
+        try:
+            g = max(0.0, min(1.0, float(g)))
+        except (TypeError, ValueError):
+            raise DeckError('stats: gauge 는 0~1 숫자')
+        import math as _m
+        a = _m.pi * (1 - g)
+        ex, ey = round(100 + 80 * _m.cos(a), 1), round(100 - 80 * _m.sin(a), 1)
+        val = f'<path class="gv" d="M20,100 A80,80 0 0 1 {ex},{ey}"/>' if g > 0 else ''
+        return (f'<svg class="gauge" viewBox="0 0 200 112" data-a="draw" data-step="1">'
+                f'<path class="gb" d="M20,100 A80,80 0 0 1 180,100"/>{val}</svg>')
+    return ''
+
+
 def L_stats(s, c):
     it = s.get('items') or []
     if not 1 <= len(it) <= 4:
@@ -385,8 +452,8 @@ def L_stats(s, c):
         if x.get('meter') is not None:
             meter = f'<div class="meter"><i data-a="bar" data-v="{max(0, min(1, float(x["meter"])))}" data-step="1"></i></div>'
         mc, mh = more(x)
-        body += (f'<div class="numi{mc}"{A("up", 1)}>{stat_value(x)}<div class="k">{rt(x.get("label"))}</div>'
-                 + (f'<div class="d">{rt(x.get("desc"))}</div>' if x.get('desc') else '') + meter + mh + '</div>')
+        body += (f'<div class="numi{mc}"{A("up", 1)}>{stat_value(x)}{delta(x)}<div class="k">{rt(x.get("label"))}</div>'
+                 + (f'<div class="d">{rt(x.get("desc"))}</div>' if x.get('desc') else '') + meter + mini(x) + mh + '</div>')
     # count 는 stat 안쪽이라 같은 단계(1)로
     body = body.replace('data-a="count"', 'data-a="count" data-step="1"')
     return head(s) + bd(f'<div class="nums" style="--n:{len(it)}">{body}</div>') + note(s, 2)
@@ -711,10 +778,30 @@ def fix_keys(x):
     return x
 
 
-def build(deck_path, out_path=None, theme=None, warn=print, minimal_font=True):
+def load_template(D, base, path=None):
+    """맞춤 템플릿(scripts/tailor.py) — 원고에 직접 쓴 값이 늘 이긴다. 바탕 테마의 기준은 그대로."""
+    path = path or D.get('template')
+    if not path:
+        return {}
+    full = path if os.path.isabs(path) else os.path.join(base, path)
+    if not os.path.isfile(full):
+        raise DeckError(f'template 파일이 없습니다: {path}')
+    import tailor
+    try:
+        tpl = tailor.check_template(fix_keys(yaml.safe_load(read(full)) or {}))
+    except ValueError as e:
+        raise DeckError(str(e))
+    for k in ('hover', 'cursor', 'speed', 'hold', 'steps', 'signature', 'intro', 'accent'):
+        if k in tpl and k not in D:
+            D[k] = tpl[k]
+    return tpl
+
+
+def build(deck_path, out_path=None, theme=None, warn=print, minimal_font=True, template=None):
     base = os.path.dirname(os.path.abspath(deck_path))
     D = fix_keys(yaml.safe_load(read(deck_path)) or {})
-    theme = theme or D.get('theme', 'stage')
+    tpl = load_template(D, base, template)
+    theme = theme or D.get('theme') or tpl.get('base') or 'stage'
     if theme not in THEME_NAMES:
         raise DeckError(f'theme 은 {", ".join(THEME_NAMES)} 중 하나')
     T = json.load(open(os.path.join(THEMES, theme, 'theme.json'), encoding='utf-8'))
@@ -747,8 +834,16 @@ def build(deck_path, out_path=None, theme=None, warn=print, minimal_font=True):
         fam = 'SerifEmb'
         data = subset_font(os.path.join(THEMES, theme, fnt), visible)[0] if minimal_font else read(os.path.join(THEMES, theme, fnt), 'rb')
         css += f"\n@font-face{{font-family:'{fam}';src:url(data:font/woff2;base64,{base64.b64encode(data).decode()}) format('woff2');font-weight:700}}"
-    if D.get('accent'):
-        css += f"\n:root{{--ac1:{D['accent']}}}"
+    toks = dict(tpl.get('tokens') or {})
+    if D.get('accent') and D.get('accent') != tpl.get('accent'):
+        if not re.match(r'^#[0-9A-Fa-f]{6}$', str(D['accent'])):
+            raise DeckError('accent 는 #RRGGBB 꼴')
+        import tailor
+        toks.update(tailor.palette(str(D['accent']), theme))
+    elif D.get('accent') and not toks:
+        toks['--ac1'] = D['accent']
+    if toks:
+        css += '\n:root{' + ';'.join(f'{k}:{v}' for k, v in toks.items()) + '}'
     hv = D.get('hover', T.get('hover', 'light'))
     hv = {False: 'off', True: 'light', None: 'off'}.get(hv, hv) if isinstance(hv, (bool, type(None))) else str(hv)
     if hv not in HOVER:
@@ -787,8 +882,9 @@ def build(deck_path, out_path=None, theme=None, warn=print, minimal_font=True):
     title = html.escape(str(D.get('title') or re.sub(r'(\*\*|==|\n)', ' ', str(slides[0].get('title', '발표')))).strip())
     brand = f'<div id="brand">{rt(D["footer"], False)}</div>' if D.get('footer') else ''
     body = '\n'.join(secs)
+    tpl_attr = (' data-template="%s" data-density="%s"' % (attr(str(tpl.get('name', ''))), tpl.get('density', 'normal'))) if tpl else ''
     doc = f'''<!doctype html>
-<html lang="ko" data-theme="{theme}" data-dark="{T.get('dark', 1)}">
+<html lang="ko" data-theme="{theme}" data-dark="{T.get('dark', 1)}"{tpl_attr}>
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{title}</title>
 <meta name="generator" content="html-deck-skill">
@@ -815,6 +911,7 @@ def main():
     ap.add_argument('deck', nargs='?', help='원고 파일 (.yaml)')
     ap.add_argument('-o', '--out', help='만들 HTML 경로 (기본: 원고 이름.html)')
     ap.add_argument('--theme', choices=THEME_NAMES, help='원고의 theme 대신 쓸 테마')
+    ap.add_argument('--template', help='맞춤 템플릿(.template.yaml, scripts/tailor.py) — 원고의 template 대신')
     ap.add_argument('--full-font', action='store_true', help='글꼴을 줄이지 않고 통째로 넣기(나중에 글을 고칠 때)')
     ap.add_argument('--list', action='store_true', help='테마·레이아웃 목록')
     a = ap.parse_args()
@@ -826,7 +923,7 @@ def main():
         return
     warns = []
     try:
-        out, n, size, did = build(a.deck, a.out, a.theme, warns.append, not a.full_font)
+        out, n, size, did = build(a.deck, a.out, a.theme, warns.append, not a.full_font, a.template)
     except DeckError as e:
         sys.exit(f'원고 오류: {e}')
     for w in warns:

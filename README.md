@@ -4,7 +4,7 @@
 
 <p align="center">
   <img alt="Claude Code skill" src="https://img.shields.io/badge/Claude_Code-skill-d97757">
-  <img alt="Themes" src="https://img.shields.io/badge/themes-9-ff9f43">
+  <img alt="Themes" src="https://img.shields.io/badge/themes-12-ff9f43">
   <img alt="Layouts" src="https://img.shields.io/badge/layouts-20-7c5cff">
   <img alt="Infographics" src="https://img.shields.io/badge/infographics-7-0ea5a0">
   <img alt="Offline" src="https://img.shields.io/badge/offline-single_HTML-2ea44f">
@@ -21,7 +21,7 @@
 마우스를 잡지 않아도 **자동 커서**가 장마다 강조 항목(`hot`)과 풀이가 있는 항목을 차례로 짚어 줍니다 — 리모컨만으로 발표해도 같은 연출이 납니다.
 
 > **English** — A Claude Code plugin that turns a draft report (.md .txt .docx .hwpx .pdf) or a short YAML talk script into one offline HTML presentation.
-> Nine themes (classic report, Keynote-style, product-launch style, interactive glass, zoom canvas, editorial, 3D stage, 3D tree, particles) sharing one signature motion — a single continuous line that threads every slide — plus hover interactions, twenty layouts including
+> Twelve themes (classic report, policy briefing, architectural grid, data dashboard, Keynote-style, product-launch style, interactive glass, zoom canvas, editorial, 3D stage, 3D tree, particles) sharing one signature motion — a single continuous line that threads every slide — plus hover interactions, twenty layouts including
 > seven infographic types, built with GSAP, Motion, OGL, Rough Notation, Lenis, PixiJS, Anime.js, Lottie, ECharts, D3, Three.js and Tailwind/DaisyUI.
 
 ## 빠른 시작
@@ -48,6 +48,8 @@ pip install -r plugin/skills/html-deck/requirements.txt
 D=plugin/skills/html-deck
 python3 $D/scripts/draft.py 초안.hwpx --outline                     # 초안 → 어느 내용을 어느 장으로
 python3 $D/scripts/draft.py 초안.hwpx -o deck.yaml --theme classic  # 뼈대 원고
+python3 $D/scripts/tailor.py 초안.hwpx                              # 성격·분량 진단 → 맞춤 템플릿 추천
+python3 $D/scripts/draft.py 초안.hwpx -o deck.yaml --tailor         # 진단 + 맞춤 템플릿 + 그 템플릿을 쓰는 뼈대 원고
 python3 $D/scripts/build.py deck.yaml                               # → deck.html
 python3 $D/scripts/build.py $D/examples/showcase.yaml --theme keynote -o out/keynote.html
 # 점검·내보내기 (Node.js 18+ · Playwright)
@@ -58,6 +60,8 @@ python3 $D/scripts/export.py deck.html --pdf deck.pdf --sheet 미리보기.jpg
 </details>
 
 ## 1. 초안 → 구조화
+
+**맞춤 템플릿** — `scripts/tailor.py`는 초안의 성격(보고·제안·정책·성과·기술 공개·데이터·교육·강연·시연·디자인)과 분량(글자 수·요점·숫자·표)을 진단해, 12개 테마 중 하나를 바탕으로 강조색(바탕 대비 3:1 이상 자동 보정)·연출 속도·오버 단계·분량 기준을 맞춘 `*.template.yaml`을 만듭니다. 새 테마가 아니라 바탕 테마의 기준(시그니처 한 줄·한 장 한 누름·점검)을 그대로 물려받습니다.
 
 `scripts/draft.py`는 초안을 읽어 장 단위로 나누고, 내용의 생김새를 보고 레이아웃을 고릅니다.
 - **읽는 형식:** `.md` `.txt` `.docx` `.hwpx` `.pdf`(pdftotext가 있을 때)
@@ -104,7 +108,7 @@ $ python3 scripts/draft.py examples/draft-sample.md --outline
 - `spotlight`: 제품 그림과 사양 공개
 - `table`: 비교표(✓/—, 추천 열 강조)
 
-## 3. 테마 9종
+## 3. 테마 12종
 
 같은 예시 원고(`examples/showcase.yaml`, `examples/sample.yaml`)를 테마만 바꿔 만들었습니다.
 
@@ -113,18 +117,21 @@ $ python3 scripts/draft.py examples/draft-sample.md --outline
 <td width="50%"><b>launch</b> 언팩 스타일 · 어두움<br><sub>OGL 셰이더로 그린 푸른·보랏빛 빛의 고리. 표지에서 빛이 열리며 시작하고, 장이 바뀔 때 빛이 화면을 쓸고 지나감</sub><br><img src="docs/previews/showcase-launch.jpg"></td></tr>
 <tr><td><b>classic</b> 기본 프레젠테이션 · 밝음 · 기본값<br><sub>흰 바탕, 남색 글씨. 표지·마무리는 비스듬히 잘린 남색 면 두 겹, 구분 장은 화면을 덮는 남색과 전체 부 목록, 내용 장 오른쪽 위에 지금 부. 손글씨 밑줄. 보고와 인쇄용</sub><br><img src="docs/previews/showcase-classic.jpg"></td>
 <td><b>glass</b> 인터랙티브 글래스 · 어두움<br><sub>커서를 따라 흐르는 빛 덩어리, 커서 주변에만 드러나는 격자, 마우스를 올리면 3D로 기울며 빛이 반사되는 유리 카드. 짚어 가며 설명·시연</sub><br><img src="docs/previews/showcase-glass.jpg"></td></tr>
-<tr><td><b>zoom</b> 줌 캔버스 · 밝음<br><sub>모든 장이 큰 캔버스 한 장 위에. 카메라가 멀어졌다 다가가며 날아가고, 부마다 색 원. O 키 전체 보기, 장을 눌러 이동, 휠로 둘러보기</sub><br><img src="docs/previews/showcase-zoom.jpg"></td>
+<tr><td><b>zoom</b> 줌 캔버스 · 밝음<br><sub>모든 장이 큰 캔버스 한 장 위에. 표지를 가운데 두고 묶음마다 색 원이 시계 방향으로 둘러서고, 카메라가 멀어졌다 다가가며 날아감. O 키 전체 보기, 장을 눌러 이동, 휠로 둘러보기</sub><br><img src="docs/previews/showcase-zoom.jpg"></td>
 <td><b>stage</b> 3D 무대 · 어두움<br><sub>은은한 3D 공간을 카메라가 장마다 옮겨 감. 면접·개인 발표</sub><br><img src="docs/previews/stage.jpg"></td></tr>
 <tr><td><b>editorial</b> 라이트 에디토리얼 · 밝음<br><sub>종이 바탕과 명조 제목의 잡지형, 손글씨 밑줄. 가장 가볍고 인쇄에 잘 맞음</sub><br><img src="docs/previews/editorial.jpg"></td>
 <td><b>tree</b> 한 그루 · 어두움 · 3D<br><sub>씨앗 → 뿌리 → 새싹 → 줄기 → 수관 → 새벽. 장마다 나무가 자람. 느린 PC는 장면 그림으로 자동 전환</sub><br><img src="docs/previews/tree.jpg"></td></tr>
-<tr><td colspan="2"><b>basic</b> 파티클 · 어두움<br><sub>PixiJS 빛 입자와 오로라. 입자가 커서를 피하고 별자리 선으로 이어짐. 3D 없이 가벼움</sub><br><img src="docs/previews/basic.jpg" width="50%"></td></tr>
+<tr><td><b>briefing</b> 정책 브리핑 · 밝음<br><sub>아이보리 종이, 세이지 그린·골드. 색 띠를 두른 숫자 카드(증감·추이선·게이지), 상태 배지가 붙는 로드맵, 금색 모서리 장식. 정책·사업 브리핑, 기관 보고</sub><br><img src="docs/previews/sample-briefing.jpg"></td>
+<td><b>grid</b> 건축 그리드 · 밝음/검정<br><sub>아이보리와 검정 두 면, 빨간 띠, 가는 제도선 테두리, 굵은 제목. 표지·구분·인용은 검정 면이 무대를 가르고, 비교는 좌우 두 면의 사양표로</sub><br><img src="docs/previews/showcase-grid.jpg"></td></tr>
+<tr><td><b>data</b> 데이터 대시보드 · 어두움<br><sub>남색 격자 위 청록·호박색 빛, 고정폭 색인과 모서리 표식, 표지의 빛나는 연결망, 계기판처럼 켜지는 숫자 카드와 로드맵. 데이터·AI·기술 구조</sub><br><img src="docs/previews/sample-data.jpg"></td>
+<td><b>basic</b> 파티클 · 어두움<br><sub>PixiJS 빛 입자와 오로라. 입자가 커서를 피하고 별자리 선으로 이어짐. 3D 없이 가벼움</sub><br><img src="docs/previews/basic.jpg"></td></tr>
 </table>
 
 ### 모든 테마에 공통
 | | |
 |---|---|
 | 시그니처 — 이어지는 한 줄 | 선 하나가 장을 꿰뚫음. 내용 장은 제목 밑줄, 표지·구분·마무리는 제목 폭, 제목 없는 장은 아래 여백 선. 진한 부분 = 진행 정도. 은은하게, 테마는 색만 바꿈 (`signature: false`로 끔) |
-| 마우스 오버 `light` | 올린 항목이 떠오르고 나머지는 물러남 · `more:` 풀이 말풍선 · 표·목차·막대 줄 강조 · 차트 값 풀이 (classic · editorial · zoom) |
+| 마우스 오버 `light` | 올린 항목이 떠오르고 나머지는 물러남 · `more:` 풀이 말풍선 · 표·목차·막대 줄 강조 · 차트 값 풀이 (classic · briefing · editorial · zoom) |
 | 마우스 오버 `full` | light + 카드 3D 기울기·빛 반사 · 커서 조명 · 배경 시차 · 배경이 커서에 반응 (keynote · launch · glass · stage · tree · basic) |
 | 자동 커서 | 마우스 없이도 장의 연출이 끝나면 선의 머리 점 모양 커서가 핵심 항목을 짚음 (`cursor: off`로 끔). 사람이 마우스를 움직이면 바로 양보 |
 | 기준 | 새 테마도 같은 원고·한 장 한 누름·같은 조작·오프라인 한 파일 — `references/THEMES.md` |
@@ -133,7 +140,7 @@ $ python3 scripts/draft.py examples/draft-sample.md --outline
 
 ```yaml
 title: 신기술 소개
-theme: launch                     # classic · keynote · launch · glass · zoom · editorial · stage · tree · basic
+theme: launch                     # classic · briefing · grid · data · keynote · launch · glass · zoom · editorial · stage · tree · basic
 slides:
   - layout: big
     kicker: 처리 속도
