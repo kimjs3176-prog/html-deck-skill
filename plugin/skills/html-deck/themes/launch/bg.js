@@ -8,6 +8,9 @@
   /* 커서 쪽으로 빛의 중심이 조금 기움 */
   const PM = { x: 0, y: 0, tx: 0, ty: 0 };
   let ok = false;
+  const qs = new URLSearchParams(location.search);
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const frozen = () => reduce.matches || qs.has('still') || qs.has('print');
   const FRAG = `precision highp float;
 uniform float t,ring,open,cx,cy,hue,flow;uniform vec2 res;varying vec2 vUv;
 float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
@@ -45,11 +48,18 @@ void main(){
       KEYS.forEach(k => uni[k] = { value: U[k] });
       const mesh = new OGL.Mesh(gl, { geometry: new OGL.Triangle(gl), program: new OGL.Program(gl, { vertex: VERT, fragment: FRAG, uniforms: uni }) });
       const t0 = performance.now();
-      const still = new URLSearchParams(location.search).has('still') || new URLSearchParams(location.search).has('print');
+      let last = null;
       gsap.ticker.add(() => {
+        const still = frozen();
         U.t = still ? 12 : (performance.now() - t0) / 1000;
+        if (still) PM.x = PM.y = PM.tx = PM.ty = 0;
+        else {
+          PM.x += (PM.tx - PM.x) * .04; PM.y += (PM.ty - PM.y) * .04;
+        }
+        // In the static modes redraw only when the slide/lighting changes.
+        if (still && last && KEYS.every(k => U[k] === last[k])) return;
+        last = still ? { ...U } : null;
         for (const k of KEYS) uni[k].value = U[k];  /* GSAP이 U에 _gsap 을 붙이므로 정해진 키만 */
-        PM.x += (PM.tx - PM.x) * .04; PM.y += (PM.ty - PM.y) * .04;
         uni.cx.value += PM.x; uni.cy.value += PM.y;
         renderer.render({ scene: mesh });
       });
@@ -64,13 +74,13 @@ void main(){
   const BIG = { cover: 1, ending: 1, section: 1, big: 1, question: 1, spotlight: 1 };
   const SPOT = [[.5, -.18], [.18, -.3], [.82, -.3], [.5, 1.25], [.1, 1.2], [.9, 1.2]];
   window.DeckBG = {
-    pointer(x, y) { PM.tx = (x - .5) * .12; PM.ty = (.5 - y) * .08; },
+    pointer(x, y) { if (!frozen()) { PM.tx = (x - .5) * .12; PM.ty = (.5 - y) * .08; } },
     init() {
       const s = document.createElement('i'); s.className = 'sweep'; document.getElementById('lx').appendChild(s);
       start();
     },
     intro(done) {
-      if (!ok || window.DECK.intro === false) { U.ring = 1; U.open = 1; done(); return null; }
+      if (!ok || frozen() || window.DECK.intro === false) { U.ring = 1; U.open = 1; done(); return null; }
       const tl = gsap.timeline({ onComplete: done });
       U.ring = 0; U.open = .05;
       tl.to(U, { ring: 1.6, duration: .9, ease: 'power2.in' }, .2)
@@ -82,7 +92,7 @@ void main(){
       const s = document.querySelectorAll('.slide')[i], lay = s ? s.dataset.layout : '';
       const big = BIG[lay], p = big ? SPOT[0] : SPOT[1 + (i % (SPOT.length - 1))];
       const v = { cx: p[0], cy: p[1], ring: big ? 1 : .42, hue: i * .7, flow: i * .35 };
-      if (instant) { Object.assign(U, v, { open: 1 }); return 0; }
+      if (instant || frozen()) { gsap.killTweensOf(U); Object.assign(U, v, { open: 1 }); return 0; }
       gsap.to(U, Object.assign({ duration: 1.6, ease: 'power3.inOut', overwrite: 'auto' }, v));
       return .5;
     },

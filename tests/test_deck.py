@@ -206,3 +206,101 @@ def test_pptx_export(tmp_path):
     prs = pptx.Presentation(str(out))
     assert len(prs.slides) == 2 and prs.slide_width * 9 == prs.slide_height * 16
     assert prs.slides[0].notes_slide.notes_text_frame.text == '첫 & 메모'
+
+
+@pytest.fixture
+def export_args(tmp_path):
+    from argparse import Namespace
+
+    src = tmp_path / 'source.html'
+    src.write_text('<section class="slide" data-title="표지" data-notes="메모"></section>'
+                   '<section class="slide" data-title="마지막" data-notes=""></section>', encoding='utf-8')
+    png = tmp_path / 'png'
+    png.mkdir()
+    (png / '03.png').write_bytes(b'previous deck screenshot')
+    (png / 'photo.png').write_bytes(b'unrelated')
+    return Namespace(html=str(src), png=str(png), pdf=str(tmp_path / 'deck.pdf'),
+                     pptx=str(tmp_path / 'deck.pptx'), sheet=None)
+
+
+def fake_capture(monkeypatch, *, report=True, n=2, files=(1, 2), errors=(), warnings=(), rc=0,
+                 image_size=(1920, 1080)):
+    import json
+    from PIL import Image
+    import export
+
+    def runner(args, **kwargs):
+        from pathlib import Path
+        shots = Path(args[args.index('--shots') + 1])
+        shots.mkdir()
+        for i in files:
+            Image.new('RGB', image_size, (10 * i, 20, 30)).save(shots / f'{i:02d}.png')
+        if report:
+            Path(args[args.index('--capture-report') + 1]).write_text(
+                json.dumps({'slides': n, 'errors': list(errors), 'warnings': list(warnings)}), encoding='utf-8',
+            )
+        return subprocess.CompletedProcess(args, rc, '', 'renderer failed' if not report and rc else '')
+
+    monkeypatch.setattr(export.subprocess, 'run', runner)
+
+
+def test_export_reuses_png_folder_without_stale_slides(monkeypatch, export_args):
+    from pathlib import Path
+    from PIL import Image
+    import export
+
+    pptx = pytest.importorskip('pptx')
+    fake_capture(monkeypatch, warnings=['layout warning'], rc=1)
+    export.run_export(export_args)
+    prs = pptx.Presentation(export_args.pptx)
+    assert len(prs.slides) == 2
+    assert prs.slides[0].notes_slide.notes_text_frame.text == '메모'
+    assert prs.slides[1].shapes[0].image.blob == (Path(export_args.png) / '02.png').read_bytes()
+    pdf = Path(export_args.pdf).read_bytes()
+    assert _re.search(rb'/Type\s*/Pages\b.*?/Count\s+2\b', pdf, _re.S)
+    assert (Path(export_args.png) / '03.png').read_bytes() == b'previous deck screenshot'
+    assert (Path(export_args.png) / 'photo.png').read_bytes() == b'unrelated'
+    with Image.open(Path(export_args.png) / '01.png') as im:
+        assert im.size == (1920, 1080)
+
+
+@pytest.mark.parametrize('opts,message', [
+    ({'report': False, 'rc': 1}, 'renderer failed'),
+    ({'report': False, 'rc': 0}, '캡처를 마치지 못했습니다'),
+    ({'rc': 2}, '캡처를 마치지 못했습니다'),
+    ({'files': (1,)}, '캡처가 불완전합니다'),
+    ({'files': (1, 2, 3)}, '캡처가 불완전합니다'),
+    ({'errors': ('page error',), 'rc': 1}, 'page error'),
+    ({'rc': 1}, '보고서가 올바르지 않습니다'),
+    ({'image_size': (120, 80)}, '형식 또는 크기 오류'),
+])
+def test_bad_capture_preserves_existing_outputs(monkeypatch, export_args, opts, message):
+    from pathlib import Path
+    import export
+
+    fake_capture(monkeypatch, **opts)
+    pdf = Path(export_args.pdf)
+    pdf.write_bytes(b'previous output')
+    with pytest.raises(RuntimeError, match=message):
+        export.run_export(export_args)
+    assert pdf.read_bytes() == b'previous output'
+    assert not Path(export_args.pptx).exists()
+    assert sorted(p.name for p in Path(export_args.png).iterdir()) == ['03.png', 'photo.png']
+
+
+def test_export_writes_no_new_files_when_pptx_generation_fails(monkeypatch, export_args):
+    from pathlib import Path
+    import export
+
+    fake_capture(monkeypatch)
+    pdf = Path(export_args.pdf)
+    pdf.write_bytes(b'previous output')
+    def fail(*args):
+        raise RuntimeError('PPTX writer failure')
+
+    monkeypatch.setattr(export, 'to_pptx', fail)
+    with pytest.raises(RuntimeError, match='PPTX writer failure'):
+        export.run_export(export_args)
+    assert pdf.read_bytes() == b'previous output'
+    assert not Path(export_args.pptx).exists()
+    assert sorted(p.name for p in Path(export_args.png).iterdir()) == ['03.png', 'photo.png']

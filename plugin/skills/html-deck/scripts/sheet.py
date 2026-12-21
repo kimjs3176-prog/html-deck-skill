@@ -4,7 +4,12 @@ import os, sys
 from PIL import Image, ImageDraw
 src, out = sys.argv[1], sys.argv[2]
 cols = int(sys.argv[3]) if len(sys.argv) > 3 else 4
-fs = sorted(f for f in os.listdir(src) if f.endswith('.png'))
+def slide_order(f):
+    stem = f[:-4]
+    return (0, int(stem)) if stem.isascii() and stem.isdecimal() else (1, f)
+
+
+fs = sorted((f for f in os.listdir(src) if f.endswith('.png')), key=slide_order)
 w, h = 480, 270
 rows = (len(fs) + cols - 1) // cols
 sheet = Image.new('RGB', (cols * w + (cols + 1) * 8, rows * h + (rows + 1) * 8), (20, 20, 24))
