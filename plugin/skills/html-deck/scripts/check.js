@@ -7,24 +7,32 @@
    - 작은 글자(18px 미만) · 대비 부족(실제 화면을 찍어 글자 뒤 배경을 재서 WCAG 기준: 24px 이상 3:1, 그 밖 4.5:1) · 깨진 그림
    - --no-contrast: 대비 검사 생략(빠르게) */
 const path = require('path'), fs = require('fs');
+const { pathToFileURL } = require('url');
 let chromium; try { ({ chromium } = require('playwright')); } catch (e) { console.error('Playwright가 필요합니다: npm i -D playwright && npx playwright install chromium'); process.exit(2); }
-const args = process.argv.slice(2), si = args.indexOf('--shots');
-const file = path.resolve(args.find((a, j) => !a.startsWith('--') && !(si >= 0 && j === si + 1)) || '');
-const shots = args.includes('--shots') ? path.resolve(args[args.indexOf('--shots') + 1]) : null;
+const args = process.argv.slice(2);
+const si = args.indexOf('--shots'), ri = args.indexOf('--capture-report');
+const valuePositions = new Set([si, ri].filter(i => i >= 0).map(i => i + 1));
+const file = path.resolve(args.find((a, j) => !a.startsWith('--') && !valuePositions.has(j)) || '');
+const shots = si >= 0 ? path.resolve(args[si + 1]) : null;
+const report = ri >= 0 ? path.resolve(args[ri + 1]) : null;
 const press = args.includes('--press'), contrast = !args.includes('--no-contrast');
 if (!fs.existsSync(file) || !fs.statSync(file).isFile()) { console.error('파일이 없습니다:', file); process.exit(2); }
-const url = q => 'file://' + file + q;
+const url = q => pathToFileURL(file).href + q;
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const p = await b.newPage({ viewport: { width: 1920, height: 1080 } });
   const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
   await p.goto(url('?still&nomenu'));
-  await p.waitForTimeout(1500);
+  await p.waitForFunction(() => window.Deck && Deck.cur >= 0);
   const N = await p.evaluate(() => Deck.N);
+  if (!Number.isSafeInteger(N) || N < 1) throw new Error('슬라이드를 찾지 못했습니다');
   if (shots) fs.mkdirSync(shots, { recursive: true });
   const problems = [];
   for (let i = 1; i <= N; i++) {
-    await p.goto(url(`?still&nomenu&s=${i}`)); await p.waitForTimeout(i === 1 ? 1600 : 1300);
+    await p.goto(url(`?still&nomenu&s=${i}`));
+    await p.waitForFunction(index => window.Deck && Deck.cur === index &&
+      Deck.slides[index]?.classList.contains('on'), i - 1);
+    await p.waitForTimeout(i === 1 ? 1600 : 1300);
     const r = await p.evaluate(() => {
       const s = document.querySelector('.slide.on'), out = [];
       const sel = 'h1,h2,h3,p,li,figcaption,blockquote,cite,.kicker,.k,.d,.thanks';
@@ -124,5 +132,8 @@ const url = q => 'file://' + file + q;
   await b.close();
   console.log(`장 ${N}개 · 오류 ${errs.length}개 · 문제 ${problems.length}개` + (press ? ` · 끝까지 ${pressed}번 누름` : ''));
   errs.forEach(e => console.log('  오류:', e)); problems.forEach(x => console.log('  ' + x));
-  process.exit(errs.length || problems.length ? 1 : 0);
-})();
+  // A report only exists after a complete capture and browser close. Exit 1 also
+  // covers quality warnings, which are not equivalent to a failed renderer.
+  if (report && shots) fs.writeFileSync(report, JSON.stringify({ slides: N, errors: errs, warnings: problems }));
+  process.exitCode = errs.length || problems.length ? 1 : 0;
+})().catch(e => { console.error(e); process.exit(2); });

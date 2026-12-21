@@ -58,6 +58,8 @@ node $D/scripts/check.js deck.html --press
 python3 $D/scripts/export.py deck.html --pdf deck.pdf --sheet 미리보기.jpg
 python3 $D/scripts/export.py deck.html --pptx deck.pptx               # 파워포인트(장마다 완성 화면 + 발표자 노트, pip install python-pptx)
 ```
+
+PDF·PPTX·미리보기에는 이번 실행에서 완전히 캡처한 장만 사용합니다. 브라우저 오류나 캡처 누락이 있으면 기존 결과를 덮어쓰지 않습니다. `--png` 폴더를 다시 쓰면 앞 번호 PNG만 갱신하며, 다른 PNG는 지우지 않습니다.
 </details>
 
 ## 1. 초안 → 구조화
