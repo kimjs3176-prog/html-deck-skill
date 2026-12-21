@@ -91,7 +91,10 @@ void main(){
     go(i, N, dir, instant) {
       const s = document.querySelectorAll('.slide')[i], lay = s ? s.dataset.layout : '';
       const big = BIG[lay], p = big ? SPOT[0] : SPOT[1 + (i % (SPOT.length - 1))];
-      const v = { cx: p[0], cy: p[1], ring: big ? 1 : .42, hue: i * .7, flow: i * .35 };
+      // The ring descends behind the comparison board instead of crossing the figures.
+      const versus = s?.querySelector('.ig-versus');
+      const v = versus ? { cx: .5, cy: -.27, ring: .40, hue: .2, flow: i * .35 }
+        : { cx: p[0], cy: p[1], ring: big ? 1 : .42, hue: i * .7, flow: i * .35 };
       if (instant || frozen()) { gsap.killTweensOf(U); Object.assign(U, v, { open: 1 }); return 0; }
       gsap.to(U, Object.assign({ duration: 1.6, ease: 'power3.inOut', overwrite: 'auto' }, v));
       return .5;

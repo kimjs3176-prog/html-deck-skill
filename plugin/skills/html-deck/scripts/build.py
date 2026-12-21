@@ -688,22 +688,51 @@ def ig_pyramid(s, c):
 
 
 def ig_versus(s, c):
+    """Compare two values on a shared scale per metric; retain literal values."""
     L, R = s.get('left') or {}, s.get('right') or {}
     rows = s.get('rows') or []
     if not rows or not 1 <= len(rows) <= 6:
         raise DeckError('infographic versus: left·right 이름과 rows 1~6줄 (label, left, right)')
-    head_ = (f'<div class="vh"><div class="vn l"{A("left", 1)}>{rt(L.get("name") if isinstance(L, dict) else L, False)}</div><div></div>'
-             f'<div class="vn r hot"{A("right", 1)}>{rt(R.get("name") if isinstance(R, dict) else R, False)}</div></div>')
-    out = ''
+    ln = rt(L.get("name") if isinstance(L, dict) else L, False)
+    rn = rt(R.get("name") if isinstance(R, dict) else R, False)
+    head_ = (f'<div class="vh" role="row"{A("fade", 1)}>'
+             f'<div class="vn l" role="columnheader">{ln}</div><div class="vi" role="columnheader">비교 항목</div>'
+             f'<div class="vn r" role="columnheader">{rn}</div></div>')
+    out = []
+    has_bars = False
+
+    def number(x, unit):
+        # Do not turn ranges, mixed units or text containing digits into bars.
+        t = str(x).strip()
+        if t.endswith('%') and unit == '%':
+            t = t[:-1].strip()
+        if not re.fullmatch(r'[+]?(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\.[0-9]+)?', t):
+            return None
+        v = _num(t)
+        return v if v is not None and math.isfinite(v) else None
+
+    def side(x, unit, w, cls):
+        text = '' if x is None else str(x)
+        suffix = unit if text.strip() and not text.rstrip().endswith(unit) else ''
+        t = (f'<i class="vt" aria-hidden="true"><i class="vf" style="--w:{w:.3f}%"></i></i>' if w is not None else '')
+        return (f'<div class="vs {cls}" role="cell">'
+                f'<span class="vv">{rt(text, False) or "—"}'
+                + (f'<small>{rt(suffix, False)}</small>' if suffix else '') + '</span>' + t + '</div>')
+
     for x in rows:
-        a, b = _num(x.get('left')), _num(x.get('right'))
-        m = max(a or 0, b or 0) or 1
-        u = rt(x.get('unit', ''), False)
+        unit = str(x.get('unit') or '').strip()
+        a, b = number(x.get('left'), unit), number(x.get('right'), unit)
+        bars = a is not None and b is not None
+        m = (max(a, b) or 1) if bars else 1
+        has_bars |= bars
         mc, mh = more(x)
-        out += (f'<div class="vr{mc}"><div class="vs l"><span>{rt(x.get("left"), False)}{u}</span><i style="--w:{100 * (a or 0) / m:.1f}%"{A("grow", 2, None, .1)} data-o="100% 50%"></i></div>'
-                f'<div class="vl"{A("fade", 2, None, .1)}>{rt(x.get("label"), False)}</div>'
-                f'<div class="vs r"><i style="--w:{100 * (b or 0) / m:.1f}%"{A("grow", 2, None, .1)} data-o="0% 50%"></i><span>{rt(x.get("right"), False)}{u}</span></div>{mh}</div>')
-    return f'<div class="ig-versus">{head_}{out}</div>'
+        out.append(f'<div class="vr{" vb" if bars else ""}{mc}" role="row"{A("versus", 2, None, .105)}>'
+                   + side(x.get('left'), unit, a / m * 100 if bars else None, 'l')
+                   + f'<div class="vl" role="rowheader">{rt(x.get("label"), False)}</div>'
+                   + side(x.get('right'), unit, b / m * 100 if bars else None, 'r') + mh + '</div>')
+    key = f'<p class="vk"{A("fade", 2)}>막대 길이는 같은 항목 안에서만 비교합니다.</p>' if has_bars else ''
+    return (f'<div class="ig-versus" data-rows="{len(rows)}"><div class="vs-frame" role="table" aria-label="항목별 비교">'
+            + head_ + ''.join(out) + '</div>' + key + '</div>')
 
 
 def ig_matrix(s, c):
@@ -887,6 +916,7 @@ def build(deck_path, out_path=None, theme=None, warn=print, minimal_font=True, t
     css = read(os.path.join(ENGINE, 'deck.css'))
     css = css.replace('var(--font-pretendard)', 'url(data:font/woff2;base64,' + base64.b64encode(font).decode() + ')')
     css += '\n' + read(os.path.join(THEMES, theme, 'tokens.css'))
+    css += '\n' + read(os.path.join(ENGINE, 'comparison.css'))
     for fnt in T.get('fonts', []):
         # "글꼴.woff2"(옛 방식: SerifEmb 700) 또는 {"file", "family", "weight"}
         fd = fnt if isinstance(fnt, dict) else {'file': fnt, 'family': 'SerifEmb', 'weight': '700'}
