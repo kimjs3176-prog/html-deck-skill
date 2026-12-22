@@ -18,6 +18,9 @@ let chromium; try { ({ chromium } = require('playwright')); } catch (e) { consol
 const args = process.argv.slice(2);
 const si = args.indexOf('--shots'), ri = args.indexOf('--capture-report'), oi = args.indexOf('--only'), ti = args.indexOf('--texts'), bi = args.indexOf('--bare');
 const valuePositions = new Set([si, ri, oi, ti, bi, args.indexOf('--jobs')].filter(i => i >= 0).map(i => i + 1));
+const KNOWN = ['--shots', '--capture-report', '--only', '--texts', '--bare', '--jobs', '--motion', '--motion-only', '--print', '--print-only', '--press', '--no-contrast'];
+const odd = args.find((a, j) => a.startsWith('--') && !valuePositions.has(j) && !KNOWN.includes(a));
+if (odd) { console.error(`모르는 옵션: ${odd} (쓸 수 있는 것: ${KNOWN.join(' ')})`); process.exit(2); }
 const file = path.resolve(args.find((a, j) => !a.startsWith('--') && !valuePositions.has(j)) || '');
 const shots = si >= 0 ? path.resolve(args[si + 1]) : null;
 const report = ri >= 0 ? path.resolve(args[ri + 1]) : null;
