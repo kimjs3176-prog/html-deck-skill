@@ -138,6 +138,9 @@ html.nomenu #hud { display: none; }
 .tline .st.hot .dot { background: var(--ac1); }
 .tline .when { font-size: 26px; font-weight: 800; letter-spacing: .08em; color: var(--ac1); }
 .tline h3 { font-family: var(--title-font); font-size: 44px; font-weight: var(--title-weight, 800); margin-top: 12px; letter-spacing: -.02em; line-height: 1.25; color: var(--ink-strong, var(--ink)); }
+.tline.bare .st { padding-top: 104px; padding-bottom: 20px; }
+.tline.bare .when { font-size: 34px; }
+.tline.bare h3 { font-size: 54px; margin-top: 16px; }
 .tline p { font-size: 27px; color: var(--ink2); margin-top: 12px; line-height: 1.55; }
 
 /* ---------- 레이아웃: 비교 ---------- */

@@ -381,6 +381,8 @@ def L_steps(s, c):
     rail = (f'<svg class="rail" viewBox="0 0 1000 6" preserveAspectRatio="none"{A("draw", 1, fx="flow")}>'
             '<line x1="0" y1="3" x2="1000" y2="3" stroke="var(--line2)" stroke-width="4" vector-effect="non-scaling-stroke"/></svg>')
     body, last = '', -1
+    # 이름만 있는 절차: 번호를 붙이고 글을 키워 장을 채운다
+    bare = not any((x or {}).get(k) for x in it for k in ('when', 'text', 'status', 'more'))
     for k, x in enumerate(it):
         mc, mh = more(x)
         st = str(x.get('status') or '').strip()
@@ -390,13 +392,13 @@ def L_steps(s, c):
             last = k
         pill = f'<span class="pill">{STATUS[st]}</span>' if st else ''
         body += (f'<div class="st{" hot" if x.get("hot") else ""}{" s-" + st if st else ""}{mc}"{A("up", 1)}><i class="dot"></i>'
-                 + (f'<div class="when">{rt(x.get("when"), False)}</div>' if x.get('when') else '')
+                 + (f'<div class="when">{rt(x.get("when"), False)}</div>' if x.get('when') else f'<div class="when">{k + 1:02d}</div>' if bare else '')
                  + f'<h3>{rt(x.get("title"))}</h3>' + (f'<p>{rt(x.get("text"))}</p>' if x.get('text') else '') + pill + mh + '</div>')
     if last >= 0:
         # 지나온 구간을 강조색으로 (마지막 완료·진행 중 단계까지)
         x2 = round(1000 * (last + .5) / len(it))
         rail = rail.replace('</svg>', f'<line class="done" x1="0" y1="3" x2="{x2}" y2="3" stroke="var(--ac1)" stroke-width="6" vector-effect="non-scaling-stroke"/></svg>')
-    return head(s) + bd(f'<div class="tline{" has-status" if any(x.get("status") for x in it) else ""}" style="--n:{len(it)}">{rail}{body}</div>') + note(s, 2)
+    return head(s) + bd(f'<div class="tline{" bare" if bare else ""}{" has-status" if any(x.get("status") for x in it) else ""}" style="--n:{len(it)}">{rail}{body}</div>') + note(s, 2)
 
 
 STATUS = {'done': '완료', 'now': '진행 중', 'next': '예정', 'plan': '계획'}

@@ -595,6 +595,33 @@ def units_of(blocks):
 ORDER = re.compile(r'^((?:첫|둘|셋|넷|다섯|여섯)째(?:\s*(?:날|주|달|단계))?|첫날|이튿날|마지막\s*(?:날|으로)|먼저|우선|다음으로|그다음|이어서|끝으로)(?:에는|에|은|는|부터는|부터)?[\s,]+(?=\S)')
 
 
+def merge_head(tbl):
+    """머리가 두 줄인 표(금액 아래 2026년·2027년)를 한 줄로. 묶음이 하나면 그 단위만 옮기고, 여럿이면 '묶음 이름'을 앞에 붙인다."""
+    rows = [list(map(str, r)) for r in tbl if any(str(c).strip() for c in r)]
+    n = len(rows[0]) if rows else 0
+    if len(rows) < 3 or n < 3 or any(len(r) != n for r in rows[:3]):
+        return tbl
+    a, b = [c.strip() for c in rows[0]], [c.strip() for c in rows[1]]
+    spans = any(j and (not a[j] or a[j] == a[j - 1]) for j in range(1, n))
+    is_num = lambda c: bool(re.fullmatch(r'[\d,.\s%△▲-]+', c.strip() or 'x'))   # noqa: E731
+    if not spans or b[0] not in ('', a[0]) or not a[0] or any(is_num(c) and not re.fullmatch(r"(19|20)\d{2}|'\d{2}", c) for c in b[1:]) or not any(is_num(c) for c in rows[2][1:]):
+        return tbl
+    for j in range(1, n):
+        a[j] = a[j] or a[j - 1]
+    groups = list(dict.fromkeys(a[j] for j in range(1, n) if b[j] and b[j] != a[j]))
+    unit = lambda t: (re.search(r'[(（][^()（）]{1,8}[)）]\s*$', t) or [''])[0]   # noqa: E731
+    head = [a[0]]
+    for j in range(1, n):
+        if not b[j] or b[j] == a[j]:
+            head.append(a[j])
+        elif len(groups) == 1:
+            head.append(b[j] + ('' if unit(b[j]) else unit(a[j])))
+        else:
+            g = a[j][:len(a[j]) - len(unit(a[j]))].strip()
+            head.append(f'{g} {b[j]}' + ('' if unit(b[j]) else unit(a[j])))
+    return [head] + rows[2:]
+
+
 def split_rows(tbl):
     """8줄이 넘는 표는 머리 줄을 되풀이해 여러 장으로 나눈다(숫자만 있는 10줄 이하 표는 차트가 되므로 그대로)."""
     rows = [r for r in tbl if any(c.strip() for c in r)]
@@ -668,7 +695,7 @@ def tidy_units(units):
         own = [dict(new_unit(named_values(i['text'])[0] or u['head']), items=[i], group=group or u['head']) for i in nv]
         if nv:
             u = dict(u, items=[i for i in u['items'] if i not in nv])
-        cut = [split_rows(t) for t in u['tables']]
+        cut = [split_rows(merge_head(t)) for t in u['tables']]
         part_of = {id(t): f'{k}/{len(c)}' for c in cut if len(c) > 1 for k, t in enumerate(c, 1)}
         u['tables'] = [t for c in cut for t in c]
         if u['tables'] and (len(u['tables']) > 1 or len(u['items']) > 1):
@@ -791,7 +818,7 @@ def label_without(t, num):
         return short(was.group(1).strip(' ,:'), 20)
     m = re.search(re.escape(num[0]).replace(r'\ ', r'\s*') + r'\s*' + r'\s*'.join(map(re.escape, num[1])), t)
     pre, post = (t[:m.start()], t[m.end():]) if m else (t, '')
-    trim = lambda x: strip_josa(re.sub(r'\s*(평균|약|총|최대|최소|하루|연간|월)\s*$', '', x.strip(' ,:·-(→')).strip()).strip(' ,:·-(')   # noqa: E731
+    trim = lambda x: strip_josa(re.sub(r'(?:^|\s+)(평균|약|총|최대|최소|하루|연간|월)\s*$', '', x.strip(' ,:·-(→')).strip()).strip(' ,:·-(')   # noqa: E731
     of = re.match(r'(.{2,}?)(?:이|가|은|는)\s+(\S.*?)의\s*(?:약\s*)?$', pre)
     if of and num[1] in ('%', '퍼센트'):          # '난방비가 경영비의 38%' → '경영비 중 난방비'
         return short(f'{of.group(2)} 중 {of.group(1)}', 20)
@@ -1097,7 +1124,7 @@ def plan_unit(u, part):
                                        items=[{'value': v, 'label': short(re.split(r'[:—–]', n)[-1].strip(), 18)} for n, v in sh], note=lead_in.group(1) if lead_in else '', notes=notes), '구성비 → 인포그래픽 rings'
 
     # 'N명 중 M명' → 픽토그램
-    m = re.search(r'(\d+)\s*(명|개|곳|가구|농가|기업)\s*중\s*(\d+)\s*\2?', alltext)
+    m = re.search(r'(\d+)\s*(명|개|곳|가구|농가|기업)\s*(?:중|가운데)(?:에서?)?\s*(\d+)\s*\2?', alltext)
     if m and 2 <= int(m.group(1)) <= 100 and int(m.group(3)) <= int(m.group(1)):
         return 'infographic', dict(base, layout='infographic', type='ratio', title=title, value=int(m.group(3)), total=int(m.group(1)),
                                    icon='person' if m.group(2) == '명' else 'box', label=clip(next((t for t in texts + u['paras'] if m.group(0) in t), m.group(0)), 40),
@@ -1110,9 +1137,11 @@ def plan_unit(u, part):
         b, a = items[bi[0]], items[ai[0]]
         strip = lambda t: re.sub(r'^\s*(?:[^:：]{1,12}[:：]|\S+?[)）]|\S+)\s*', '', t, count=1) or t   # noqa: E731
         name = lambda t, d: next((w for w in ('문제', '현행', '해결', '도입 후') if t.lstrip().startswith(w)), d)   # noqa: E731
+        own = lambda k, end: [x['text'] for x in items[k + 1:end]]   # noqa: E731  ('현행: 종이 접수' 다음 줄의 '평균 5일')
+        extra = {id(b): own(bi[0], ai[0]) if bi[0] < ai[0] else [], id(a): [t for t in own(ai[0], None) if t not in [texts[k] for k in bi]]}
         def side(i, d):
             t = strip(i['text']); h = t if len(t) <= 40 else short(t, 24)
-            its = [short(x, 30) for x in i['sub'][:4]] or ([clip(t, 60)] if h.endswith('…') else [])
+            its = [short(x, 30) for x in (i['sub'] + extra[id(i)])[:4]] or ([clip(t, 60)] if h.endswith('…') else [])
             return dict({'label': name(i['text'], d), 'title': h}, **({'items': its} if its else {}))
         return 'compare', dict(base, layout='compare', title=title,
                                before=side(b, '기존'),
@@ -1211,7 +1240,7 @@ def plan_unit(u, part):
     career = all(n[1] in ('년', '개월') for _, n in numbered) and all(re.match(r'^[^:：]{2,14}[:：]', t) for t in texts)      # '대표 홍길동: … 7년' 은 사람 소개
     if 2 <= len(numbered) <= 4 and len(numbered) >= len(texts) - 1 and big_ones and not career:
         return 'stats', dict(base, layout='stats', title=title,
-                             items=[number_item(t, n) for t, n in numbered],
+                             items=[{**number_item(t, n), **({'desc': clip(i['sub'][0], 44)} if i['sub'] and 'desc' not in number_item(t, n) else {})} for i, (t, n_) in zip(items, per_item) if n_ for n in [best_num(n_, t)]],
                              note=clip(next((t for t, n in per_item if not n), ''), 60), notes=notes), f'숫자 {len(numbered)}개 → stats'
     whole = nums_in(alltext)
     tiny = len(whole) == 1 and whole[0][1] in COUNT and float(re.sub(r'[^\d.]', '', whole[0][0]) or 0) < 5      # '월 1일' '2회' 는 크게 내세울 수가 아니다

@@ -410,3 +410,24 @@ def test_policy_school_and_review_drafts():
     s = deck['slides']
     assert [(i['value'], i['label']) for i in s[1]['items']] == [('12억 4,000만', '분기 매출'), ('31,200', '주문 수'), ('39,700', '객단가')]
     assert [(i['value'], i['label']) for i in s[2]['items']] == [('32', '신규 고객'), ('57', '앱 구매 비중'), ('4.9', '반품률')]
+
+
+def test_two_row_table_heads_are_merged():
+    one = [['항목', '금액(백만원)', ''], ['항목', '2026년', '2027년'], ['인건비', '120', '260'], ['도서', '45', '80']]
+    assert draft.merge_head(one)[0] == ['항목', '2026년(백만원)', '2027년(백만원)']
+    two = [['구분', '남', '남', '여', '여'], ['', '2026', '2027', '2026', '2027'], ['가군', '1', '2', '3', '4']]
+    assert draft.merge_head(two)[0] == ['구분', '남 2026', '남 2027', '여 2026', '여 2027']
+    plain = [['구분', '내용', ''], ['가', '1', '2'], ['나', '3', '4']]
+    assert draft.merge_head(plain) == plain
+    deck, _ = draft.make_deck([('h', 0, '계획'), ('h', 2, '예산'), ('table', 0, one)])
+    ch = next(x for x in deck['slides'] if x['layout'] == 'chart')['chart']
+    assert ch['unit'] == '백만원' and [x['name'] for x in ch['series']] == ['2026년', '2027년']
+
+
+def test_labels_and_side_text_survive():
+    assert draft.label_without('신규 계약 24건', ('24', '건')) == '신규 계약'
+    assert draft.label_without('비용 약 30% 절감', ('30', '%')).startswith('비용')
+    deck, _ = draft.make_deck([('h', 0, '보고'), ('h', 2, '성과'), ('li', 1, '신규 계약 24건'), ('li', 2, '지난해보다 많음'), ('li', 1, '만족도 91점'),
+                               ('h', 2, '현행과 개선'), ('li', 1, '현행: 종이 접수'), ('li', 1, '평균 5일'), ('li', 1, '개선: 온라인 접수'), ('li', 1, '평균 1일')])
+    a, b = deck['slides'][1:3]
+    assert a['items'][0]['desc'] == '지난해보다 많음' and (b['before']['items'], b['after']['items']) == (['평균 5일'], ['평균 1일'])

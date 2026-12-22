@@ -96,13 +96,14 @@ def test_draft_report_structure():
     for want in ('compare', 'steps', 'chart', 'table', 'plan'):
         assert want in lays, want
     types = [s.get('type') for s in deck['slides'] if s['layout'] == 'infographic']
-    assert 'ratio' in types and 'rings' in types
+    assert 'ratio' in types and 'rings' not in types          # 절감·증가율은 전체의 몫이 아니라 고리로 그리지 않는다
     ratio = next(s for s in deck['slides'] if s.get('type') == 'ratio')
     assert (ratio['value'], ratio['total']) == (7, 10)
     # 숫자는 원문 그대로, 원문은 notes 에
-    rings = next(s for s in deck['slides'] if s.get('type') == 'rings')
-    assert [i['value'] for i in rings['items']] == ['38', '62', '15']
-    assert '물 사용량 38% 절감' in rings['notes']
+    nums = next(s for s in deck['slides'] if s['layout'] == 'stats' and '물 사용량 38% 절감' in s['notes'])
+    assert [i['value'] for i in nums['items']] == ['38', '62', '15']
+    share, _ = draft.make_deck([('h', 0, '조사'), ('h', 2, '이용 비율'), ('li', 1, '버스 이용 45%'), ('li', 1, '도보 30%'), ('li', 1, '자전거 25%')])
+    assert share['slides'][1].get('type') == 'rings'
     assert len(why) == len(deck['slides'])
 
 
