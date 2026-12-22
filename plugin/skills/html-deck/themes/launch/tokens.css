@@ -20,3 +20,4 @@ html[data-theme=launch] .tline .dot{background:#000;border-color:var(--ac1);box-
 html[data-theme=launch] .tline .st.hot .dot{background:var(--grad)}
 html[data-theme=launch] .tbl{backdrop-filter:blur(18px)}
 html[data-theme=launch] .tbl .th .td.hc{background:var(--grad)}
+html[data-theme=launch] .L-spotlight>.title{filter:drop-shadow(0 0 5px rgba(4,5,12,.95)) drop-shadow(0 0 16px rgba(4,5,12,.95))}

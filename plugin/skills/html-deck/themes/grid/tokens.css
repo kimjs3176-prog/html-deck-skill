@@ -48,3 +48,5 @@ html[data-theme=grid] .tline .pill{border-radius:0}
 html[data-theme=grid] .tbl .th .td{background:#121212;color:#F2EEE6}
 html[data-theme=grid] .photos figure,html[data-theme=grid] .photos img{border-radius:0;filter:grayscale(1) contrast(1.08)}
 html[data-theme=grid][data-layout=section] #sig,html[data-theme=grid][data-layout=quote] #sig,html[data-theme=grid][data-layout=question] #sig{--sig:#D63A1F;--sig-base:rgba(255,255,255,.2)}
+html[data-theme=grid][data-mode=print] #flow .slide:is(.L-section,.L-quote,.L-question){background:#121212}
+html[data-theme=grid][data-mode=print] .L-section .no{display:block;font-size:130px;-webkit-text-fill-color:#D63A1F;box-shadow:none}

@@ -47,3 +47,4 @@ html[data-theme=classic] #bar{display:none}
 html[data-theme=classic] .L-ending .fine{right:860px}
 html[data-theme=classic][data-layout=section] #pg,html[data-theme=classic][data-layout=cover] #pg,html[data-theme=classic][data-layout=ending] #pg{opacity:0}
 html[data-theme=classic][data-layout=section] #sig{--sig:#fff;--sig-base:rgba(255,255,255,.3);--glow:rgba(255,255,255,.15);--glow2:rgba(255,255,255,.5)}
+html[data-theme=classic][data-mode=print] #flow .L-section{background:linear-gradient(155deg,#0B1F47 0%,#123272 55%,#1A4BB8 100%)}

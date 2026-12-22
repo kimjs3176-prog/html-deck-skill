@@ -32,6 +32,7 @@ html[data-mode=scroll] #flow, html[data-mode=print] #flow { position: absolute; 
 html[data-mode=scroll] #flow .slide, html[data-mode=print] #flow .slide { position: relative; height: 1080px; visibility: visible; opacity: 1; }
 html[data-mode=scroll] #flow .slide + .slide { border-top: 1px solid var(--line); }
 html[data-mode=print] #hud, html[data-mode=print] #bgwrap { display: none; }
+html[data-mode=print] #flow .slide { background: var(--bg); }
 @media print { @page { size: 1920px 1080px; margin: 0; } #flow { transform: none !important; } #flow .slide { break-after: page; background: var(--bg); } }
 
 /* ---------- 화면 장치 (쪽 번호 · 진행 막대 · 빠른 이동 · 메모) ---------- */
@@ -66,6 +67,7 @@ html.nomenu #hud { display: none; }
 .note { font-size: 28px; font-weight: 600; color: var(--ink2); margin-top: auto; padding-top: 28px; }
 .note b { color: var(--ac1); }
 .hl { font-style: normal; background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; padding-right: .02em; }
+:where(html[data-mode=print]) .hl { background: none; -webkit-text-fill-color: var(--ac1); }   /* 인쇄용 PDF에서 글자 모양으로 자른 바탕 둘레에 실금이 남는 것을 막음 */
 .mute { color: var(--mute); }
 .nw { white-space: nowrap; }
 .num { font-variant-numeric: tabular-nums; }
@@ -581,7 +583,7 @@ html.presenter #stage, html.presenter #flow { display: none !important; }
 .L-org .ochips, .L-org .ofacts { pointer-events: auto; }
 .bui .cap { margin-top: 16px; font-size: 18px; color: var(--ink2); display: flex; justify-content: space-between; }
 .bui .cap span::before { content: "↔"; margin-right: 8px; color: var(--ac1); font-weight: 800; }
-.bui { position: absolute; z-index: 3; right: 120px; bottom: 104px; width: 640px; padding: 24px 28px 26px; border-radius: 22px; background: var(--card); border: 1px solid var(--card-line); box-shadow: var(--card-shadow); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); visibility: hidden; }
+.bui { position: absolute; z-index: 3; right: 120px; bottom: 104px; width: 640px; padding: 24px 28px 26px; border-radius: 22px; background: color-mix(in srgb, var(--bg) 84%, transparent); border: 1px solid var(--card-line); box-shadow: var(--card-shadow); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); visibility: hidden; }
 .bui .hd { display: flex; justify-content: space-between; align-items: baseline; font-size: 18px; font-weight: 700; color: var(--ink2); letter-spacing: .06em; margin-bottom: 18px; }
 .bui .hd .pct { color: var(--ac1); font-size: 22px; font-variant-numeric: tabular-nums; }
 .bui .phases { display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 8px; }

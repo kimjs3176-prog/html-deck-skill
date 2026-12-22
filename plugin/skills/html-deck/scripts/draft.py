@@ -485,6 +485,10 @@ def plan_unit(u, part):
                 return 'infographic', dict(base, layout='infographic', type='versus', title=title, left={'name': hdr[1]}, right={'name': hdr[2]},
                                            rows=[{'label': re.sub(r'\s*[(（][^()（）]*[)）]\s*$', '', r[0]) if w else r[0], 'left': number(r[1]), 'right': number(r[2]), **({'unit': w} if w else {})}
                                                  for r, w in zip(body, row_units)], notes=notes), '단위가 다른 전·후 표 → 인포그래픽 versus'
+            cells = [c.strip() for r in body for c in r[1:]]
+            if re.search(r'역할|담당|주체|누가|수행', hdr[0]) and 3 <= ncol <= 8 and 2 <= len(body) <= 5 and sum(1 for c in cells if c in ('', '-', '—')) >= len(cells) * .25 and max(map(len, cells)) <= 18:
+                return 'infographic', dict(base, layout='infographic', type='lanes', title=title, cols=hdr[1:],
+                                           rows=[{'name': short(r[0], 10), 'cells': {j: c.strip() for j, c in enumerate(r[1:], 1) if c.strip() not in ('', '-', '—')}} for r in body], notes=notes), '역할 × 단계 표 → 인포그래픽 lanes'
             if body and numeric and len(numeric) == ncol - 1 and 2 <= len(body) <= 10 and len(numeric) <= 3:
                 yearish = all(re.fullmatch(r"(19|20)\d{2}.*|'\d{2}.*", r[0].strip()) for r in body)
                 ch = {'type': 'line' if yearish and len(body) >= 5 else 'bar', 'labels': [r[0] for r in body],
@@ -529,10 +533,21 @@ def plan_unit(u, part):
         b, a = items[bi[0]], items[ai[0]]
         strip = lambda t: re.sub(r'^\s*\S+\s*[:：)]?\s*', '', t, count=1) or t   # noqa: E731
         name = lambda t, d: next((w for w in ('문제', '현행', '해결', '도입 후') if t.lstrip().startswith(w)), d)   # noqa: E731
+        def side(i, d):
+            t = strip(i['text']); h = short(t, 24)
+            its = [short(x, 30) for x in i['sub'][:4]] or ([clip(t, 60)] if h.endswith('…') else [])
+            return dict({'label': name(i['text'], d), 'title': h}, **({'items': its} if its else {}))
         return 'compare', dict(base, layout='compare', title=title,
-                               before={'label': name(b['text'], '기존'), 'title': short(strip(b['text']), 24), 'items': [short(x, 30) for x in b['sub'][:4]]},
-                               after={'label': name(a['text'], '개선'), 'title': short(strip(a['text']), 24), 'items': [short(x, 30) for x in a['sub'][:4]]},
+                               before=side(b, '기존'),
+                               after=side(a, '개선'),
                                notes=notes), '기존/개선 짝 → compare'
+
+    # '조건: 처리' 가 나란히 → 갈래길
+    cond = [re.match(r'^(.{1,18}?(?:이하|미만|이상|초과|경우|없으면|있으면|때))(?:에는|엔|은|는)?\s*[:：→]\s*(.{2,40})$', t.strip()) for t in texts]
+    if 2 <= len(texts) <= 4 and all(cond):
+        return 'infographic', dict(base, layout='infographic', type='branch', title=title, ask=clip(head_, 14) or '어떤 경우?',
+                                   paths=[dict({'steps': [m[1].strip(), clip(m[2], 22)]}, **({'text': clip(i['sub'][0], 40)} if i['sub'] else {})) for m, i in zip(cond, items)],
+                                   notes=notes), '조건마다 다른 처리 → 인포그래픽 branch'
 
     # 시기가 붙은 항목들 → 단계(타임라인)
     whens = [when_of(t) for t in texts]
@@ -544,6 +559,15 @@ def plan_unit(u, part):
             st.append({'when': when, 'title': st_title, 'text': clip(st_tail, 30) if st_tail else None})
         st[-1]['hot'] = True
         return 'steps', dict(base, layout='steps', title=title, items=[{k: v for k, v in x.items() if v} for x in st], notes=notes), '시기 목록 → steps'
+
+    # 절차·순서 → 단계
+    if 3 <= len(texts) <= 6 and re.search(r'절차|순서|흐름|과정|진행 방법|신청 방법|이용 방법', head_) and not any(nums_in(t) for t in texts):
+        st = []
+        for i in items:
+            h, tail = (i['text'].split(':', 1) + [''])[:2] if ':' in i['text'][:20] else _split_head(i['text'], 14)
+            tail = tail.strip(' ,.…') or (i['sub'][0] if i['sub'] else '')
+            st.append({k: v for k, v in {'title': short(h.strip(), 16), 'text': clip(tail, 30) if tail else ''}.items() if v})
+        return 'steps', dict(base, layout='steps', title=title, items=st, notes=notes), '절차·순서 → steps'
 
     # 숫자
     per_item = [(t, nums_in(t)) for t in texts]
@@ -559,12 +583,19 @@ def plan_unit(u, part):
     whole = nums_in(alltext)
     if len(whole) == 1 and len(texts) <= 1 and not re.search(r'\d{1,2}:\d{2}|\d\s*[~∼]\s*\d', alltext):
         n = whole[0]
+        sent = [x.strip() for x in re.split(r'(?<=[.!?])\s+', ' '.join(texts + u['paras'])) if x.strip()]
+        own = next((x for x in sent if nums_in(x)), '')            # 숫자가 든 문장
+        if not head_ and len(sent) > 1:                            # 제목 없는 글: 결론 문장(없으면 첫 문장)이 제목
+            title = clip(next((x for x in sent if x != own and re.match(r'결론|요약|핵심|정리하면', x)), next(x for x in sent if x != own)), 44).rstrip('.')
+        lead = clip(own, 60).rstrip('.')
+        if lead and lead != title:
+            return 'big', dict(base, layout='big', value=n[0], unit=n[1], title=title, lead=lead, notes=notes), '숫자 하나 → big(한 방)'
         return 'big', dict(base, layout='big', value=n[0], unit=n[1], title=title, notes=notes), '숫자 하나 → big(한 방)'
 
     # 계획·일정 → plan
     if re.search(r'계획|추진|향후|일정|로드맵|과제', head_ + part) and 1 <= len(items) <= 4 and any(i['sub'] for i in items):
         return 'plan', dict(base, layout='plan', title=title,
-                            items=[{'no': f'{k + 1:02d}', 'title': short(i['text'], 18), 'points': [short(x, 26) for x in i['sub'][:3]]} for k, i in enumerate(items)],
+                            items=[{'no': f'{k + 1:02d}', 'title': short(i['text'], 18), **({'points': [short(x, 26) for x in i['sub'][:3]]} if i['sub'] else {})} for k, i in enumerate(items)],
                             notes=notes), '계획·과제 묶음 → plan'
 
     # 항목 목록 → 카드 / 너무 많으면 목차형

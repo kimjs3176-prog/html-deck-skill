@@ -80,3 +80,25 @@ def test_plain_paragraphs_and_closing(tmp_path):
     ss = slides('회의 메모\n\n문의가 늘었습니다. 챗봇을 시험합니다.\n\n다음 회의는 다음 달입니다.\n\n감사합니다.\n', tmp_path, 'txt')
     assert [s['title'] for s in ss] == ['회의 메모', '문의가 늘었습니다', '다음 회의는 다음 달입니다', '감사합니다']
     assert ss[1]['lead'] == '챗봇을 시험합니다.'
+
+
+def test_guides_become_steps_branch_and_lanes(tmp_path):
+    ss = slides('# 신청 안내\n## 신청 절차\n- 신청서 작성: 양식은 게시판에 있음\n- 담당자 확인\n- 결과 알림\n## 금액별 결재\n- 500만원 이하: 팀장 전결\n- 500만원 초과: 부서장 결재\n'
+                '## 맡은 일\n| 역할 | 신청 | 확인 | 알림 |\n|---|---|---|---|\n| 신청자 | 작성 | - |  |\n| 담당자 |  | 검토 | 발송 |\n', tmp_path)
+    assert [i['title'] for i in pick(ss, 'steps')['items']] == ['신청서 작성', '담당자 확인', '결과 알림']
+    br, ln = [s for s in ss if s['layout'] == 'infographic']
+    assert br['type'] == 'branch' and [p['steps'] for p in br['paths']] == [['500만원 이하', '팀장 전결'], ['500만원 초과', '부서장 결재']]
+    assert ln['type'] == 'lanes' and ln['cols'] == ['신청', '확인', '알림']
+    assert [r['cells'] for r in ln['rows']] == [{1: '작성'}, {2: '검토', 3: '발송'}]
+
+
+def test_lone_number_keeps_its_sentence(tmp_path):
+    ss = slides('회의 메모\n\n문의가 늘었습니다. 결론은 챗봇을 먼저 시험하는 것입니다. 비용은 월 30만 원입니다.\n', tmp_path, 'txt')
+    b = pick(ss, 'big')
+    assert (b['title'], b['lead']) == ('결론은 챗봇을 먼저 시험하는 것입니다', '비용은 월 30만 원입니다')
+
+
+def test_compare_never_loses_long_text(tmp_path):
+    long = '손으로 적은 점검표를 모아 다시 입력하느라 하루가 걸리고 빠뜨리는 일이 잦음'
+    c = pick(slides(f'# 개선\n## 바뀌는 점\n- 기존: {long}\n- 개선: 휴대전화로 바로 입력\n', tmp_path), 'compare')
+    assert c['before']['items'] == [long] and 'items' not in c['after']
