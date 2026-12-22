@@ -139,3 +139,4 @@ html[data-theme=route] .screen .pin{background:var(--lime);color:var(--ink);bord
 html[data-theme=route] .screen li>b{background:var(--ink)}
 html[data-theme=route] .screen li.hot>b{background:var(--lime);color:var(--ink);box-shadow:0 0 0 4px var(--ink) inset}
 html[data-theme=route] .screen .bar{background:var(--chip);border-color:var(--ink)}
+html[data-theme=route]:is([data-mode=scroll],[data-mode=print]),html[data-theme=route]:is([data-mode=scroll],[data-mode=print]) body{background:var(--bg)!important}
