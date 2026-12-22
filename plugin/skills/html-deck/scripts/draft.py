@@ -1401,14 +1401,40 @@ def team_of(items):
     return dict({'top': top, 'groups': groups}, **({'aside': aside} if aside else {}))
 
 
+NTIMES = re.compile(r'^(\d{1,2}\s*(?:회|차|번째)(?:\s*(?:이상|위반|적발))?)\s*(?:[:：]\s*|\s)(?=\S)(\D?.*\S)$')
+
+
+def unroll(u):
+    """한 줄에 늘어놓은 것을 항목으로: '전체 4조원 / 우리 몫 6,000억원 / …' · '1회 주의, 2회 정지, 3회 취소' · '조사 기간 3.2.~3.15., 응답자 1,204명, …'"""
+    if len(u['items']) >= 3 and not any(i['sub'] for i in u['items']):
+        nth = [NTIMES.match(i['text']) for i in u['items']]
+        return dict(u, items=[{'text': m.group(2), 'sub': [], 'when': m.group(1)} for m in nth]) if all(nth) else u
+    if u['items'] or u['tables'] or u['imgs'] or u['quotes'] or len(u['paras']) != 1:
+        return u
+    one = u['paras'][0].strip()
+    bits = [x.strip() for x in re.split(r'\s+[/|]\s+', one)]
+    if 3 <= len(bits) <= 8 and all(2 <= len(x) <= 32 and not SENT.search(x) for x in bits):
+        return dict(u, paras=[], items=[{'text': x, 'sub': []} for x in bits])
+    bits = [x.strip(' .') if not re.search(r'\d\.$', x.strip()) else x.strip() for x in re.split(r',\s+', one)]
+    if 3 <= len(bits) <= 6:
+        nth = [NTIMES.match(x) for x in bits]
+        if all(nth):
+            return dict(u, paras=[], items=[{'text': m.group(2), 'sub': [], 'when': m.group(1)} for m in nth])
+        kv = [re.match(r'^((?:[가-힣]{2,8}\s)?[가-힣]{2,8})\s+([±약총\s]*\d[\d\s.,~∼%가-힣p()]*)$', x) for x in bits]
+        if all(kv) and any(re.search(r'기간|일시|일자|응답자|표본|대상|날짜', m.group(1)) for m in kv):
+            return dict(u, paras=[], tables=[[['구분', '내용']] + [[m.group(1), m.group(2).strip()] for m in kv]])
+    return u
+
+
 def plan_unit(u, part):
     """단위 하나 → (layout, 장 dict, 이유)."""
+    u = unroll(u)
     head_ = u['head'] or (part if u['items'] or u['tables'] else '')
     items = u['items']
     part = u.get('group') or part
     texts = [i['text'] for i in items]
     alltext = ' '.join([head_] + texts + u['paras'] + sum([i['sub'] for i in items], []))
-    notes = '\n'.join(filter(None, [head_] + [('· ' + i['text'] + ''.join('\n  - ' + x for x in i['sub'])) for i in items] + u['paras'] + u['quotes'] + [a for a, _ in u['imgs'] if a] + [' | '.join(r) for t in u['tables'] for r in t if any(c.strip() for c in r)]))
+    notes = '\n'.join(filter(None, [head_] + [('· ' + (i['when'] + ' ' if i.get('when') else '') + i['text'] + ''.join('\n  - ' + x for x in i['sub'])) for i in items] + u['paras'] + u['quotes'] + [a for a, _ in u['imgs'] if a] + [' | '.join(r) for t in u['tables'] for r in t if any(c.strip() for c in r)]))
     if u.get('memo'):                       # 발표자 노트가 따로 있던 자료(pptx)는 그 노트를 앞에
         notes = u['memo'] + '\n\n' + notes
     base = {'kicker': short(part, 26)} if part and part != head_ else {}
@@ -1658,7 +1684,7 @@ def plan_unit(u, part):
         return 'infographic', dict(base, layout='infographic', type='hierarchy', title=title, **tm, notes=notes), '총괄과 갈래 → 인포그래픽 hierarchy'
 
     # 시기가 붙은 항목들 → 단계(타임라인)
-    whens = [when_of(t) for t in texts]
+    whens = [(i['when'], i['text']) if i.get('when') else when_of(i['text']) for i in items]
     if 5 <= len(texts) <= 8 and all(w for w, _ in whens) and sum(len(t) > 20 for _, t in whens) * 2 > len(whens) and not any(ORDER.match(t) for t in texts):      # 문장으로 쓴 연혁은 좁은 칸에서 잘린다
         return 'table', dict(base, layout='table', title=title, columns=['때', '내용'], rows=[[w, clip(t + (' — ' + i['sub'][0] if i['sub'] else ''), 60)] for (w, t), i in zip(whens, items)], notes=notes), '문장으로 쓴 때와 일 → 표(table)'
     if 2 <= len(texts) <= 6 and sum(1 for w, _ in whens if w) >= max(2, len(texts) - 1):
@@ -1675,7 +1701,7 @@ def plan_unit(u, part):
         return 'steps', dict(base, layout='steps', title=title, items=[{k: v for k, v in x.items() if v} for x in st], notes=notes), '시기 목록 → steps'
 
     # 절차·순서 → 단계
-    if u.get('flow') or 3 <= len(texts) <= 6 and re.search(r'절차|순서|흐름|과정|진행 방법|(?:설치|사용|이용|신청|접수|참여|가입|조리|작성|등록|예약|준비) ?방법|하는 (?:방)?법', head_) and (not any(nums_in(re.sub(r'[(（][^()（）]*[)）]', '', t)) for t in texts) or all(re.search(r'[다요기](?:\s*[(（][^()（）]*[)）])?\.?$', t) for t in texts)):
+    if u.get('flow') or 3 <= len(texts) <= 6 and re.search(r'절차|순서|흐름|과정|진행 방법|(?:설치|사용|이용|신청|접수|참여|가입|조리|작성|등록|예약|준비) ?방법|하는 (?:방)?법|^실험(?:하기| ?방법)?$|^만들기$|^따라 ?하기$', head_) and (not any(nums_in(re.sub(r'[(（][^()（）]*[)）]', '', t)) for t in texts) or all(re.search(r'[다요기](?:\s*[(（][^()（）]*[)）])?\.?$', t) for t in texts)):
         st = []
         for i in items:
             m = re.match(r'^(.{2,26}?)\s*[(（]([^()（）]{1,14})[)）]\.?$', i['text'])      # '김치를 볶는다 (5분)' → 걸리는 시간은 아래 줄
@@ -1785,6 +1811,13 @@ def plan_unit(u, part):
     if now and len(whole) == 2 and len(u['paras'][0]) <= 60 and re.search(r'(?:보다|대비)\s*\d[\d,.]*\s*' + UNIT, u['paras'][0]):
         return 'big', dict({'kicker': short(head_ or part, 20)} if head_ or part else {}, layout='big', value=whole[0][0], unit=whole[0][1], title=u['paras'][0].rstrip('.'), notes=notes), '지금 값과 변화 → big(한 방)'
 
+    # '5억원을 모읍니다. 조리실 확장 60%, 앱 개발 25%, 홍보 15%' → 앞 문장은 제목, 몫은 도넛
+    two = re.split(r'(?<=[^\d\s][.!?])\s+', u['paras'][0], maxsplit=1) if len(u['paras']) == 1 and not texts and not u['tables'] else []
+    sh = named_values(two[1]) if len(two) == 2 and len(two[0]) <= 40 else None
+    if sh and sh[2] == '%' and not sh[0] and 99 <= sum(number(v) for _, v in sh[1]) <= 101:
+        return 'chart', dict({'kicker': short(head_ or part, 26)} if head_ or part else {}, layout='chart', title=two[0].rstrip('.'), chart={'type': 'donut', 'labels': [n for n, _ in sh[1]], 'unit': '%',
+                             'series': [{'name': '몫', 'data': [number(v) for _, v in sh[1]]}]}, notes=notes), '한 문장과 몫 → 도넛'
+
     # 글 한 단락이 백분율·배수를 내세우며 시작하면 그 수를 크게
     first = re.split(r'(?<=[^\d\s][.!?])\s+', u['paras'][0], maxsplit=1) if len(u['paras']) == 1 and not texts else []
     if first and nums_in(first[0]) and (len(nums_in(first[0])) == 1 or first[0].find(nums_in(first[0])[0][0]) <= 8) and nums_in(first[0])[0][1] in ('%', '퍼센트', '배') and len(first[0]) <= 60:
@@ -1834,7 +1867,10 @@ def plan_unit(u, part):
         first, *rest = re.split(r'(?<=[^\d\s][.!?])\s+', u['paras'][0], maxsplit=1)
         if len(first) > roomy(first, 44) and part:                # 첫 문장이 길면 자르지 않고 부 이름을 제목으로
             return 'big', dict(layout='big', title=short(part, 36), lead=clip(u['paras'][0], 130), notes=notes), '긴 글 → 부 이름 + 설명(big)'
-        title, u = clip(first, 44).rstrip('.'), dict(u, paras=rest)
+        if len(first) <= 5 and rest and len(rest[0]) <= 60:      # '주의! 뜨거운 비커를 …' 의 '주의!' 만 크게 남기지 않는다
+            base, title, u = {'kicker': first.rstrip('.!')}, clip(rest[0], 60).rstrip('.'), dict(u, paras=[])
+        else:
+            title, u = clip(first, 44).rstrip('.'), dict(u, paras=rest)
     talk = TALK.match(head_ or (texts or [''])[0])
     if talk and len(talk.group(2)) <= 70:
         return 'quote', dict(layout='quote', text=talk.group(2).rstrip('.'), cite=talk.group(1), notes=notes), '말한 사람이 있는 따옴표 → quote'

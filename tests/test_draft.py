@@ -756,3 +756,15 @@ def test_running_text_with_years_months_and_pairs(tmp_path):
     assert e['layout'] == 'cards' and len(e['cards']) == 3
     assert [(x['title'], x['text']) for x in f['cards']] == [('소음', '→ 방음벽으로 막는다'), ('한파', '→ 보일러를 예비로 남긴다')]
     assert end['layout'] == 'ending' and '02-000-0000' in str(end)
+
+
+def test_one_line_lists(tmp_path):
+    ss = slides('# 조사\n조사 기간 2025.3.2.~3.15., 응답자 1,204명, 표본오차 ±2.8%p\n## 시장\n전체 시장 4조 2,000억원 / 우리가 노리는 시장 6,000억원 / 3년 안 목표 300억원\n## 이용 횟수\n10대 6.2회 / 20대 4.1회 / 30~40대 2.8회 / 50대 3.3회\n'
+                '## 투자\n5억원을 모읍니다. 조리실 확장 60%, 앱 개발 25%, 홍보 15%\n## 어기면\n1회 주의, 2회 한 달 정지, 3회 취소\n## 실험하기\n1. 얼음을 넣는다\n2. 온도를 적는다\n3. 기다린다\n\n주의! 뜨거운 비커를 맨손으로 잡지 않는다.\n', tmp_path)[2:-1]
+    a, b, c, d, e, f = ss
+    assert a['title'] == '개요' and a['rows'][0] == ['조사 기간', '2025.3.2.~3.15.'] and a['rows'][2] == ['표본오차', '±2.8%p']
+    assert [i['value'] + i['unit'] for i in b['items']] == ['4조 2,000억원', '6,000억원', '300억원']
+    assert c['chart']['labels'] == ['10대', '20대', '30~40대', '50대'] and c['chart']['unit'] == '회'
+    assert d['title'] == '5억원을 모읍니다' and d['chart']['type'] == 'donut' and d['chart']['series'][0]['data'] == [60, 25, 15]
+    assert [(i['when'], i['title']) for i in e['items']] == [('1회', '주의'), ('2회', '한 달 정지'), ('3회', '취소')]
+    assert f['layout'] == 'steps' and '뜨거운 비커' in f['note']
