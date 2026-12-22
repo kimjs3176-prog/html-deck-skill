@@ -68,6 +68,8 @@ def rt(s, keep=True):
         if keep:
             # '6월 1일' '오전 8시' 가 줄 끝에서 갈라지지 않게
             seg = re.sub(r'(\d월|오전|오후|제) (?=\d)', '\\1\u00a0', seg)
+            # 따옴표로 묶은 짧은 이름('함께 걷는 골목')도 한 덩어리로
+            seg = re.sub(r"(?<![\w가-힣])(['‘“「『\"])([^'’”」』\"=*]{2,12})(['’”」』\"])", lambda m: m.group(1) + m.group(2).replace(' ', '\u00a0') + m.group(3), seg)
             plain = re.sub(r'(\*\*|==)', '', seg)
             k = seg.rfind(' ')
             if k > 0 and len(plain.split()) >= 3:
@@ -82,6 +84,8 @@ def rt(s, keep=True):
         seg = html.escape(seg, quote=False)
         seg = re.sub(r'\*\*(.+?)\*\*', r'<b>\1</b>', seg)
         seg = re.sub(r'==(.+?)==', r'<em class="hl">\1</em>', seg)
+        # '교육(2시간)을' 도 닫는 괄호와 '을' 사이에서 잘린다 → 보이지 않는 이음표
+        seg = re.sub(r'(?<=[)）\]”’」』])(?=[가-힣])', '\u2060', seg) if keep else seg
         # 브라우저는 '1%도' 를 '1%' 와 '도' 사이에서 자른다
         seg = re.sub(r'(?<![\w.,>])([\d.,]+[%℃][가-힣]{1,4})(?![가-힣])', r'<span class="nw">\1</span>', seg) if keep else seg
         seg = seg.replace('\x01', '<span class="nw">').replace('\x02', '</span>')

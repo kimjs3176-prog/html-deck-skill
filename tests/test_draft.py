@@ -539,3 +539,95 @@ print(1)
     assert s[3]['layout'] == 'compare' and s[3]['after'] == {'label': '개선', 'items': ['자동으로 늘어남', '행사 전 시험']}
     assert [i['when'] for i in s[4]['items']] == ['2월 말', '3월']
     assert (s[5]['value'], s[5]['title']) == ('300', '석 달 만에 구독자가 300명을 넘었습니다')
+
+
+def test_plan_pitch_and_safety_drafts(tmp_path):
+    s = slides("""2027년 업무계획
+
+Ⅰ. 세부 계획
+1. 민원 온라인화
+□ 현황: 접수만 온라인
+□ 개선: 접수부터 결과까지 휴대전화로
+ - 1분기 설계, 2분기 개발, 3분기 시범, 4분기 시행
+□ 예산: 4억 2,000만원
+Ⅱ. 목표
+□ 목표
+ ○ 민원 처리 3일 이내
+ ○ 업무 중단 5시간 이하
+Ⅲ. 소요 예산
+| 과제 | 2026년 | 2027년 |
+|---|---|---|
+| 온라인화 | 1.8 | 4.2 |
+| 교육 | 0.4 | 0.9 |
+(단위: 억원)
+Ⅳ. 협조 요청
+□ 저장소 자료 정리
+□ 교체 희망일을 1월 말까지 제출. 끝.
+""", tmp_path, 'txt')
+    c = pick(s, 'compare')
+    assert c['before']['label'] == '현황' and c['after']['items'] == ['1분기 설계', '2분기 개발', '3분기 시범', '4분기 시행']
+    assert pick(s, 'big')['title'] == '예산' and pick(s, 'chart')['chart']['unit'] == '억원'
+    assert [(i['label'], i['unit']) for i in pick(s, 'stats')['items']] == [('민원 처리', '일 이내'), ('업무 중단', '시간 이하')]
+    assert '끝' not in str(pick(s, 'cards'))
+
+    s = slides("""지게차 안전 교육
+
+1. 왜 지게차인가
+최근 5년간 다친 사람은 5,800명이고, 이 중 부딪힘이 36%, 끼임이 24%, 넘어짐이 18%, 떨어짐이 12%, 기타 10%입니다.
+2. 점검
+① 타이어 ② 포크 ③ 브레이크 ④ 전조등 ⑤ 경보음 ⑥ 안전벨트 ⑦ 누유
+3. 사고가 났을 때
+1단계: 멈춘다 - 시동을 끄고 주위를 멈춘다
+2단계: 알린다 - 119와 안전관리자에게 알린다
+4. 이런 분을 찾습니다
+일주일에 3시간 이상 가능한 분
+6개월 이상 함께할 분
+"아이들이 제 목소리를 기다려 줘요." - 3년 차 봉사자
+문의: 안내 데스크
+""", tmp_path, 'txt')
+    ch = pick(s, 'chart')
+    assert ch['chart']['type'] == 'donut' and ch['chart']['labels'] == ['부딪힘', '끼임', '넘어짐', '떨어짐', '기타'] and ch['note'].endswith('5,800명')
+    assert len([x for x in s if x['layout'] == 'agenda'][-1]['items']) == 7
+    assert pick(s, 'steps')['items'][0] == {'when': '1단계', 'title': '멈춘다', 'text': '시동을 끄고 주위를 멈춘다'}
+    assert not [x for x in s if x['layout'] == 'stats'] and pick(s, 'quote')['cite'] == '3년 차 봉사자' and s[-1]['lead'] == '문의: 안내 데스크'
+
+
+def test_table_side_text_team_and_times(tmp_path):
+    s = slides("""# 투자 제안
+## 지표
+| 월 | 대기 시간(ms) |
+|---|---|
+| 1월 | 320 |
+| 2월 | 210 |
+
+재구독률 87%, 고객 획득 비용 1만 2,000원, 생애 가치 18만원.
+## 팀
+- 대표: 식품 유통 9년, 물류센터 3곳 구축
+- 기술: 추천 시스템 개발 7년
+## 불만 처리
+접수된 불만 1,240건 가운데 1,178건(95%)을 3일 안에 처리했습니다.
+## 현황
+- 채팅 비중 22%에서 37%로 증가
+- 평균 대기 시간 3분 40초 → 1분 50초
+## 시간표
+- 10:00 개막식
+- 11:00 걷기 대회
+- 13:00 장터
+## 만드는 순서
+1. 고기를 냄비에 볶는다 (3분)
+2. 김치를 넣고 볶는다 (5분)
+3. 물을 붓고 끓인다 (10분)
+""", tmp_path)
+    assert pick(s, 'chart')['chart']['unit'] == 'ms'
+    st = [x for x in s if x['layout'] == 'stats']
+    assert [i['value'] for i in st[0]['items']] == ['87', '1만 2,000', '18만'] or st[0]['items'][2]['unit'] == '만원'
+    assert (st[1]['items'][1]['value'], st[1]['items'][1]['unit'], st[1]['items'][1]['label']) == ('1분 50', '초', '평균 대기 시간')
+    assert '식품 유통 9년' in str(pick(s, 'cards')) and pick(s, 'big')['value'] == '95'
+    sp = [x for x in s if x['layout'] == 'steps']
+    assert sp[0]['items'][0]['when'] == '10:00' and sp[1]['items'][2] == {'title': '물을 붓고 끓인다', 'text': '10분'}
+
+
+def test_long_lists_are_split_not_cut(tmp_path):
+    s = slides('# 점검\n## 항목\n' + ''.join(f'- 점검할 것 {c}\n' for c in '가나다라마바사아자차카') + '## 끝맺음\n글입니다.\n', tmp_path)
+    body = str([{k: v for k, v in x.items() if k != 'notes'} for x in s])
+    assert all(f'점검할 것 {c}' in body for c in '가나다라마바사아자차카') and '항목 (2/2)' in body

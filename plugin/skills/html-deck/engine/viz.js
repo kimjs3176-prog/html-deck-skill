@@ -41,7 +41,12 @@
     const slot = (W - 80) / nL - 12, word = Math.max(...spec.labels.flatMap(l => String(l).split(' ')).map(w => [...w].reduce((n, c) => n + (c > '\u1100' ? .92 : .58), 0)));
     if (!horiz && word * F > slot) F = Math.max(20, Math.floor(slot / word));      // 낱말이 중간에서 꺾이지 않는 크기로
     const every = isLine ? nS === 1 && nL <= 7 : many <= 14;         // 값을 모두 적는가 (그러면 값 축은 군더더기)
-    const apart = every && unit.length > 2 || !every && !!unit;      // 긴 단위는 막대마다 되풀이하지 않고 위에 한 번
+    /* 나란한 막대 위의 값이 옆 값과 부딪히지 않게: 막대 사이보다 넓으면 단위를 위로 올리고, 그래도 넓으면 글자를 줄인다 */
+    const pitch = Math.min(110, (W - 60) / nL * (nL <= 3 ? .45 : .62) / (nS + .08 * (nS - 1))) * 1.08;
+    const wide = u => Math.max(...spec.series.flatMap(s => s.data).map(v => [...Number(v).toLocaleString('en-US') + u].reduce((n, c) => n + (c > '\u1100' ? .92 : /[.,]/.test(c) ? .3 : .64), 0)));
+    const tight = every && !horiz && !isLine && !round && nS > 1;
+    const apart = every && unit.length > 2 || !every && !!unit || tight && !!unit && wide(unit) * F > pitch - 6;      // 긴 단위는 막대마다 되풀이하지 않고 위에 한 번
+    const FV = tight ? Math.max(18, Math.min(F, Math.floor((pitch - 6) / wide(apart ? '' : unit)))) : F;
     const num = v => Number(v).toLocaleString('en-US') + (apart ? '' : unit);
     const base = {
       animationDuration: 1300, animationEasing: 'cubicOut', animationDelay: i => i * 90,
@@ -90,7 +95,7 @@
           const d = { value: v, itemStyle: hi != null && nS === 1 && !isLine ? { color: on ? P[0] : dim, opacity: on ? 1 : .45 } : undefined };
           if (isLine) d.symbolSize = hi != null && nS === 1 && i === hi ? 22 : 13;
           /* 선이 길면 처음·끝·가장 큰 값만 적는다 */
-          d.label = { show: every || (isLine ? (nS === 1 ? [0, nL - 1, top(s), hi].includes(i) : i === nL - 1) : false), color: on ? ink : mute, fontSize: hi != null && on && nS === 1 ? F + 6 : F };
+          d.label = { show: every || (isLine ? (nS === 1 ? [0, nL - 1, top(s), hi].includes(i) : i === nL - 1) : false), color: on ? ink : mute, fontSize: hi != null && on && nS === 1 ? F + 6 : FV };
           return d;
         }),
         barMaxWidth: horiz ? 58 : 110, barGap: '8%', barCategoryGap: nL <= 3 ? '55%' : '38%', smooth: .2, smoothMonotone: 'x', symbol: 'circle', lineStyle: { width: 5 },

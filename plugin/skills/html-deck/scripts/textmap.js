@@ -36,7 +36,7 @@ exports.read = () => {
       const rs = Array.from(r.getClientRects()).filter(q => q.width > .3);
       if (!rs.length) continue;
       const gap = m.index > 0 ? /\s/.test(n.data[m.index - 1]) : before;
-      const put = (t, q, sp) => words.push({ t: t.split(NB).join(' '), l: (q.left - st.left) / K, r: (q.right - st.left) / K, y: (q.top - st.top) / K, h: q.height / K, sp, look });
+      const put = (t, q, sp) => words.push({ t: t.split(NB).join(' ').split('\u2060').join(''), l: (q.left - st.left) / K, r: (q.right - st.left) / K, y: (q.top - st.top) / K, h: q.height / K, sp, look });
       if (rs.length === 1) put(m[0], rs[0], gap);
       else {
         let cur = '', cr = null;
