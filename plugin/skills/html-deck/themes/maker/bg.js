@@ -8,7 +8,7 @@
   const QS = new URLSearchParams(location.search);
   const RM = matchMedia('(prefers-reduced-motion: reduce)').matches || QS.has('still') || QS.has('print');
   const live = !RM && !QS.has('scroll') && !QS.has('presenter');
-  const BUDGET = 9;                       /* 한 장을 만드는 데 쓰는 시간(초)의 위쪽 한계 */
+  const BUDGET = 8;                       /* 한 장을 만드는 데 쓰는 시간(초)의 위쪽 한계 */
   const SPECIAL = ['chart', 'graph', 'lottie', 'build', 'versus', 'ring', 'draw', 'bar', 'grow', 'rule'];
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
   const cl = v => Math.max(0, Math.min(1, v)), io = p => p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2, mix = (a, b, p) => a + (b - a) * p;
@@ -211,15 +211,27 @@
       SPECIAL.forEach(k => { O[k] = A[k]; });
       Object.keys(A).forEach(k => { A[k] = tl => tl; });      /* 순서는 slideTimeline 이 새로 짠다 */
     },
+    /* 오프닝: 작업판이 펼쳐지고 눈금자가 밀려 들어오면 커서가 들어와 첫 도형을 그리기 시작 */
+    intro(done) {
+      if ((window.DECK && DECK.intro === false) || !live || kinds[0] !== 'cover') { done(); return null; }
+      const tl = gsap.timeline(), o = { p: 0 };
+      tl.fromTo('#mk .dots', { autoAlpha: 0, scale: 1.12 }, { autoAlpha: 1, scale: 1, duration: MO.slow, ease: MO.settle }, 0)
+        .fromTo('#mkf .ru.x', { yPercent: -100 }, { yPercent: 0, duration: MO.fast, ease: MO.enter }, .15)
+        .fromTo('#mkf .ru.y', { xPercent: -100 }, { xPercent: 0, duration: MO.fast, ease: MO.enter }, .15)
+        .to(o, { p: 1, duration: MO.base, ease: MO.move, onUpdate: () => cursor(mix(1980, 1560, o.p), mix(1120, 940, o.p)) }, .35)
+        .call(done);
+      return tl;
+    },
     slideTimeline(tl, i, N, s) { if (live) plans[i] = plan(tl, s); },
     go(i, N, dir, instant) {
       const sec = kinds[i] === 'section', sh = $('#mk .sheet');
       if (U) rest();
       if (plans[i]) render(plans[i], 0), U && rest();
       gsap.killTweensOf(sh);
+      if (instant) gsap.set('#mk .dots,#mkf .ru', { autoAlpha: 1, scale: 1, xPercent: 0, yPercent: 0 });   /* 오프닝 도중 바로 이동해도 작업판이 온전하게 */
       if (sec && !instant && live && dir > 0) return 1.3;      /* 색 면은 swap 이 그림 */
       gsap.set(sh, { width: '100%', height: '100%' });
-      gsap.to(sh, { opacity: sec ? 1 : 0, duration: instant ? 0 : .35, ease: 'power1.inOut' });
+      gsap.to(sh, { opacity: sec ? 1 : 0, duration: instant ? 0 : MO.quick, ease: MO.move });
       return instant ? 0 : .6;
     },
     swap(T, out, inn, dir, tin) {
@@ -227,13 +239,13 @@
       if (inn.dataset.layout === 'section' && dir > 0 && live) {
         const o = { p: 0 };
         T.set(sh, { opacity: 1, width: 0, height: 0 }, 0)
-          .to(o, { p: 1, duration: tin - .05, ease: 'power2.inOut', onUpdate() { const w = 1920 * o.p, h = 1080 * o.p; sh.style.width = w + 'px'; sh.style.height = h + 'px'; frame(o.p < 1 ? { x: 0, y: 0, w, h } : null); cursor(w, h, o.p < 1 ? 1 : 0); } }, 0)
+          .to(o, { p: 1, duration: tin - .05, ease: MO.move, onUpdate() { const w = 1920 * o.p, h = 1080 * o.p; sh.style.width = w + 'px'; sh.style.height = h + 'px'; frame(o.p < 1 ? { x: 0, y: 0, w, h } : null); cursor(w, h, o.p < 1 ? 1 : 0); } }, 0)
           .set(out, { autoAlpha: 0 }, tin).set(inn, { autoAlpha: 1, x: 0 }, tin);
         return;
       }
-      T.to(out, { autoAlpha: 0, x: dir > 0 ? -140 : 140, duration: .32, ease: 'power2.in' }, 0);
+      T.to(out, { autoAlpha: 0, x: dir > 0 ? -140 : 140, duration: MO.quick, ease: MO.exit }, 0);
       if (dir > 0) T.set(inn, { autoAlpha: 1, x: 0 }, tin);
-      else T.fromTo(inn, { autoAlpha: 0, x: -90 }, { autoAlpha: 1, x: 0, duration: .5, ease: 'power3.out' }, tin);
+      else T.fromTo(inn, { autoAlpha: 0, x: -90 }, { autoAlpha: 1, x: 0, duration: MO.fast, ease: MO.enter }, tin);
     },
   };
 })();

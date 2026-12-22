@@ -9,7 +9,7 @@
     b.style.backgroundImage = 'url(' + STILLS[k] + ')';
     gsap.killTweensOf(els);
     if (instant) { gsap.set(b, { opacity: 1, scale: 1 }); gsap.set(a, { opacity: 0 }); }
-    else { gsap.fromTo(b, { opacity: 0, scale: 1.05 }, { opacity: 1, scale: 1, duration: 1.2, ease: 'power2.out' }); gsap.to(a, { opacity: 0, duration: 1.2 }); }
+    else { gsap.fromTo(b, { opacity: 0, scale: 1.05 }, { opacity: 1, scale: 1, duration: MO.slow, ease: MO.enter }); gsap.to(a, { opacity: 0, duration: MO.slow }); }
   }
   function stillMode() {
     if (still || !window.STILLS) return; still = true;
@@ -30,8 +30,8 @@
       const target = dir > 0 ? CH.E[k] : CH.E[k];
       gsap.killTweensOf(U);
       if (instant) { Object.assign(U, target); return 0; }
-      if (i === 0 && dir > 0) { Object.assign(U, CH.S[0]); gsap.to(U, { ...CH.E[0], duration: 3.2, ease: 'power2.inOut' }); return .2; }
-      gsap.to(U, { ...target, duration: 2.0, ease: 'power2.inOut' });
+      if (i === 0 && dir > 0) { Object.assign(U, CH.S[0]); gsap.to(U, { ...CH.E[0], duration: 3.2, ease: MO.move }); return .2; }
+      gsap.to(U, { ...target, duration: MO.cam, ease: MO.move });
       return 1.4;
     },
   };

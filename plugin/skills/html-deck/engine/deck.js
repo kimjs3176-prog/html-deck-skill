@@ -62,25 +62,25 @@
     el.style.backgroundImage = 'none';
   }
   const A = {
-    up: (tl, el, t) => tl.fromTo(el, { autoAlpha: 0, y: 34 }, { autoAlpha: 1, y: 0, duration: .8, ease: 'power3.out' }, t),
-    down: (tl, el, t) => tl.fromTo(el, { autoAlpha: 0, y: -24 }, { autoAlpha: 1, y: 0, duration: .7, ease: 'power3.out' }, t),
-    left: (tl, el, t) => tl.fromTo(el, { autoAlpha: 0, x: -48 }, { autoAlpha: 1, x: 0, duration: .8, ease: 'power3.out' }, t),
-    right: (tl, el, t) => tl.fromTo(el, { autoAlpha: 0, x: 48 }, { autoAlpha: 1, x: 0, duration: .8, ease: 'power3.out' }, t),
-    fade: (tl, el, t) => tl.fromTo(el, { autoAlpha: 0 }, { autoAlpha: 1, duration: .8, ease: 'power1.out' }, t),
+    up: (tl, el, t) => tl.fromTo(el, { autoAlpha: 0, y: 34 }, { autoAlpha: 1, y: 0, duration: MO.base, ease: MO.enter }, t),
+    down: (tl, el, t) => tl.fromTo(el, { autoAlpha: 0, y: -24 }, { autoAlpha: 1, y: 0, duration: MO.base, ease: MO.enter }, t),
+    left: (tl, el, t) => tl.fromTo(el, { autoAlpha: 0, x: -48 }, { autoAlpha: 1, x: 0, duration: MO.base, ease: MO.enter }, t),
+    right: (tl, el, t) => tl.fromTo(el, { autoAlpha: 0, x: 48 }, { autoAlpha: 1, x: 0, duration: MO.base, ease: MO.enter }, t),
+    fade: (tl, el, t) => tl.fromTo(el, { autoAlpha: 0 }, { autoAlpha: 1, duration: MO.base, ease: MO.soft }, t),
     versus: (tl, el, t) => {
       const fills = $$('.vf', el), values = $$('.vv', el);
-      tl.fromTo(el, { autoAlpha: 0, y: 9 }, { autoAlpha: 1, y: 0, duration: .32, ease: 'power2.out' }, t);
-      if (fills.length) tl.fromTo(fills, { scaleX: 0 }, { scaleX: 1, duration: .56, ease: 'power3.out' }, t + .06);
+      tl.fromTo(el, { autoAlpha: 0, y: 9 }, { autoAlpha: 1, y: 0, duration: MO.quick, ease: MO.enter }, t);
+      if (fills.length) tl.fromTo(fills, { scaleX: 0 }, { scaleX: 1, duration: MO.fast, ease: MO.enter }, t + .06);
       return tl.fromTo(values, { autoAlpha: 0, y: 6 },
-        { autoAlpha: 1, y: 0, duration: .34, ease: 'power2.out' }, t + (fills.length ? .23 : .08));
+        { autoAlpha: 1, y: 0, duration: MO.quick, ease: MO.enter }, t + (fills.length ? .23 : .08));
     },
-    pop: (tl, el, t) => tl.fromTo(el, { autoAlpha: 0, scale: .86 }, { autoAlpha: 1, scale: 1, duration: .7, ease: 'back.out(1.6)' }, t),
+    pop: (tl, el, t) => tl.fromTo(el, { autoAlpha: 0, scale: .86 }, { autoAlpha: 1, scale: 1, duration: MO.base, ease: 'back.out(1.6)' }, t),
     /* 흐림에서 또렷하게 (키노트풍) */
-    blur: (tl, el, t) => tl.fromTo(el, { autoAlpha: 0, y: 14, filter: 'blur(14px)' }, { autoAlpha: 1, y: 0, filter: 'blur(0px)', duration: 1.1, ease: 'power2.out' }, t),
+    blur: (tl, el, t) => tl.fromTo(el, { autoAlpha: 0, y: 14, filter: 'blur(14px)' }, { autoAlpha: 1, y: 0, filter: 'blur(0px)', duration: MO.slow, ease: MO.enter }, t),
     /* 큰 글씨가 살짝 커지며 나타남 */
-    rise: (tl, el, t) => tl.fromTo(el, { autoAlpha: 0, scale: .9, filter: 'blur(18px)' }, { autoAlpha: 1, scale: 1, filter: 'blur(0px)', duration: 1.4, ease: 'expo.out' }, t),
-    zoom: (tl, el, t) => tl.fromTo(el, { autoAlpha: 0, scale: 1.12, filter: 'blur(10px)' }, { autoAlpha: 1, scale: 1, filter: 'blur(0px)', duration: 1.1, ease: 'power3.out' }, t),
-    flip: (tl, el, t) => tl.fromTo(el, { autoAlpha: 0, rotateX: -70, y: 30, transformPerspective: 900, transformOrigin: '50% 0%' }, { autoAlpha: 1, rotateX: 0, y: 0, duration: .9, ease: 'power3.out' }, t),
+    rise: (tl, el, t) => tl.fromTo(el, { autoAlpha: 0, scale: .9, filter: 'blur(18px)' }, { autoAlpha: 1, scale: 1, filter: 'blur(0px)', duration: MO.long, ease: MO.settle }, t),
+    zoom: (tl, el, t) => tl.fromTo(el, { autoAlpha: 0, scale: 1.12, filter: 'blur(10px)' }, { autoAlpha: 1, scale: 1, filter: 'blur(0px)', duration: MO.slow, ease: MO.enter }, t),
+    flip: (tl, el, t) => tl.fromTo(el, { autoAlpha: 0, rotateX: -70, y: 30, transformPerspective: 900, transformOrigin: '50% 0%' }, { autoAlpha: 1, rotateX: 0, y: 0, duration: MO.base, ease: MO.enter }, t),
     /* 제목: 줄 단위로 가림막 아래에서 올라옴 (SplitText) */
     lines: (tl, el, t) => {
       if (!window.SplitText || el._split === false) return A.up(tl, el, t);
@@ -91,7 +91,7 @@
         catch (e) { el._split = false; return A.up(tl, el, t); }
       }
       tl.set(el, { autoAlpha: 1 }, t);
-      return tl.fromTo(el._split.lines, { yPercent: 110 }, { yPercent: 0, duration: .9, stagger: .12, ease: 'power4.out' }, t);
+      return tl.fromTo(el._split.lines, { yPercent: 110 }, { yPercent: 0, duration: MO.base, stagger: .12, ease: MO.settle }, t);
     },
     /* 글자 단위 (짧은 큰 글씨) */
     chars: (tl, el, t) => {
@@ -101,33 +101,33 @@
         gradChars(el, el._split.chars);
       }
       tl.set(el, { autoAlpha: 1 }, t);
-      return tl.fromTo(el._split.chars, { autoAlpha: 0, y: 40, rotateX: -60 }, { autoAlpha: 1, y: 0, rotateX: 0, duration: .7, stagger: .035, ease: 'power3.out' }, t);
+      return tl.fromTo(el._split.chars, { autoAlpha: 0, y: 40, rotateX: -60 }, { autoAlpha: 1, y: 0, rotateX: 0, duration: MO.base, stagger: .035, ease: MO.enter }, t);
     },
     /* 숫자 올라가기 */
     count: (tl, el, t) => {
       const to = +el.dataset.to, o = { v: 0 };
-      tl.fromTo(el, { autoAlpha: 0, y: 20 }, { autoAlpha: 1, y: 0, duration: .5, ease: 'power2.out' }, t);
-      return tl.to(o, { v: to, duration: 1.4, ease: 'power2.out', onUpdate: () => { el.textContent = fmt(o.v, el); }, onStart: () => { el.textContent = fmt(0, el); } }, t);
+      tl.fromTo(el, { autoAlpha: 0, y: 20 }, { autoAlpha: 1, y: 0, duration: MO.fast, ease: MO.enter }, t);
+      return tl.to(o, { v: to, duration: MO.long, ease: MO.enter, onUpdate: () => { el.textContent = fmt(o.v, el); }, onStart: () => { el.textContent = fmt(0, el); } }, t);
     },
     /* 막대 채우기 */
-    bar: (tl, el, t) => { tl.set(el, { autoAlpha: 1 }, t); return tl.fromTo(el, { scaleX: 0, transformOrigin: '0 50%' }, { scaleX: +(el.dataset.v || 1), duration: 1.1, ease: 'power3.out' }, t); },
+    bar: (tl, el, t) => { tl.set(el, { autoAlpha: 1 }, t); return tl.fromTo(el, { scaleX: 0, transformOrigin: '0 50%' }, { scaleX: +(el.dataset.v || 1), duration: MO.slow, ease: MO.enter }, t); },
     /* 가운데(또는 data-o 기준)에서 양옆으로 자라는 막대 — 깔때기·맞대기 */
-    grow: (tl, el, t) => { tl.set(el, { autoAlpha: 1 }, t); return tl.fromTo(el, { scaleX: 0, transformOrigin: el.dataset.o || '50% 50%' }, { scaleX: 1, duration: 1, ease: 'power3.out' }, t); },
+    grow: (tl, el, t) => { tl.set(el, { autoAlpha: 1 }, t); return tl.fromTo(el, { scaleX: 0, transformOrigin: el.dataset.o || '50% 50%' }, { scaleX: 1, duration: MO.slow, ease: MO.enter }, t); },
     /* 원형 진행 고리: <circle data-v="0.72"> 를 0에서 그 비율까지 */
     ring: (tl, el, t) => {
       const C = 2 * Math.PI * (+el.getAttribute('r')), v = Math.max(0, Math.min(1, +(el.dataset.v || 0)));
       tl.set(el, { autoAlpha: 1, strokeDasharray: C }, t);
       el._finish = () => gsap.set(el, { strokeDashoffset: C * (1 - v) });
-      return tl.fromTo(el, { strokeDashoffset: C }, { strokeDashoffset: C * (1 - v), duration: 1.5, ease: 'power3.inOut' }, t);
+      return tl.fromTo(el, { strokeDashoffset: C }, { strokeDashoffset: C * (1 - v), duration: MO.long, ease: MO.draw }, t);
     },
     /* 가로선 긋기 */
-    rule: (tl, el, t) => { tl.set(el, { autoAlpha: 1 }, t); return tl.fromTo(el, { scaleX: 0, transformOrigin: '0 50%' }, { scaleX: 1, duration: 1, ease: 'power2.inOut' }, t); },
+    rule: (tl, el, t) => { tl.set(el, { autoAlpha: 1 }, t); return tl.fromTo(el, { scaleX: 0, transformOrigin: '0 50%' }, { scaleX: 1, duration: MO.slow, ease: MO.move }, t); },
     /* SVG 선 그리기 — Anime.js가 없을 때의 대체 */
     draw: (tl, el, t) => {
       const paths = el.matches('path,line,polyline,circle') ? [el] : $$('path,line,polyline,circle', el);
       tl.set(el, { autoAlpha: 1 }, t);
       paths.forEach(p => { const L = p.getTotalLength ? p.getTotalLength() : 600; p.style.strokeDasharray = L; p.style.strokeDashoffset = L; });
-      return tl.to(paths, { strokeDashoffset: 0, duration: 1.2, ease: 'power2.inOut', stagger: .09 }, t);
+      return tl.to(paths, { strokeDashoffset: 0, duration: MO.slow, ease: MO.move, stagger: .09 }, t);
     },
     /* 글자 타이핑 (검색창) */
     type: (tl, el, t) => {
@@ -139,17 +139,17 @@
     chart: (tl, el, t) => {
       tl.set(el, { autoAlpha: 1 }, t);
       tl.call(() => Deck.charts.play(el), null, t);
-      return tl.to({}, { duration: 1.4 }, t);
+      return tl.to({}, { duration: MO.long }, t);
     },
     /* D3 관계도 */
     graph: (tl, el, t) => {
       tl.set(el, { autoAlpha: 1 }, t);
       tl.call(() => Deck.graphs.play(el), null, t);
-      return tl.to({}, { duration: 1.8 }, t);
+      return tl.to({}, { duration: MO.cam }, t);
     },
     /* Lottie */
     lottie: (tl, el, t) => {
-      tl.fromTo(el, { autoAlpha: 0, scale: .9 }, { autoAlpha: 1, scale: 1, duration: .6 }, t);
+      tl.fromTo(el, { autoAlpha: 0, scale: .9 }, { autoAlpha: 1, scale: 1, duration: MO.fast }, t);
       tl.call(() => { const a = Deck.lotties.get(el); if (a) { a.goToAndPlay(0, true); } }, null, t);
       return tl;
     },
@@ -177,7 +177,7 @@
       tl.eventCallback('onReverseComplete', () => { if (prevRev) prevRev(); if (inst) { inst.pause(); hide(); } });
       hide();
       el._finish = () => { if (inst) inst.pause(); done(); };
-      return tl.to({}, { duration: 1.3 + paths.length * .09 }, t);
+      return tl.to({}, { duration: MO.long + paths.length * .09 }, t);
     };
   }
 
@@ -202,7 +202,7 @@
     }
     const o = { p: 0 };
     tl.set(el, { autoAlpha: 1 }, t);
-    if (ui) tl.fromTo(ui, { autoAlpha: 0, y: 20 }, { autoAlpha: 1, y: 0, duration: .6, ease: 'power3.out' }, t);
+    if (ui) tl.fromTo(ui, { autoAlpha: 0, y: 20 }, { autoAlpha: 1, y: 0, duration: MO.fast, ease: MO.enter }, t);
     tl.fromTo(o, { p: 0 }, { p: 1, duration: 12, ease: 'none', onUpdate: () => draw(o.p), onStart: () => draw(o.p) }, t + .1);
     el._finish = () => draw(1);
   };
@@ -284,21 +284,21 @@
       tl.set(sig, { x: T.x0, y: T.y, width: w, autoAlpha: 1 }, delay)
         .set([b, a], { transformOrigin: '0% 50%' })
         .set(a, { width: 0, scaleX: 1 }).set(h, { x: 0, autoAlpha: 0 })
-        .fromTo(b, { scaleX: 0 }, { scaleX: 1, duration: .9, ease: 'power3.inOut' })
-        .to(h, { autoAlpha: 1, duration: .25 }, '<.15')
-        .to(a, { width: acc, duration: 1.1, ease: 'power3.inOut' }, '<')
-        .to(h, { x: acc, duration: 1.1, ease: 'power3.inOut' }, '<');
+        .fromTo(b, { scaleX: 0 }, { scaleX: 1, duration: MO.base, ease: MO.draw })
+        .to(h, { autoAlpha: 1, duration: MO.quick }, '<.15')
+        .to(a, { width: acc, duration: MO.slow, ease: MO.draw }, '<')
+        .to(h, { x: acc, duration: MO.slow, ease: MO.draw }, '<');
     } else {
       /* 장을 옮길 때: 다시 긋지 않는다. 조용히 사라졌다가 새 자리에 그대로 나타나고,
          진한 부분만 이전 진행 위치에서 한 칸 더 자란다 — 끊기지 않고 이어지는 한 줄 */
       const prev = Math.max(0, Math.min(1, sigP));
-      tl.to(sig, { autoAlpha: 0, duration: .22, ease: 'power1.out' }, 0)
+      tl.to(sig, { autoAlpha: 0, duration: .22, ease: MO.soft }, 0)
         .set(sig, { x: T.x0, y: T.y, width: w }, Math.max(delay, .24))
         .set([b, a], { transformOrigin: '0% 50%', scaleX: 1 })
         .set(a, { width: Math.max(14, w * prev) }).set(h, { x: Math.max(14, w * prev), autoAlpha: 1 })
-        .to(sig, { autoAlpha: 1, duration: .35, ease: 'power1.out' })
-        .to(a, { width: acc, duration: .8, ease: 'power2.inOut' }, '<.1')
-        .to(h, { x: acc, duration: .8, ease: 'power2.inOut' }, '<');
+        .to(sig, { autoAlpha: 1, duration: MO.quick, ease: MO.soft })
+        .to(a, { width: acc, duration: MO.base, ease: MO.move }, '<.1')
+        .to(h, { x: acc, duration: MO.base, ease: MO.move }, '<');
     }
     sigP = p;
     tl.timeScale(SPEED);
@@ -369,9 +369,23 @@
     return tl;
   }
 
+  /* 원고의 speed 하나로 전체 리듬: 테마가 go()·intro() 에서 새로 만든 움직임(카메라·배경)에도 같은 빠르기를 건다.
+     끝없이 도는 배경(repeat: -1)은 건드리지 않는다. */
+  function paced(fn) {
+    const had = new Set(gsap.globalTimeline.getChildren(false, true, true));
+    const r = fn();
+    if (SPEED !== 1) gsap.globalTimeline.getChildren(false, true, true).forEach(a => {
+      if (had.has(a) || a.repeat() < 0) return;
+      a.timeScale(SPEED);   /* 남은 지연(delay)도 GSAP 이 함께 줄임 */
+    });
+    return r;
+  }
+
   /* ---------- 진행 ---------- */
   let cur = -1, step = 0, busy = null, drive = null;
   let introLock = false;
+  /* 연출 점검(check.js --motion)이 읽는 값. 시각은 GSAP 시계라 느린 PC에서도 설계한 길이가 그대로 나온다 */
+  const timing = { intro: 0, tin: 0 };
   /* 막 만든 tween은 첫 틱 전까지 isActive()가 false라, 직접 끝남 표시(_done)로 판단 */
   const animating = () => introLock || (busy && !busy._done && busy.progress() < 1) || (drive && !drive._done);
   function playStep(k) {
@@ -391,7 +405,7 @@
     const B = slides[n];
     const tl = build(n); tl.pause(0);
     let travel = 0;
-    try { travel = BG.go(n, N, dir, instant || RM) || 0; } catch (e) { console.warn(e); }
+    try { travel = paced(() => BG.go(n, N, dir, instant || RM)) || 0; } catch (e) { console.warn(e); }
     document.documentElement.dataset.slide = n + 1;
     document.documentElement.dataset.layout = B.dataset.layout;
     if (instant || RM || prev < 0) {
@@ -399,7 +413,12 @@
       B.classList.add('on'); gsap.set(B, { autoAlpha: 1, y: 0 });
       if (RM || prev === -2 || instant) sigGo(n, 'instant');
       if (RM) { tl.progress(1); step = tl._steps; $$('[data-a]', B).forEach(el => el._finish && el._finish()); ui(); return; }
-      if (n === 0 && prev === -1 && BG.intro) { introLock = true; busy = BG.intro(() => { introLock = false; sigGo(n, 'first', .2); playStep(0); }); ui(); return; }
+      if (n === 0 && prev === -1 && BG.intro) {
+        const t0 = gsap.globalTimeline.time();
+        introLock = true;
+        busy = paced(() => BG.intro(() => { introLock = false; timing.intro = gsap.globalTimeline.time() - t0; sigGo(n, 'first', .2); playStep(0); }));
+        ui(); return;
+      }
       if (prev === -1 && !instant) sigGo(n, 'first', .3);
       gsap.delayedCall(0, () => playStep(0));
       ui(); return;
@@ -412,12 +431,13 @@
     /* 장 바꿈: 테마의 DeckBG.swap(T, 나가는 장, 들어오는 장, 방향, 들어올 시각)이 있으면 그것으로 */
     if (BG.swap) BG.swap(T, Aold, B, dir, tin);
     else {
-      T.to(Aold, { autoAlpha: 0, y: dir > 0 ? -30 : 30, duration: .45, ease: 'power2.in' }, 0);
-      T.fromTo(B, { autoAlpha: 0, y: dir > 0 ? 24 : -24 }, { autoAlpha: 1, y: 0, duration: .6, ease: 'power2.out' }, tin);
+      T.to(Aold, { autoAlpha: 0, y: dir > 0 ? -30 : 30, duration: MO.quick, ease: MO.exit }, 0);
+      T.fromTo(B, { autoAlpha: 0, y: dir > 0 ? 24 : -24 }, { autoAlpha: 1, y: 0, duration: MO.fast, ease: MO.enter }, tin);
     }
     if (dir > 0) T.call(() => playStep(0), null, tin + .05);
     else T.call(() => { tl.progress(1); step = tl._steps; $$('[data-a]', B).forEach(el => el._finish && el._finish()); ui(); }, null, tin);
     T.timeScale(SPEED);
+    timing.tin = tin;
     busy = T; ui();
   }
   function go(n, dir) {
@@ -523,8 +543,8 @@
   };
 
   /* ---------- 공개 API ---------- */
-  const Deck = window.Deck = Object.assign(window.Deck || {}, { slides, N, go, jump, next, prev, skip, charts, graphs, lotties, build, animating, mode: MODE });
-  Object.defineProperties(Deck, { cur: { get: () => cur, configurable: true }, step: { get: () => step, configurable: true } });
+  const Deck = window.Deck = Object.assign(window.Deck || {}, { slides, N, go, jump, next, prev, skip, charts, graphs, lotties, build, animating, timing, speed: SPEED, mode: MODE });
+  Object.defineProperties(Deck, { busy: { get: () => busy, configurable: true }, persist: { get: () => !!BG.persist, configurable: true }, cur: { get: () => cur, configurable: true }, step: { get: () => step, configurable: true } });
 
   /* ---------- 시작 ---------- */
   function startPresent() {

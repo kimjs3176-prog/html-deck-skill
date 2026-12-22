@@ -51,26 +51,26 @@
       mkNav(all);
     },
     anims(A) {
-      A.flip = (tl, el, t) => tl.fromTo(el, { autoAlpha: 0, y: 34, scale: .965 }, { autoAlpha: 1, y: 0, scale: 1, duration: .95, ease: 'expo.out' }, t);
+      A.flip = (tl, el, t) => tl.fromTo(el, { autoAlpha: 0, y: 34, scale: .965 }, { autoAlpha: 1, y: 0, scale: 1, duration: MO.slow, ease: MO.settle }, t);
     },
     intro(done) {
       if ((window.DECK && DECK.intro === false) || RM || kinds[0] !== 'cover') { done(); return null; }
       const tl = gsap.timeline();
-      tl.fromTo('#bz .halo i', { scale: .3, autoAlpha: 0 }, { scale: 1, autoAlpha: (j) => [.5, .8, 1][j], duration: 1.4, stagger: -.12, ease: 'expo.out' }, .1);
-      if (art) tl.fromTo('#bz .hero>*', { y: 70, autoAlpha: 0 }, { y: 0, autoAlpha: j => j ? 1 : .75, duration: 1.1, stagger: .14, ease: 'expo.out' }, .35);
-      if (nav) tl.fromTo(nav, { autoAlpha: 0, y: -24 }, { autoAlpha: 1, y: 0, duration: .8, ease: 'power3.out' }, .6);
+      tl.fromTo('#bz .halo i', { scale: .3, autoAlpha: 0 }, { scale: 1, autoAlpha: (j) => [.5, .8, 1][j], duration: MO.long, stagger: -.12, ease: MO.settle }, .1);
+      if (art) tl.fromTo('#bz .hero>*', { y: 70, autoAlpha: 0 }, { y: 0, autoAlpha: j => j ? 1 : .75, duration: MO.slow, stagger: .14, ease: MO.settle }, .35);
+      if (nav) tl.fromTo(nav, { autoAlpha: 0, y: -24 }, { autoAlpha: 1, y: 0, duration: MO.base, ease: MO.enter }, .6);
       tl.call(done, null, .9);
       return tl;
     },
     go(i, n, dir, instant) {
-      const k = kinds[i], d = instant ? 0 : 1, mid = k === 'section' || k === 'question', cover = k === 'cover';
-      gsap.to('#bz .halo', { x: mid ? -570 : 0, scale: mid ? 1.12 : cover ? 1 : .8, autoAlpha: cover || mid ? 1 : 0, duration: d * 1.1, ease: 'expo.inOut', overwrite: 'auto' });
-      gsap.to('#bz .hero', { autoAlpha: cover && art ? 1 : 0, scale: cover ? 1 : .94, duration: d * .6, ease: 'power2.inOut', overwrite: 'auto' });
-      gsap.to('#bz .night', { autoAlpha: k === 'ending' ? 1 : 0, duration: d * .8, ease: 'power2.inOut', overwrite: 'auto' });
-      gsap.to('#bz .top', { scaleX: n > 1 ? i / (n - 1) : 1, duration: d, ease: 'expo.out', overwrite: 'auto' });
+      const k = kinds[i], d = instant ? 0 : MO.slow, mid = k === 'section' || k === 'question', cover = k === 'cover';
+      gsap.to('#bz .halo', { x: mid ? -570 : 0, scale: mid ? 1.12 : cover ? 1 : .8, autoAlpha: cover || mid ? 1 : 0, duration: d, ease: MO.wipe, overwrite: 'auto' });
+      gsap.to('#bz .hero', { autoAlpha: cover && art ? 1 : 0, scale: cover ? 1 : .94, duration: d * .6, ease: MO.move, overwrite: 'auto' });
+      gsap.to('#bz .night', { autoAlpha: k === 'ending' ? 1 : 0, duration: d * .8, ease: MO.move, overwrite: 'auto' });
+      gsap.to('#bz .top', { scaleX: n > 1 ? i / (n - 1) : 1, duration: d, ease: MO.settle, overwrite: 'auto' });
       const g = $('#bz .gno'), on = !PLAIN[k];
       if (on) g.textContent = two(i + 1);
-      if (on && !instant) gsap.fromTo(g, { autoAlpha: 0, x: 90 * (dir < 0 ? -1 : 1) }, { autoAlpha: 1, x: 0, duration: 1.4, delay: .25, ease: 'expo.out', overwrite: true });
+      if (on && !instant) gsap.fromTo(g, { autoAlpha: 0, x: 90 * (dir < 0 ? -1 : 1) }, { autoAlpha: 1, x: 0, duration: MO.long, delay: .25, ease: MO.settle, overwrite: true });
       else gsap.to(g, { autoAlpha: on ? 1 : 0, x: 0, duration: d * .4, overwrite: true });
       if (nav) {
         let cur = -1; secs.forEach((o, j) => { if (o.i <= i) cur = j; });
@@ -83,8 +83,8 @@
       return instant ? 0 : k === 'ending' ? .7 : .4;
     },
     swap(T, out, inn, dir, tin) {
-      T.to(out, { autoAlpha: 0, scale: .985, duration: .4, ease: 'power2.in', clearProps: 'scale' }, 0);
-      T.fromTo(inn, { autoAlpha: 0, scale: 1.018 }, { autoAlpha: 1, scale: 1, duration: .95, ease: 'expo.out', clearProps: 'transform' }, tin);
+      T.to(out, { autoAlpha: 0, scale: .985, duration: MO.quick, ease: MO.exit, clearProps: 'scale' }, 0);
+      T.fromTo(inn, { autoAlpha: 0, scale: 1.018 }, { autoAlpha: 1, scale: 1, duration: MO.slow, ease: MO.settle, clearProps: 'transform' }, tin);
     },
     pointer(x, y) {
       const h = $('#bz .hero');

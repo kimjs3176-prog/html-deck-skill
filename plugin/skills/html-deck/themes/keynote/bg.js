@@ -4,7 +4,7 @@
 (function () {
   /* spring → GSAP ease: 스프링을 1ms 간격으로 미리 계산해 표로 둔다 */
   function springEase(stiffness, damping, mass) {
-    if (!window.Motion || !Motion.spring) return { ease: 'power3.out', duration: .9 };
+    if (!window.Motion || !Motion.spring) return { ease: MO.enter, duration: MO.base };
     const g = Motion.spring({ keyframes: [0, 1], stiffness, damping, mass: mass || 1 });
     const v = []; let t = 0, s;
     do { s = g.next(t); v.push(s.value); t += 4; } while (!s.done && t < 3000);
@@ -18,12 +18,12 @@
       kn.innerHTML = '<i style="position:absolute;inset:0;background:radial-gradient(60% 50% at 50% -10%,rgba(255,255,255,.07),transparent 70%)"></i><i class="kl"></i>';
       this._kl = kn.querySelector('.kl');
       gsap.set(this._kl, { xPercent: -50, x: 960, y: -300 });
-      this._q = gsap.quickTo(this._kl, 'x', { duration: 1.8, ease: 'power3.out' });
+      this._q = gsap.quickTo(this._kl, 'x', { duration: MO.cam, ease: MO.enter });
     },
     /* 무대 위 조명이 커서를 따라 천천히 */
     pointer(x) { this._q && this._q(x * 1920); },
     anims(A) {
-      const soft = (tl, el, t) => tl.fromTo(el, { autoAlpha: 0, y: 26, filter: 'blur(10px)' }, { autoAlpha: 1, y: 0, filter: 'blur(0px)', duration: 1, ease: 'power2.out', clearProps: 'filter' }, t);
+      const soft = (tl, el, t) => tl.fromTo(el, { autoAlpha: 0, y: 26, filter: 'blur(10px)' }, { autoAlpha: 1, y: 0, filter: 'blur(0px)', duration: MO.slow, ease: MO.enter, clearProps: 'filter' }, t);
       const spring = (tl, el, t) => tl.fromTo(el, { autoAlpha: 0, y: 60, scale: .94 }, { autoAlpha: 1, y: 0, scale: 1, duration: S1.duration, ease: S1.ease }, t);
       A.up = soft; A.left = soft; A.right = soft;
       A.flip = spring; A.pop = spring;
@@ -32,8 +32,8 @@
     },
     go(i, N, dir, instant) { return 0; },
     swap(T, out, inn, dir, tin) {
-      T.to(out, { autoAlpha: 0, scale: .965, filter: 'blur(8px)', duration: .5, ease: 'power2.in' }, 0);
-      T.fromTo(inn, { autoAlpha: 0, scale: 1.035 }, { autoAlpha: 1, scale: 1, duration: .8, ease: 'power2.out', clearProps: 'transform' }, tin);
+      T.to(out, { autoAlpha: 0, scale: .965, filter: 'blur(8px)', duration: MO.quick, ease: MO.exit }, 0);
+      T.fromTo(inn, { autoAlpha: 0, scale: 1.035 }, { autoAlpha: 1, scale: 1, duration: MO.base, ease: MO.enter, clearProps: 'transform' }, tin);
     },
   };
 })();

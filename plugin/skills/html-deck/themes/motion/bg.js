@@ -105,80 +105,80 @@
     },
     anims(A) {
       const count = A.count;
-      A.up = (tl, el, t) => tl.fromTo(el, { autoAlpha: 0, y: 56 }, { autoAlpha: 1, y: 0, duration: .85, ease: 'expo.out' }, t);
+      A.up = (tl, el, t) => tl.fromTo(el, { autoAlpha: 0, y: 56 }, { autoAlpha: 1, y: 0, duration: MO.base, ease: MO.settle }, t);
       /* 카드: 깊은 곳에서 좌우 번갈아 날아와 제자리에 */
       A.flip = (tl, el, t) => {
         const j = el.parentElement ? Array.from(el.parentElement.children).indexOf(el) : 0;
         return tl.fromTo(el, { autoAlpha: 0, z: -700, y: 130, rotationX: -24, rotationY: j % 2 ? -22 : 22, transformPerspective: 1300 },
-          { autoAlpha: 1, z: 0, y: 0, rotationX: 0, rotationY: 0, duration: 1.15, ease: 'expo.out' }, t);
+          { autoAlpha: 1, z: 0, y: 0, rotationX: 0, rotationY: 0, duration: MO.slow, ease: MO.settle }, t);
       };
-      A.pop = (tl, el, t) => tl.fromTo(el, { autoAlpha: 0, scale: .4 }, { autoAlpha: 1, scale: 1, duration: .9, ease: 'back.out(2.2)' }, t);
+      A.pop = (tl, el, t) => tl.fromTo(el, { autoAlpha: 0, scale: .4 }, { autoAlpha: 1, scale: 1, duration: MO.base, ease: 'back.out(2.2)' }, t);
       /* 숫자: 세는 동안 화면 쪽으로 다가왔다가 자리 잡음 */
       A.count = (tl, el, t) => {
         const v = el.closest('.v');
-        if (v && !v.dataset.a) tl.fromTo(v, { scale: .72, transformOrigin: el.closest('.L-big') ? '50% 60%' : '0% 60%' }, { scale: 1, duration: 1.5, ease: 'expo.out' }, t);
+        if (v && !v.dataset.a) tl.fromTo(v, { scale: .72, transformOrigin: el.closest('.L-big') ? '50% 60%' : '0% 60%' }, { scale: 1, duration: MO.long, ease: MO.settle }, t);
         return count(tl, el, t);
       };
     },
     slideTimeline(tl, i, N, s) {
       s.querySelectorAll('.card.deck>.tr').forEach(r => {
         const at = (tl.labels['S' + (r.parentElement.dataset.step || 0)] ?? 0) + .9;
-        tl.fromTo(r, { '--a': '0deg', autoAlpha: 1 }, { '--a': '360deg', duration: 1.4, ease: 'power2.inOut', immediateRender: false }, at)
-          .to(r, { autoAlpha: 0, duration: .4 }, at + 1.2);
+        tl.fromTo(r, { '--a': '0deg', autoAlpha: 1 }, { '--a': '360deg', duration: MO.long, ease: MO.move, immediateRender: false }, at)
+          .to(r, { autoAlpha: 0, duration: MO.quick }, at + 1.2);
       });
       const b = s.querySelector('.burst');
       if (b) {
         const at = .75, L = b.querySelectorAll('line');
-        tl.fromTo(b, { autoAlpha: 1 }, { autoAlpha: 0, duration: .5, ease: 'power1.in', immediateRender: false }, at + .55)
+        tl.fromTo(b, { autoAlpha: 1 }, { autoAlpha: 0, duration: MO.fast, ease: MO.exit, immediateRender: false }, at + .55)
           .set(b, { autoAlpha: 1 }, at)
-          .fromTo(L, { x: 300, scaleX: 0 }, { x: 610, scaleX: 1, duration: 1, ease: 'expo.out' }, at)
-          .fromTo(b.querySelector('circle'), { attr: { r: 240 } }, { attr: { r: 620 }, duration: 1.05, ease: 'expo.out' }, at);
+          .fromTo(L, { x: 300, scaleX: 0 }, { x: 610, scaleX: 1, duration: MO.slow, ease: MO.settle }, at)
+          .fromTo(b.querySelector('circle'), { attr: { r: 240 } }, { attr: { r: 620 }, duration: MO.slow, ease: MO.settle }, at);
       }
     },
     intro(done) {
       if ((window.DECK && DECK.intro === false) || RM || kinds[0] !== 'cover') { done(); return null; }
       const tl = gsap.timeline(), to = spots[0];
       gsap.killTweensOf(['#mof .bar.t', '#mof .bar.b', '#mo .lens', cam, iris]);
-      tl.fromTo('#mof .bar.t', { y: 540 }, { y: 78, duration: 1.3, ease: 'expo.inOut' }, 0)
-        .fromTo('#mof .bar.b', { y: -540 }, { y: -78, duration: 1.3, ease: 'expo.inOut' }, 0)
-        .fromTo(cam, { x: to.x, z: to.z + 9, h: 3.2, roll: -.05 }, { ...to, roll: 0, duration: 2.4, ease: 'expo.out' }, .2)
-        .fromTo('#mo .lens', { autoAlpha: 0, scale: .7, rotation: -60 }, { autoAlpha: 1, scale: 1, rotation: 0, duration: 1.6, ease: 'expo.out', transformOrigin: '50% 50%' }, .45)
-        .fromTo(iris, { a: 0, r: -70 }, { a: 104, r: 20, duration: 1.7, ease: 'expo.inOut', onUpdate: setIris }, .5)
-        .fromTo('#mof .cn', { autoAlpha: 0 }, { autoAlpha: 1, duration: .5 }, 1.1)
+      tl.fromTo('#mof .bar.t', { y: 540 }, { y: 78, duration: MO.slow, ease: MO.wipe }, 0)
+        .fromTo('#mof .bar.b', { y: -540 }, { y: -78, duration: MO.slow, ease: MO.wipe }, 0)
+        .fromTo(cam, { x: to.x, z: to.z + 9, h: 3.2, roll: -.05 }, { ...to, roll: 0, duration: MO.cam, ease: MO.settle }, .2)
+        .fromTo('#mo .lens', { autoAlpha: 0, scale: .7, rotation: -60 }, { autoAlpha: 1, scale: 1, rotation: 0, duration: MO.long, ease: MO.settle, transformOrigin: '50% 50%' }, .45)
+        .fromTo(iris, { a: 0, r: -70 }, { a: 104, r: 20, duration: MO.long, ease: MO.wipe, onUpdate: setIris }, .5)
+        .fromTo('#mof .cn', { autoAlpha: 0 }, { autoAlpha: 1, duration: MO.fast }, 1.1)
         .call(done, null, 1.15);
       return tl;
     },
     go(i, n, dir, instant) {
-      const k = kinds[i], sh = shots[i], to = spots[i], d = instant ? 0 : 1, whip = sh === 'whip';
+      const k = kinds[i], sh = shots[i], to = spots[i], d = instant ? 0 : 1, at = v => instant ? 0 : v, whip = sh === 'whip';
       if (instant) {                       /* 건너뛰면 도중에 멈춘 띠·장 위치를 되돌림 */
-        gsap.killTweensOf([cam, iris]); gsap.set('#mof .st', { autoAlpha: 0 }); gsap.set('.slide', { x: 0, y: 0, scale: 1, rotation: 0 });
+        gsap.killTweensOf([cam, iris]); gsap.set('#mof .st', { autoAlpha: 0 }); gsap.set('#mof .cn', { autoAlpha: 1, scale: 1 }); gsap.set('.slide', { x: 0, y: 0, scale: 1, rotation: 0 });
       }
-      gsap.to(cam, { ...to, duration: d * 1.7, ease: whip ? 'expo.inOut' : 'expo.out', overwrite: 'auto', onUpdate: live ? null : () => draw(0) });
-      if (d && sh === 'dutch') gsap.fromTo(cam, { roll: -.07 * dir }, { roll: 0, duration: 1.7, ease: 'expo.out' });
-      if (d && sh === 'focus') gsap.fromTo(cam, { focus: 1 }, { focus: 9, duration: 2.2, ease: 'power2.inOut' });
+      gsap.to(cam, { ...to, duration: at(MO.long), ease: whip ? MO.wipe : MO.settle, overwrite: 'auto', onUpdate: live ? null : () => draw(0) });
+      if (d && sh === 'dutch') gsap.fromTo(cam, { roll: -.07 * dir }, { roll: 0, duration: MO.long, ease: MO.settle });
+      if (d && sh === 'focus') gsap.fromTo(cam, { focus: 1 }, { focus: 9, duration: MO.cam, ease: MO.move });
       if (instant) { Object.assign(cam, to, { roll: 0, focus: 9 }); draw(0); }
-      bars(BARS[k] || 0, d * .9, 'expo.inOut');
+      bars(BARS[k] || 0, at(MO.slow), MO.wipe);
       /* 조리개: 표지에서 열리고, 마무리에서 오른쪽 끝에서 닫힘 */
       const lens = k === 'cover' || k === 'ending', end = k === 'ending';
-      gsap.to('#mo .lens', { autoAlpha: lens ? (end ? .5 : 1) : 0, x: end ? 200 : 0, scale: lens ? 1 : 1.5, rotation: 0, transformOrigin: '50% 50%', duration: d * .8, ease: 'power3.out', overwrite: 'auto' });
-      gsap.to(iris, { a: end ? 26 : lens ? 104 : 160, r: end ? 110 : 20, duration: d * 1.8, ease: 'expo.inOut', onUpdate: setIris, overwrite: 'auto' });
+      gsap.to('#mo .lens', { autoAlpha: lens ? (end ? .5 : 1) : 0, x: end ? 200 : 0, scale: lens ? 1 : 1.5, rotation: 0, transformOrigin: '50% 50%', duration: at(MO.base), ease: MO.enter, overwrite: 'auto' });
+      gsap.to(iris, { a: end ? 26 : lens ? 104 : 160, r: end ? 110 : 20, duration: at(MO.cam), ease: MO.wipe, onUpdate: setIris, overwrite: 'auto' });
       if (instant) { iris.a = end ? 26 : 104; iris.r = end ? 110 : 20; setIris(); }
-      gsap.to('#mo .flood', { autoAlpha: k === 'quote' ? 1 : 0, duration: d * .45, ease: 'power2.inOut', overwrite: 'auto' });
+      gsap.to('#mo .flood', { autoAlpha: k === 'quote' ? 1 : 0, duration: at(MO.quick), ease: MO.move, overwrite: 'auto' });
       const g = $('#mo .gh'), on = !BARS[k] && !['big', 'quote', 'spotlight', 'org', 'embed'].includes(k);
       if (on) g.textContent = two(i + 1);
-      if (on && d) gsap.fromTo(g, { autoAlpha: 0, scale: 1.25 }, { autoAlpha: 1, scale: 1, duration: 1.4, delay: .2, ease: 'expo.out', overwrite: true });
-      else gsap.to(g, { autoAlpha: on ? 1 : 0, scale: 1, duration: d * .3, overwrite: true });
-      if (d) gsap.fromTo('#mof .cn', { scale: sh === 'out' ? .965 : 1.035 }, { scale: 1, duration: 1.1, ease: 'expo.out', overwrite: 'auto' });
+      if (on && d) gsap.fromTo(g, { autoAlpha: 0, scale: 1.25 }, { autoAlpha: 1, scale: 1, duration: MO.long, delay: .2, ease: MO.settle, overwrite: true });
+      else gsap.to(g, { autoAlpha: on ? 1 : 0, scale: 1, duration: at(MO.quick), overwrite: true });
+      if (d) gsap.fromTo('#mof .cn', { scale: sh === 'out' ? .965 : 1.035 }, { scale: 1, duration: MO.slow, ease: MO.settle, overwrite: 'auto' });
       return instant ? 0 : whip ? 1.05 : .65;
     },
     swap(T, out, inn, dir, tin) {
       const sh = shots[Array.from(document.querySelectorAll('.slide')).indexOf(dir > 0 ? inn : out)], s = dir;
       if (sh === 'whip') {
         T.set('#mof .st', { autoAlpha: 1, transformOrigin: s > 0 ? '0% 50%' : '100% 50%' }, 0)
-          .fromTo('#mof .st', { scaleX: 0 }, { scaleX: 1, duration: .42, stagger: .06, ease: 'power3.inOut' }, 0)
+          .fromTo('#mof .st', { scaleX: 0 }, { scaleX: 1, duration: MO.quick, stagger: .06, ease: MO.draw }, 0)
           .set(out, { autoAlpha: 0 }, tin).set(inn, { autoAlpha: 1 }, tin)
           .set('#mof .st', { transformOrigin: s > 0 ? '100% 50%' : '0% 50%' }, tin + .02)
-          .to('#mof .st', { scaleX: 0, duration: .5, stagger: .06, ease: 'power3.inOut' }, tin + .04)
+          .to('#mof .st', { scaleX: 0, duration: MO.fast, stagger: .06, ease: MO.draw }, tin + .04)
           .set('#mof .st', { autoAlpha: 0 });
         return;
       }
@@ -188,12 +188,12 @@
         right: [{ x: -300 * s }, { x: 380 * s }], left: [{ x: 300 * s }, { x: -380 * s }],
         up: [{ y: -150 * s }, { y: 190 * s }], dutch: [{ rotation: 2 * s, scale: .96 }, { rotation: -3 * s, scale: 1.08, y: 40 }],
       }[sh] || [{}, {}];
-      T.to(out, { ...M[0], autoAlpha: 0, duration: .42, ease: 'power3.in' }, 0);
-      T.fromTo(inn, { autoAlpha: 0, x: 0, y: 0, scale: 1, rotation: 0, ...M[1] }, { autoAlpha: 1, x: 0, y: 0, scale: 1, rotation: 0, duration: 1.05, ease: 'expo.out', clearProps: 'transform' }, tin);
+      T.to(out, { ...M[0], autoAlpha: 0, duration: MO.quick, ease: MO.exit }, 0);
+      T.fromTo(inn, { autoAlpha: 0, x: 0, y: 0, scale: 1, rotation: 0, ...M[1] }, { autoAlpha: 1, x: 0, y: 0, scale: 1, rotation: 0, duration: MO.slow, ease: MO.settle, clearProps: 'transform' }, tin);
     },
     pointer(x, y) {
       if (!live) return;
-      gsap.to('#mo .lens,#mo .gh', { xPercent: (x - .5) * -4, yPercent: (y - .5) * -4, duration: 1.4, ease: 'power2.out', overwrite: false });
+      gsap.to('#mo .lens,#mo .gh', { xPercent: (x - .5) * -4, yPercent: (y - .5) * -4, duration: MO.long, ease: MO.enter, overwrite: false });
     },
   };
 })();

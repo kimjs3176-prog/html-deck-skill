@@ -65,31 +65,31 @@
       raf = requestAnimationFrame(draw);
     },
     anims(A) {
-      A.flip = (tl, el, t) => tl.fromTo(el, { autoAlpha: 0, y: 24, filter: 'blur(6px)' }, { autoAlpha: 1, y: 0, filter: 'blur(0px)', duration: .6, ease: 'power3.out', clearProps: 'filter' }, t);
+      A.flip = (tl, el, t) => tl.fromTo(el, { autoAlpha: 0, y: 24, filter: 'blur(6px)' }, { autoAlpha: 1, y: 0, filter: 'blur(0px)', duration: MO.fast, ease: MO.enter, clearProps: 'filter' }, t);
     },
     pointer(x, y) { px = x * W; py = y * H; },
     intro(done) {
       if (window.DECK && DECK.intro === false) { done(); return null; }
       const tl = gsap.timeline();
-      tl.fromTo('#dt canvas', { autoAlpha: 0 }, { keyframes: [{ autoAlpha: .5, duration: .08 }, { autoAlpha: .1, duration: .08 }, { autoAlpha: .8, duration: .1 }, { autoAlpha: .3, duration: .06 }, { autoAlpha: 1, duration: .3 }], ease: 'none' }, .1)
-        .fromTo('#dt .br', { autoAlpha: 0, scale: 2.2 }, { autoAlpha: 1, scale: 1, duration: .8, ease: 'expo.out', stagger: .06 }, 0)
-        .fromTo('#dt .hud span', { autoAlpha: 0, clipPath: 'inset(0 100% 0 0)' }, { autoAlpha: 1, clipPath: 'inset(0 0% 0 0)', duration: .7, ease: 'steps(14)', stagger: .15, clearProps: 'clipPath' }, .45);
+      tl.fromTo('#dt canvas', { autoAlpha: 0 }, { keyframes: [{ autoAlpha: .5, duration: .08 }, { autoAlpha: .1, duration: .08 }, { autoAlpha: .8, duration: .1 }, { autoAlpha: .3, duration: .06 }, { autoAlpha: 1, duration: MO.quick }], ease: 'none' }, .1)
+        .fromTo('#dt .br', { autoAlpha: 0, scale: 2.2 }, { autoAlpha: 1, scale: 1, duration: MO.base, ease: MO.settle, stagger: .06 }, 0)
+        .fromTo('#dt .hud span', { autoAlpha: 0, clipPath: 'inset(0 100% 0 0)' }, { autoAlpha: 1, clipPath: 'inset(0 0% 0 0)', duration: MO.base, ease: 'steps(14)', stagger: .15, clearProps: 'clipPath' }, .45);
       const o = { y: -10 };
-      tl.to(o, { y: H + 130, duration: 1.1, ease: 'power2.inOut', onUpdate() { scan = o.y; }, onComplete() { scan = -1; } }, .35);
+      tl.to(o, { y: H + 130, duration: MO.slow, ease: MO.move, onUpdate() { scan = o.y; }, onComplete() { scan = -1; } }, .35);
       tl.call(done, null, 1.0);
       return tl;
     },
     go(i, n, dir, instant) {
       const s = document.querySelectorAll('.slide')[i], lay = s ? s.dataset.layout : '';
       const on = lay === 'cover' || lay === 'ending';
-      gsap.to({ v: net }, { v: on ? 1 : 0, duration: instant ? 0 : 1.1, ease: 'power2.inOut', onUpdate() { net = this.targets()[0].v; }, overwrite: 'auto' });
+      gsap.to({ v: net }, { v: on ? 1 : 0, duration: instant ? 0 : MO.slow, ease: MO.move, onUpdate() { net = this.targets()[0].v; }, overwrite: 'auto' });
       $('#dt .hud .r').innerHTML = `<b>${String(i + 1).padStart(2, '0')}</b> / ${String(N).padStart(2, '0')} &nbsp; ${labels[i] || ''}`;
-      if (!instant) { const o = { y: -10 }; gsap.to(o, { y: H + 130, duration: 1.4, ease: 'power2.inOut', onUpdate() { scan = o.y; }, onComplete() { scan = -1; } }); }
+      if (!instant) { const o = { y: -10 }; gsap.to(o, { y: H + 130, duration: MO.long, ease: MO.move, onUpdate() { scan = o.y; }, onComplete() { scan = -1; } }); }
       return instant ? 0 : .4;
     },
     swap(T, out, inn, dir, tin) {
-      T.to(out, { autoAlpha: 0, x: dir > 0 ? -36 : 36, filter: 'blur(6px)', duration: .3, ease: 'power2.in', clearProps: 'filter' }, 0);
-      T.fromTo(inn, { autoAlpha: 0, x: dir > 0 ? 44 : -44, filter: 'blur(8px)' }, { autoAlpha: 1, x: 0, filter: 'blur(0px)', duration: .6, ease: 'power3.out', clearProps: 'transform,filter' }, tin);
+      T.to(out, { autoAlpha: 0, x: dir > 0 ? -36 : 36, filter: 'blur(6px)', duration: MO.quick, ease: MO.exit, clearProps: 'filter' }, 0);
+      T.fromTo(inn, { autoAlpha: 0, x: dir > 0 ? 44 : -44, filter: 'blur(8px)' }, { autoAlpha: 1, x: 0, filter: 'blur(0px)', duration: MO.fast, ease: MO.enter, clearProps: 'transform,filter' }, tin);
     },
   };
 })();

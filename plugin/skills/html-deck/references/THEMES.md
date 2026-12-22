@@ -33,6 +33,24 @@
 | 장 안 | 제목·카드·숫자가 단계대로 등장. 테마는 등장 효과의 결만 바꾼다 | `anims`, `slideTimeline`, `mark` |
 | 입체감 | 배경과 글 사이 깊이(배경 시차, 카드 그림자 겹, 3D·셰이더) | `go`, CSS |
 
+### 연출 다섯 단계
+**오프닝**(`intro`) → **장 바꿈**(`swap`·`go`) → **장 안 등장**(`anims`) → **강조 순간**(자동 커서·손글씨, 엔진 공통) → **마무리**(엔진 공통, 준비 중).
+새 테마는 `intro`·`swap`·`anims`를 모두 갖춘다. 아직 못 갖춘 옛 테마는 `tests/test_motion.py`의 `GAPS` 표에 있고, 채우면 표에서 지운다.
+
+### 공통 문법 (engine/motion.js → `MO`)
+테마는 0.25~2.1초의 속도와 감속 곡선을 숫자로 박지 않고 이름으로 쓴다: `duration: MO.base, ease: MO.enter`.
+| 속도 | 초 | 쓰임 | 곡선 | 기본값 | 쓰임 |
+|---|---|---|---|---|---|
+| `quick` | .35 | 퇴장·작은 표시 | `enter` | power3.out | 등장 |
+| `fast` | .55 | 짧은 등장 | `settle` | expo.out | 빠르게 와서 길게 내려앉음 |
+| `base` | .8 | 기본 등장 | `exit` | power2.in | 퇴장 |
+| `slow` | 1.1 | 흐림 걷힘·막대·면 | `move` | power2.inOut | 카메라·자리 옮김 |
+| `long` | 1.5 | 큰 글씨·숫자 세기 | `draw` · `wipe` | power3.inOut · expo.inOut | 선 긋기 · 면이 밀고 들어옴 |
+| `cam` | 2 | 카메라·배경 | `soft` | power1.out | 밝기만 바뀜 |
+
+- 테마의 결은 `theme.json`의 `"motion": {"tempo": 1.1, "enter": "expo.out"}`로만 바꾼다(`tempo` 0.7~1.4, 클수록 느긋). 지금은 briefing·editorial이 느긋하게(1.1), grid가 빠르고 단호하게(0.9).
+- 원고의 `speed`는 엔진이 장 바꿈·장 안 연출·카메라·오프닝에 한꺼번에 건다. 테마가 따로 곱하지 않는다. 끝없이 도는 배경(`repeat: -1`)과 셰이더·3D의 자체 시계는 그대로다.
+
 ## 4. 마우스 오버 (engine/hover.js — 모든 테마 공통)
 | 단계 | 내용 | 쓰는 테마 |
 |---|---|---|
@@ -47,6 +65,7 @@
 ## 5. 점검 (새 테마·고친 테마 모두)
 1. `python3 scripts/build.py examples/sample.yaml --theme 이름` 과 `showcase.yaml` 둘 다 빌드
 2. `node scripts/check.js 파일.html --press` → 오류 0 · 넘침 0 · 외톨이 줄 0 · 작은 글자 0 · 대비 부족 0 · 깨진 그림 0 · 제목 침범 0 · 빈 화면 0, 누름 횟수 = 장 수 − 1
+   `--motion-only`로 움직임도: 오프닝 2.5초 · 장 바꿈 1.5초 · 장 안 연출 8초(org 제외) 이하, 넘김 도중 글자 겹침 0
 3. `?scroll` `?print` 로 열어 모든 장이 보이는지
 4. `tests/test_deck.py` 통과 (토큰·훅·모드 검사 포함)
 5. `docs/previews/`에 미리보기를 만들고 README 테마 표에 한 칸

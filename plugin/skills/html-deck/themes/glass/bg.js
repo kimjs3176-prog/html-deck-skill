@@ -26,13 +26,13 @@
         gsap.set(b, { x: HOME[j][0] * 1920, y: HOME[j][1] * 1080 });
         /* 혼자서도 천천히 숨쉬듯 */
         gsap.to(b, { scale: 1.18, duration: 6 + j * 1.7, ease: 'sine.inOut', yoyo: true, repeat: -1 });
-        return { x: gsap.quickTo(b, 'x', { duration: 2.4 + j * .5, ease: 'power3.out' }), y: gsap.quickTo(b, 'y', { duration: 2.4 + j * .5, ease: 'power3.out' }) };
+        return { x: gsap.quickTo(b, 'x', { duration: 2.4 + j * .5, ease: MO.enter }), y: gsap.quickTo(b, 'y', { duration: 2.4 + j * .5, ease: MO.enter }) };
       });
     },
     pointer(x, y) { hasPtr = true; ptr = [x, y]; place(); },
     anims(A) {
-      A.flip = (tl, el, t) => tl.fromTo(el, { autoAlpha: 0, y: 60, rotateX: 22, scale: .94, transformPerspective: 1400, transformOrigin: '50% 100%' }, { autoAlpha: 1, y: 0, rotateX: 0, scale: 1, duration: 1, ease: 'expo.out' }, t);
-      A.up = (tl, el, t) => tl.fromTo(el, { autoAlpha: 0, y: 30, filter: 'blur(8px)' }, { autoAlpha: 1, y: 0, filter: 'blur(0px)', duration: .9, ease: 'power3.out', clearProps: 'filter' }, t);
+      A.flip = (tl, el, t) => tl.fromTo(el, { autoAlpha: 0, y: 60, rotateX: 22, scale: .94, transformPerspective: 1400, transformOrigin: '50% 100%' }, { autoAlpha: 1, y: 0, rotateX: 0, scale: 1, duration: MO.slow, ease: MO.settle }, t);
+      A.up = (tl, el, t) => tl.fromTo(el, { autoAlpha: 0, y: 30, filter: 'blur(8px)' }, { autoAlpha: 1, y: 0, filter: 'blur(0px)', duration: MO.base, ease: MO.enter, clearProps: 'filter' }, t);
     },
     go(i, N, dir, instant) {
       base = LAY[i % LAY.length].map(p => p.slice());
@@ -40,9 +40,9 @@
       return instant ? 0 : .5;
     },
     swap(T, out, inn, dir, tin) {
-      T.to(out, { autoAlpha: 0, rotateY: dir > 0 ? -6 : 6, x: dir > 0 ? -70 : 70, scale: .97, transformPerspective: 2000, filter: 'blur(6px)', duration: .45, ease: 'power2.in' }, 0);
+      T.to(out, { autoAlpha: 0, rotateY: dir > 0 ? -6 : 6, x: dir > 0 ? -70 : 70, scale: .97, transformPerspective: 2000, filter: 'blur(6px)', duration: MO.quick, ease: MO.exit }, 0);
       T.fromTo(inn, { autoAlpha: 0, rotateY: dir > 0 ? 6 : -6, x: dir > 0 ? 70 : -70, scale: .97, transformPerspective: 2000 },
-        { autoAlpha: 1, rotateY: 0, x: 0, scale: 1, duration: .8, ease: 'expo.out', clearProps: 'transform' }, tin);
+        { autoAlpha: 1, rotateY: 0, x: 0, scale: 1, duration: MO.base, ease: MO.settle, clearProps: 'transform' }, tin);
     },
   };
 })();

@@ -81,11 +81,12 @@ void main(){
     },
     intro(done) {
       if (!ok || frozen() || window.DECK.intro === false) { U.ring = 1; U.open = 1; done(); return null; }
-      const tl = gsap.timeline({ onComplete: done });
+      const tl = gsap.timeline();
+      tl.call(done, null, 2.3);  /* 빛이 거의 다 열렸을 때 제목 시작 */
       U.ring = 0; U.open = .05;
-      tl.to(U, { ring: 1.6, duration: .9, ease: 'power2.in' }, .2)
-        .to(U, { open: 1, duration: 2, ease: 'expo.out' }, .9)
-        .to(U, { ring: 1, duration: 1.2, ease: 'power2.out' }, 1.3);
+      tl.to(U, { ring: 1.6, duration: MO.base, ease: MO.exit }, .2)
+        .to(U, { open: 1, duration: MO.cam, ease: MO.settle }, .9)
+        .to(U, { ring: 1, duration: MO.slow, ease: MO.enter }, 1.3);
       return tl;
     },
     go(i, N, dir, instant) {
@@ -96,15 +97,15 @@ void main(){
       const v = versus ? { cx: .5, cy: -.27, ring: .40, hue: .2, flow: i * .35 }
         : { cx: p[0], cy: p[1], ring: big ? 1 : .42, hue: i * .7, flow: i * .35 };
       if (instant || frozen()) { gsap.killTweensOf(U); Object.assign(U, v, { open: 1 }); return 0; }
-      gsap.to(U, Object.assign({ duration: 1.6, ease: 'power3.inOut', overwrite: 'auto' }, v));
+      gsap.to(U, Object.assign({ duration: MO.long, ease: MO.draw, overwrite: 'auto' }, v));
       return .5;
     },
     swap(T, out, inn, dir, tin) {
       const sw = document.querySelector('#lx .sweep');
-      T.fromTo(sw, { x: dir > 0 ? -600 : 2300, autoAlpha: 1 }, { x: dir > 0 ? 2300 : -600, duration: 1.1, ease: 'power2.inOut' }, 0)
+      T.fromTo(sw, { x: dir > 0 ? -600 : 2300, autoAlpha: 1 }, { x: dir > 0 ? 2300 : -600, duration: MO.slow, ease: MO.move }, 0)
         .set(sw, { autoAlpha: 0 });
-      T.to(out, { autoAlpha: 0, scale: .98, filter: 'blur(10px)', duration: .45, ease: 'power2.in' }, 0);
-      T.fromTo(inn, { autoAlpha: 0, filter: 'blur(14px) brightness(1.8)' }, { autoAlpha: 1, filter: 'blur(0px) brightness(1)', duration: .85, ease: 'power2.out', clearProps: 'filter' }, tin);
+      T.to(out, { autoAlpha: 0, scale: .98, filter: 'blur(10px)', duration: MO.quick, ease: MO.exit }, 0);
+      T.fromTo(inn, { autoAlpha: 0, filter: 'blur(14px) brightness(1.8)' }, { autoAlpha: 1, filter: 'blur(0px) brightness(1)', duration: MO.base, ease: MO.enter, clearProps: 'filter' }, tin);
     },
   };
 })();

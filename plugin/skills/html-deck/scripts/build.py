@@ -939,6 +939,19 @@ def load_template(D, base, path=None):
     return tpl
 
 
+MOTION_EASES = ('enter', 'settle', 'exit', 'move', 'draw', 'wipe', 'soft')
+
+
+def check_motion(m, theme):
+    """theme.json 의 motion: 빠르기(tempo)와 곡선 이름만 바꿀 수 있음 (engine/motion.js)"""
+    bad = [k for k in m if k != 'tempo' and k not in MOTION_EASES]
+    if bad:
+        raise DeckError(f'{theme}: theme.json motion 에 없는 이름 {", ".join(bad)} (tempo · {" · ".join(MOTION_EASES)})')
+    if not .7 <= float(m.get('tempo', 1)) <= 1.4:
+        raise DeckError(f'{theme}: motion.tempo 는 0.7~1.4')
+    return m
+
+
 def build(deck_path, out_path=None, theme=None, warn=print, minimal_font=True, template=None):
     base = os.path.dirname(os.path.abspath(deck_path))
     D = fix_keys(yaml.safe_load(read(deck_path)) or {})
@@ -1001,8 +1014,11 @@ def build(deck_path, out_path=None, theme=None, warn=print, minimal_font=True, t
     cur_ = D.get('cursor', 'auto')
     cur_ = 'off' if cur_ in (False, None, 'off') else 'auto'
     sig_ = D.get('signature', True) is not False
+    motion = check_motion(T.get('motion') or {}, theme)
     cfg = {'hold': D.get('hold', .7), 'speed': D.get('speed', 1.1), 'steps': D.get('steps', 'auto'), 'intro': D.get('intro', True),
            'hover': hv, 'cursor': cur_, 'signature': sig_, 'fit': D.get('fit', True) is not False}
+    if motion:
+        cfg['motion'] = motion
     libs = ['gsap.min.js', 'SplitText.min.js', 'ScrollTrigger.min.js', 'lenis.min.js', 'anime.min.js']
     # 테마가 theme.json "lib" 로 부르는 라이브러리
     for k, f in (('pixi', 'pixi.min.js'), ('ogl', 'ogl.min.js'), ('motion', 'motion.min.js'), ('rough', 'rough-notation.min.js')):
@@ -1016,6 +1032,7 @@ def build(deck_path, out_path=None, theme=None, warn=print, minimal_font=True, t
         libs.append('lottie_light.min.js')
     js = ''.join(script(read(os.path.join(VENDOR, l))) for l in libs)
     js += script('window.DECK=' + json.dumps(cfg) + ';' + ('window.LOTTIE=' + json.dumps(c.lotties) + ';' if c.lotties else ''))
+    js += script(read(os.path.join(ENGINE, 'motion.js')))
     if T.get('stills'):
         stills = sorted(f for f in os.listdir(os.path.join(THEMES, theme, 'stills')) if f.endswith('.jpg'))
         js += script('window.STILLS=' + json.dumps(['data:image/jpeg;base64,' + b64(os.path.join(THEMES, theme, 'stills', f)) for f in stills]) + ';')

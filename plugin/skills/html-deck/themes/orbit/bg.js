@@ -7,7 +7,7 @@
   const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
   function ringTo(on, dur) {
     if (!ring) return;
-    gsap.to(ring, { autoAlpha: on ? 1 : 0, scale: on ? 1 : .75, duration: dur, ease: on ? 'expo.out' : 'power2.inOut', overwrite: 'auto' });
+    gsap.to(ring, { autoAlpha: on ? 1 : 0, scale: on ? 1 : .75, duration: dur, ease: on ? MO.settle : MO.move, overwrite: 'auto' });
   }
   function mkNav(all) {
     secs = [];
@@ -42,24 +42,24 @@
     anims(A) {
       /* 원안: 표지 큰 글자는 아래에서 위로 드러나고, 단원 번호는 살짝 크게 있다가 제자리로, 막대는 가운데서 뻗음 */
       const L = A.lines;
-      A.lines = (tl, el, t) => el.closest('.L-cover') ? tl.fromTo(el, { autoAlpha: 1, clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 -10% 0)', duration: 1.4, ease: 'expo.out', clearProps: 'clipPath' }, t) : L(tl, el, t);
+      A.lines = (tl, el, t) => el.closest('.L-cover') ? tl.fromTo(el, { autoAlpha: 1, clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 -10% 0)', duration: MO.long, ease: MO.settle, clearProps: 'clipPath' }, t) : L(tl, el, t);
       const C = A.chars;
-      A.chars = (tl, el, t) => el.closest('.L-section') ? tl.fromTo(el, { autoAlpha: 0, scale: 1.15 }, { autoAlpha: 1, scale: 1, duration: 1.6, ease: 'expo.out' }, t) : C(tl, el, t);
-      A.bar = (tl, el, t) => tl.fromTo(el, { autoAlpha: 1, scaleX: 0 }, { scaleX: 1, duration: 1.4, ease: 'expo.out' }, t + .6);
+      A.chars = (tl, el, t) => el.closest('.L-section') ? tl.fromTo(el, { autoAlpha: 0, scale: 1.15 }, { autoAlpha: 1, scale: 1, duration: MO.long, ease: MO.settle }, t) : C(tl, el, t);
+      A.bar = (tl, el, t) => tl.fromTo(el, { autoAlpha: 1, scaleX: 0 }, { scaleX: 1, duration: MO.long, ease: MO.settle }, t + .6);
     },
     intro(done) {
       if (window.DECK && DECK.intro === false || RM || !ring) { ringTo(kinds[0] === 'cover', 0); done(); return null; }
       const tl = gsap.timeline();
-      tl.fromTo(ring, { autoAlpha: 0, scale: .35, rotate: -40 }, { autoAlpha: 1, scale: 1.08, rotate: 0, duration: 1.4, ease: 'expo.out' }, .15)
-        .to(ring, { scale: 1, duration: 1.2, ease: 'power2.inOut' }, 1.2)
-        .fromTo('#ob .glows', { autoAlpha: 0 }, { autoAlpha: 1, duration: 1.6, ease: 'power1.out' }, 0);
-      if (nav) tl.fromTo(nav, { autoAlpha: 0, y: -24 }, { autoAlpha: 1, y: 0, duration: .8, ease: 'power3.out' }, .9);
+      tl.fromTo(ring, { autoAlpha: 0, scale: .35, rotate: -40 }, { autoAlpha: 1, scale: 1.08, rotate: 0, duration: MO.long, ease: MO.settle }, .15)
+        .to(ring, { scale: 1, duration: MO.slow, ease: MO.move }, 1.2)
+        .fromTo('#ob .glows', { autoAlpha: 0 }, { autoAlpha: 1, duration: MO.long, ease: MO.soft }, 0);
+      if (nav) tl.fromTo(nav, { autoAlpha: 0, y: -24 }, { autoAlpha: 1, y: 0, duration: MO.base, ease: MO.enter }, .9);
       tl.call(done, null, 1.0);
       return tl;
     },
     go(i, n, dir, instant) {
       const k = kinds[i];
-      ringTo(k === 'cover', instant ? 0 : 1.2);
+      ringTo(k === 'cover', instant ? 0 : MO.slow);
       document.documentElement.style.setProperty('--obp', (N > 1 ? i / (N - 1) * 100 : 100).toFixed(1) + '%');
       if (nav) {
         let cur = -1; secs.forEach((x, j) => { if (x.i <= i) cur = j; });
@@ -69,8 +69,8 @@
       return instant ? 0 : .35;
     },
     swap(T, out, inn, dir, tin) {
-      T.to(out, { autoAlpha: 0, filter: 'blur(8px)', duration: .45, ease: 'power2.in', clearProps: 'filter' }, 0);
-      T.fromTo(inn, { autoAlpha: 0, scale: 1.035, filter: 'blur(10px)' }, { autoAlpha: 1, scale: 1, filter: 'blur(0px)', duration: 1.1, ease: 'expo.out', clearProps: 'transform,filter' }, tin);
+      T.to(out, { autoAlpha: 0, filter: 'blur(8px)', duration: MO.quick, ease: MO.exit, clearProps: 'filter' }, 0);
+      T.fromTo(inn, { autoAlpha: 0, scale: 1.035, filter: 'blur(10px)' }, { autoAlpha: 1, scale: 1, filter: 'blur(0px)', duration: MO.slow, ease: MO.settle, clearProps: 'transform,filter' }, tin);
     },
   };
 })();
