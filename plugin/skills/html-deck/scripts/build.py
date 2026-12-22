@@ -25,6 +25,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 try:
     import deckyaml
+    import forgive
 except ImportError:  # pragma: no cover
     sys.exit('PyYAML이 필요합니다: pip install pyyaml')
 
@@ -147,8 +148,14 @@ def more(x):
     return ' has-more', f'<i class="mdot"></i><div class="more">{rt(x["more"], False)}</div>'
 
 
+NO_ICON = set()      # 원고가 부른, 없는 아이콘
+
+
 def icon(name):
-    p = ICONS.get(str(name or '').strip())
+    name = str(name or '').strip()
+    p = ICONS.get(name)
+    if name and not p:
+        NO_ICON.add(name)
     return f'<svg viewBox="0 0 24 24">{p}</svg>' if p else ''
 
 
@@ -1317,10 +1324,14 @@ def build(deck_path, out_path=None, theme=None, warn=print, minimal_font=True, t
     secs = []
     for i, s in enumerate(slides, 1):
         if not isinstance(s, dict):
-            raise DeckError(f'{i}장: 항목 형식이 아닙니다')
+            raise DeckError(f'{i}장: 장은 "- layout: cards" 처럼 칸 묶음으로 씁니다 (지금은 글: {str(s)[:40]})')
+        s = forgive.tidy(s)
         lay = s.get('layout')
         if lay not in RENDER:
-            raise DeckError(f'{i}장: layout "{lay}" 은 없습니다 ({", ".join(LAYOUTS)})')
+            if not lay:
+                raise DeckError(f'{i}장("{str(s.get("title") or "")[:30]}"): layout 칸이 없습니다 ({", ".join(LAYOUTS)})')
+            near = difflib.get_close_matches(str(lay), LAYOUTS, 1, .6)
+            raise DeckError(f'{i}장: layout "{lay}" 은 없습니다' + (f' — "{near[0]}" 를 쓰려던 것인가요?' if near else '') + f' ({", ".join(LAYOUTS)})')
         s = seen_all(s)
         s.asked.update(('layout', 'title', 'notes'))
         if isinstance(s.get('building'), dict):
@@ -1328,9 +1339,16 @@ def build(deck_path, out_path=None, theme=None, warn=print, minimal_font=True, t
         try:
             inner = RENDER[lay](s, c)
         except DeckError as e:
-            raise DeckError(f'{i}장({lay}) — {e}')
+            many = next((len(s.get(k)) for k in ('cards', 'items', 'rows', 'photos') if isinstance(s.get(k), list)), None)
+            raise DeckError(f'{i}장({lay}) — {e}' + (f' (지금 {many}개' + (' — 장을 나누세요)' if many > 4 else ')') if many is not None and re.search(r'\d~\d+(장|개|줄)', str(e)) else ''))
+        except (AttributeError, TypeError, KeyError, ValueError, IndexError) as e:
+            raise DeckError(f'{i}장({lay}) — 칸의 모양이 다릅니다. 이렇게 쓰세요: {forgive.SHAPE.get(lay, "references/WRITING.md 의 예")} [{type(e).__name__}: {e}]')
         title = re.sub(r'(\*\*|==)', '', str(s.get('title') or s.get('text') or s.get('kicker') or lay)).replace('\n', ' ')
         notes = rt(s.get('notes'), False) if s.get('notes') else ''
+        for n in sorted(NO_ICON):
+            near = difflib.get_close_matches(n, ICONS, 3, .5)
+            warn(f'{i}장({lay}) 아이콘 "{n}" 은 없어서 비웠습니다' + (f' (비슷한 것: {", ".join(near)})' if near else ''))
+        NO_ICON.clear()
         for w in unused(s):
             warn(f'{i}장({lay}) {w}')
         secs.append(f'<section class="slide L-{lay}" data-layout="{lay}" data-title="{attr(title[:40])}" data-notes="{attr(notes)}">{inner}</section>')

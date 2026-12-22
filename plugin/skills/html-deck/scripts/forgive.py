@@ -1,0 +1,154 @@
+"""뜻이 분명한 다른 표기를 이 스킬의 칸 이름으로 맞춘다 (build.py 가 장마다 부른다).
+
+정해진 칸이 이미 있으면 손대지 않는다. 뜻이 갈릴 수 있는 것은 맞추지 않고 build.py 의 알림에 맡긴다.
+"""
+import re
+
+LAYOUT = {
+    'timeline': 'steps', 'process': 'steps', 'roadmap': 'steps', 'flow': 'steps', 'step': 'steps',
+    'toc': 'agenda', 'contents': 'agenda', 'kpi': 'stats', 'numbers': 'stats', 'metrics': 'stats', 'stat': 'stats',
+    'title': 'cover', 'closing': 'ending', 'thanks': 'ending', 'end': 'ending', 'comparison': 'compare', 'before-after': 'compare',
+    'photo': 'photos', 'image': 'photos', 'images': 'photos', 'gallery': 'photos', 'divider': 'section', 'chapter': 'section',
+    'statement': 'big', 'card': 'cards', 'graph': 'chart',
+}
+KINDS = ('ratio', 'rings', 'funnel', 'cycle', 'pyramid', 'versus', 'matrix', 'stairs', 'branch', 'lanes', 'parts', 'gantt', 'hierarchy')
+# 레이아웃 → {제 칸: 다른 이름들}
+FIELD = {
+    'cards': {'cards': ('items',)}, 'steps': {'items': ('steps', 'stages', 'cards')}, 'agenda': {'items': ('agenda', 'contents')},
+    'stats': {'items': ('stats', 'numbers', 'cards')}, 'plan': {'items': ('plans', 'cards')},
+    'table': {'columns': ('headers', 'header', 'head', 'cols')},
+    'compare': {'before': ('left',), 'after': ('right',)},
+    'quote': {'text': ('quote',), 'cite': ('by', 'author', 'source', 'who')},
+    'photos': {'photos': ('images', 'items', 'photo', 'image')},
+    'big': {'value': ('number',)},
+}
+TITLE = {'title': ('name', 'label', 'heading'), 'text': ('desc', 'description', 'body', 'detail')}
+LABEL = {'value': ('number', 'num'), 'label': ('title', 'name'), 'desc': ('text', 'description', 'detail')}
+ITEM = {'cards': TITLE, 'steps': dict(TITLE, when=('date', 'time')), 'agenda': TITLE, 'stats': LABEL, 'plan': {'title': ('name', 'label'), 'points': ('items', 'list')},
+        'rings': LABEL, 'funnel': LABEL, 'cycle': TITLE, 'pyramid': TITLE, 'stairs': TITLE}
+CHART = {'column': 'bar', 'columns': 'bar', 'vertical': 'bar', 'horizontal': 'hbar', 'barh': 'hbar', 'area': 'line', 'lines': 'line', 'doughnut': 'donut'}
+SHAPE = {
+    'cards': 'cards: [{title: 제목, text: 설명}, …]', 'steps': 'items: [{when: 3월, title: 이름, text: 설명}, …]',
+    'stats': 'items: [{value: 42, unit: 명, label: 이름}, …]', 'plan': 'items: [{no: 1, title: 이름, points: [글, 글]}, …]',
+    'compare': 'before: {title: 전, items: [글]}, after: {title: 후, items: [글]}', 'table': 'columns: [가, 나], rows: [[1, 2], [3, 4]]',
+    'chart': 'chart: {type: bar, labels: [가, 나], series: [{name: 이름, data: [1, 2]}]}', 'photos': 'photos: [{src: 사진.jpg, caption: 설명}]',
+    'agenda': 'items: [가, 나, 다]', 'network': 'center: 가운데, nodes: [가, 나], links: [[가, 나]]', 'infographic': 'type: rings, items: [{value: 40, label: 이름}, …]',
+}
+
+
+def rename(d, table):
+    for want, others in table.items():
+        if d.get(want) in (None, '', [], {}):
+            k = next((o for o in others if d.get(o) not in (None, '', [], {})), None)
+            if k:
+                d[want] = d.pop(k)
+    return d
+
+
+def number_text(t):
+    """'42명' → {value: 42, unit: 명}. '신규 고객 42명' → 이름표까지."""
+    m = re.fullmatch(r'(?:(\D*?[^\d\s+\-−.,])\s*:?\s+)?([+\-−]?[\d,.]*\d)\s*([^\d\s]{0,4})', str(t).strip())
+    if not m:
+        return None
+    return {k: v for k, v in (('value', m.group(2)), ('unit', m.group(3)), ('label', (m.group(1) or '').strip(' :'))) if v}
+
+
+def item(x, kind):
+    table = ITEM[kind]
+    numeric = 'value' in table
+    if isinstance(x, dict):
+        known = set(table) | {o for v in table.values() for o in v} | {'icon', 'no', 'hot', 'more', 'status', 'unit', 'prefix', 'delta', 'trend', 'gauge', 'meter', 'lottie', 'when'}
+        if len(x) == 1 and next(iter(x)) not in known:            # '- 예산: 3억원'
+            k, v = next(iter(x.items()))
+            if isinstance(v, (dict, list)) or v is None:
+                return x
+            return dict(number_text(v) or {'value': v}, label=str(k)) if numeric else {'title': str(k), 'points' if kind == 'plan' else 'text': [str(v)] if kind == 'plan' else v}
+        return rename(x, table)
+    if isinstance(x, (list, bool)) or x is None:
+        return x
+    if numeric:
+        return number_text(x) or ({'label': str(x)} if kind == 'funnel' else x)
+    return {'title': x}
+
+
+def cell_number(v):
+    """차트 값: '1,200' '30%' '45명' → (숫자 글, 단위)."""
+    m = re.fullmatch(r'\s*([+\-−]?[\d,]*\.?\d+)\s*([^\d\s]{0,4})\s*', str(v))
+    return (m.group(1).replace(',', '').replace('−', '-').lstrip('+'), m.group(2)) if m and not isinstance(v, bool) else None
+
+
+def chart(s):
+    ch = s.get('chart')
+    if not isinstance(ch, dict):
+        ch = {k: s.pop(k) for k in ('type', 'labels', 'series', 'data', 'unit', 'values') if k in s}
+        if isinstance(s.get('chart'), str):                       # chart: bar
+            ch.setdefault('type', s['chart'])
+        if not ch.get('labels'):
+            s.update(ch)
+            return
+    ch = s['chart'] = rename(dict(ch), {'labels': ('categories', 'x'), 'data': ('values',)})
+    ch['type'] = CHART.get(str(ch.get('type') or 'bar').lower(), ch.get('type') or 'bar')
+    se = ch.get('series')
+    if not se and isinstance(ch.get('data'), list):
+        se = [{'name': str(s.get('title') or ''), 'data': ch.pop('data')}]
+    elif isinstance(se, dict):
+        se = [{'name': str(k), 'data': v} for k, v in se.items()] if all(isinstance(v, list) for v in se.values()) else [se]
+    elif isinstance(se, list) and se and not any(isinstance(x, (dict, list)) for x in se):
+        se = [{'name': str(s.get('title') or ''), 'data': se}]
+    if isinstance(se, list):
+        units, out = set(), []
+        for x in se:
+            if isinstance(x, dict):
+                x = rename(dict(x), {'data': ('values',), 'name': ('label', 'title')})
+                got = [cell_number(v) for v in x['data']] if isinstance(x.get('data'), list) else []
+                if got and all(got) and len({u for _, u in got}) == 1:      # 단위가 섞였으면 그대로 두어 알린다
+                    units |= {u for _, u in got}
+                    x['data'] = [v if isinstance(v, (int, float)) else n for v, (n, _) in zip(x['data'], got)]
+            out.append(x)
+        ch['series'] = out
+        if len(units) == 1 and units != {''} and not ch.get('unit'):
+            ch['unit'] = units.pop()
+
+
+def tidy(s):
+    """장 하나를 고친 새 묶음으로 돌려준다."""
+    s = dict(s)
+    lay = str(s.get('layout') or '').strip().lower().replace('_', '-')
+    if lay in KINDS and not s.get('type'):
+        s['layout'], s['type'] = 'infographic', lay
+    elif s.get('layout') != lay or lay in LAYOUT:
+        s['layout'] = LAYOUT.get(lay, lay) or None
+    lay = s['layout'] = s.get('layout')
+    rename(s, FIELD.get(lay, {}))
+    if lay == 'chart':
+        chart(s)
+    elif lay == 'compare':
+        for k in ('before', 'after'):
+            v = s.get(k)
+            if isinstance(v, list):
+                v = {'items': v}
+            elif v is not None and not isinstance(v, dict):
+                v = {'title': v}
+            if isinstance(v, dict):
+                v = rename(dict(v), {'items': ('points', 'list'), 'title': ('name', 'heading')})
+                if v.get('items') and not isinstance(v['items'], list):
+                    v['items'] = [v['items']]
+                s[k] = v
+    elif lay == 'table':
+        rows = s.get('rows')
+        if isinstance(rows, list) and rows and all(isinstance(r, dict) for r in rows):
+            cols = s['columns'] = s.get('columns') or list(dict.fromkeys(k for r in rows for k in r))
+            if all(set(r) <= set(cols) for r in rows):
+                s['rows'] = [[r.get(c) for c in cols] for r in rows]
+    elif lay == 'photos' and s.get('photos') is not None:
+        ps = s['photos'] if isinstance(s['photos'], list) else [s['photos']]
+        s['photos'] = [rename(dict(p), {'src': ('image', 'photo', 'file', 'url', 'path'), 'caption': ('title', 'text', 'label')}) if isinstance(p, dict) else p for p in ps]
+    kind = s.get('type') if lay == 'infographic' else lay
+    if kind in ITEM:
+        key = 'cards' if lay == 'cards' else 'items'
+        v = s.get(key)
+        if isinstance(v, (str, int, float)) and not isinstance(v, bool):
+            v = [v]
+        if isinstance(v, list):
+            s[key] = [item(dict(x) if isinstance(x, dict) else x, kind) for x in v]
+    return s
