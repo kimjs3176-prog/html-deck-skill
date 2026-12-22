@@ -488,7 +488,10 @@
     }
     boxes.forEach((nodes, el) => {
       el.style.overflowWrap = 'normal';
-      const over = el.scrollWidth > el.clientWidth + 1;
+      /* 상자의 장식이 아니라 글이 차지한 자리만 잰다 */
+      const r = document.createRange(), cs = getComputedStyle(el), b = el.getBoundingClientRect(), z = b.width / el.offsetWidth || 1;
+      const right = b.right - parseFloat(cs.paddingRight) * z, left = b.left + parseFloat(cs.paddingLeft) * z;
+      const over = nodes.some(n => { r.selectNodeContents(n); return Array.from(r.getClientRects()).some(q => q.right > right + 1.5 || q.left < left - 1.5); });
       el.style.overflowWrap = '';
       if (over) nodes.forEach(n => { n.data = n.data.split(NB).join(' '); });
     });
