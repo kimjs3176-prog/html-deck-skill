@@ -5,13 +5,13 @@
     "url": "https://github.com/kimjs3176-prog"
   },
   "metadata": {
-    "description": "HTML Deck: offline single-file HTML presentations from a YAML script or a draft document, in sixteen motion themes with infographics."
+    "description": "HTML Deck: offline single-file HTML presentations from a YAML script or a draft document, in seventeen motion themes with infographics."
   },
   "plugins": [
     {
       "name": "html-deck",
       "source": "./plugin",
-      "description": "Write the talk as a short YAML script (text, numbers, photos) — or hand over a draft report (.md .txt .docx .hwpx .pdf) to be diagnosed (purpose, length) into a tailored template and structured into slides — and get one offline HTML presentation: 1920x1080 stage, one press per slide with auto-played in-slide motion, quick jump, speaker notes, presenter view, scroll-reading, PDF and PowerPoint (slide images + notes) export. Sixteen themes (classic report, policy briefing, architectural grid, data dashboard, Keynote-style, product-launch style, interactive glass, zoom canvas (one big map the camera flies across), light editorial, 3D stage, 3D tree, light tree, 3D data field, dark gradient, planet voyage, particles) sharing one signature motion — a continuous line that threads every slide and shows progress — with hover interactions (lift, 3D tilt, tooltips, cursor light), twenty-one layouts including an organization intro where a 3D building is constructed from its photo-derived size, and seven infographic types (pictogram ratio, progress rings, funnel, cycle, pyramid, versus, 2x2 matrix), built with GSAP, Motion, OGL, Rough Notation, Lenis, PixiJS, Anime.js, Lottie, ECharts, D3, Three.js and Tailwind/DaisyUI.",
+      "description": "Write the talk as a short YAML script (text, numbers, photos) — or hand over a draft report (.md .txt .docx .hwpx .pdf) to be diagnosed (purpose, length) into a tailored template and structured into slides — and get one offline HTML presentation: 1920x1080 stage, one press per slide with auto-played in-slide motion, quick jump, speaker notes, presenter view, scroll-reading, PDF and PowerPoint (slide images + notes) export. Seventeen themes (classic report, policy briefing, airy light glass, architectural grid, data dashboard, Keynote-style, product-launch style, interactive glass, zoom canvas (one big map the camera flies across), light editorial, 3D stage, 3D tree, light tree, 3D data field, dark gradient, planet voyage, particles) sharing one signature motion — a continuous line that threads every slide and shows progress — with hover interactions (lift, 3D tilt, tooltips, cursor light), twenty-one layouts including an organization intro where a 3D building is constructed from its photo-derived size, and seven infographic types (pictogram ratio, progress rings, funnel, cycle, pyramid, versus, 2x2 matrix), built with GSAP, Motion, OGL, Rough Notation, Lenis, PixiJS, Anime.js, Lottie, ECharts, D3, Three.js and Tailwind/DaisyUI.",
       "version": "1.5.0",
       "license": "MIT",
       "keywords": [
