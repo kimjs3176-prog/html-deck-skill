@@ -36,6 +36,7 @@ html[data-mode=print] #flow .slide { background: var(--bg); }
 @media print { @page { size: 1920px 1080px; margin: 0; } #flow { transform: none !important; } #flow .slide { break-after: page; background: var(--bg); } }
 
 /* ---------- 화면 장치 (쪽 번호 · 진행 막대 · 빠른 이동 · 메모) ---------- */
+#live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 #hud { position: absolute; inset: 0; z-index: 20; pointer-events: none; }
 #pg { position: absolute; right: 64px; bottom: 44px; font-size: 18px; font-weight: 600; letter-spacing: .08em; color: var(--mute); font-variant-numeric: tabular-nums; }
 #pg b { color: var(--ink); }

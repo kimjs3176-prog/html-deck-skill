@@ -205,7 +205,7 @@
       /* 모든 장을 완성 상태로 그려 둠 (주변에 보이도록). 들어갈 때 엔진이 처음부터 다시 재생 */
       ss.forEach((s, i) => { const tl = Deck.build(i); tl.progress(1); s.querySelectorAll('[data-a]').forEach(el => el._finish && el._finish()); gsap.set(s, { autoAlpha: .8 }); });
       if (X.ready) X.ready(F);
-      $('#pzhint').textContent = '전체 보기 — 장을 누르면 그곳으로, O 키로 돌아가기';
+      $('#pzhint').textContent = (window.DECK || {}).lang ? 'Overview — click a slide to go there, O to return' : '전체 보기 — 장을 누르면 그곳으로, O 키로 돌아가기';
       Object.assign(cam, overview()); apply();
       addEventListener('keydown', e => { if ((e.key === 'o' || e.key === 'O') && !e.metaKey && !e.ctrlKey) { e.stopImmediatePropagation(); setOver(!over); } }, true);
       /* 휠: 잠깐 둘러보기(커서 쪽으로 확대·축소). 키를 누르면 제자리 */

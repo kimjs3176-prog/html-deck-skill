@@ -20,7 +20,11 @@ const { chromium, devices } = require('playwright');
     await p.touchscreen.tap(...pg);
     r.menu = await p.evaluate(() => document.getElementById('menu').classList.contains('on'));
     /* B: 화면 끄기 → 다음을 누르면 넘기지 않고 켜기만 */
-    r.black = await p.evaluate(() => { const h = document.documentElement.classList, at = Deck.cur; Deck.black(); const a = h.contains('black'); Deck.next(); return a && !h.contains('black') && Deck.cur === at; }); r.errors = errors;
+    r.black = await p.evaluate(() => { const h = document.documentElement.classList, at = Deck.cur; Deck.black(); const a = h.contains('black'); Deck.next(); return a && !h.contains('black') && Deck.cur === at; });
+    /* 화면 읽기 프로그램: 바뀐 장의 차례와 제목, 이름 없는 그림이 없는지 */
+    r.live = await p.evaluate(() => document.getElementById('live').textContent);
+    r.img = /- img(?! ")/.test(await p.locator('.slide.on').ariaSnapshot());
+    r.errors = errors;
     out.push(r); await c.close();
   }
   console.log(JSON.stringify(out)); await b.close();

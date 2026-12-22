@@ -12,6 +12,8 @@
   'use strict';
   const QS = new URLSearchParams(location.search);
   const CFG = window.DECK || {};
+  /* 줄바꿈(br)에서 앞뒤 낱말이 붙지 않은 글 */
+  const spoken = el => { const c = el.cloneNode(true); c.querySelectorAll('br').forEach(b => b.replaceWith(' ')); return c.textContent.replace(/\s+/g, ' ').trim(); };
   const L = (ko, en) => (CFG.lang ? en : ko);      /* 영어 덱(lang: en)의 안내 글 */
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -88,7 +90,8 @@
       if (!el._split) {
         el.dataset.br = el.querySelectorAll('br').length;
         /* reduceWhiteSpace:false — 기본값은 붙임 칸(nbsp)까지 보통 칸으로 바꿔 '외톨이 줄' 방지를 없앤다 */
-        try { el._split = SplitText.create(el, { type: 'lines', mask: 'lines', linesClass: 'sl', reduceWhiteSpace: false }); }
+        const whole = spoken(el);
+        try { el._split = SplitText.create(el, { type: 'lines', mask: 'lines', linesClass: 'sl', reduceWhiteSpace: false }); if (el.hasAttribute('aria-label')) el.setAttribute('aria-label', whole); }
         catch (e) { el._split = false; return A.up(tl, el, t); }
       }
       tl.set(el, { autoAlpha: 1 }, t);
@@ -282,7 +285,7 @@
         Object.assign(d.style, { position: 'absolute', left: (r.left - br.left) / k + 'px', top: (r.top - br.top) / k + 'px', width: r.width / k + 'px', height: r.height / k + 'px', pointerEvents: 'none' });
         B.appendChild(d);
         const cfg = Object.assign({ type: 'underline', animate: !RM, animationDuration: 700, padding: 2, strokeWidth: 4, iterations: 1 }, typeof BG.mark === 'function' ? BG.mark(em, j) : BG.mark);
-        const a = RoughNotation.annotate(d, cfg); a.show();
+        const a = RoughNotation.annotate(d, cfg); a.show(); (a._svg || d.parentNode.querySelector('.rough-annotation'))?.setAttribute('aria-hidden', 'true');
         if (a._svg) { a._svg.style.transform = `scale(${1 / k})`; a._svg.style.transformOrigin = '0 0'; }
         B._marks.push(a, d);
       });
@@ -782,7 +785,23 @@
   /* ---------- 화면 표시 (쪽 번호 · 진행 막대 · 빠른 이동) ---------- */
   const pg = $('#pg'), bar = $('#bar i'), menu = $('#menu'), notes = $('#notes');
   let buf = '', bufT = 0;
+  /* 화면 읽기 프로그램: 장마다 이름을 달고, 장이 바뀌면 '3 / 16 제목' 을 읽어 준다. 꾸밈 그림은 건너뛴다 */
+  const live = document.createElement('div'); live.id = 'live'; live.setAttribute('role', 'status');
+  const bgw = $('#bgwrap'); if (bgw) bgw.setAttribute('aria-hidden', 'true');
+  slides.forEach((s, j) => {
+    s.setAttribute('role', 'group'); s.setAttribute('aria-roledescription', L('슬라이드', 'slide'));
+    s.setAttribute('aria-label', `${j + 1} / ${N}` + (s.dataset.title ? ' ' + s.dataset.title : ''));
+  });
+  if (MODE === 'present' && !QS.has('embed')) document.body.append(live);
+  let said = -1;
+  function speak() {
+    if (said === cur || !slides[cur]) return;
+    $$('svg:not([aria-hidden]):not([role])', slides[cur]).forEach(x => x.setAttribute('aria-hidden', 'true'));
+    if (said >= 0) live.textContent = slides[cur].getAttribute('aria-label');      /* 처음 장은 문서 제목과 함께 읽힌다 */
+    said = cur;
+  }
   function ui() {
+    speak();
     if (pg) pg.innerHTML = buf ? `<b>${buf}</b> ▸ Enter` : `<b>${String(cur + 1).padStart(2, '0')}</b> / ${String(N).padStart(2, '0')}`;
     if (bar) bar.style.transform = `scaleX(${(cur + 1) / N})`;
     if (notes && notes.classList.contains('on')) notes.innerHTML = slides[cur]?.dataset.notes || `<i>${L('메모 없음', 'No notes')}</i>`;
