@@ -781,3 +781,16 @@ def test_icons_by_other_names_never_leave_a_hole():
     build.NO_ICON.clear()
     html = build.L_cards({'title': '가', 'cards': [{'title': '나', 'text': '다', 'icon': 'sun'}, {'title': '라', 'text': '마'}]}, {})
     assert html.count('class="ico"') == 2
+
+
+def test_bands_people_dates_and_step_headings(tmp_path):
+    ss = slides('# 공방\n## 결과\n수면 시간별 평균 점수\n5시간 미만 61.2점\n5~6시간 66.8점\n6~7시간 72.4점\n7시간 이상 74.1점\n## 사람들\n- 김목수 (대표, 30년)\n- 이나무 (수업, 12년)\n- 박대패 (수리, 8년)\n'
+                '## 다음 수업\n10월 7일(화) 도마 만들기\n10월 14일(화) 독서대 만들기\n10월 21일(화) 의자 만들기\n## 빌리기\n### 1단계 앱 깔기\n가입은 1분이면 끝난다.\n### 2단계 자전거 찾기\n지도에서 누른다.\n### 3단계 QR 찍기\n잠금이 풀린다.\n'
+                '## 요금\n- 기본 30분 1,000원\n- 추가 10분마다 200원\n- 하루 최대 8,000원\n## 하는 일\n**가구 수리** 낡은 의자를 고칩니다\n**목공 수업** 주 2회, 한 반 8명\n**주문 제작** 문패, 책꽂이\n', tmp_path)[2:-1]
+    a, b, c, d, e, f = ss
+    assert a['chart']['labels'] == ['5시간 미만', '5~6시간', '6~7시간', '7시간 이상'] and a['chart']['series'][0]['data'] == [61.2, 66.8, 72.4, 74.1] and a['note'] == '수면 시간별 평균 점수'
+    assert [(x['title'], x['text']) for x in b['cards']][0] == ('김목수', '대표 · 30년')
+    assert [i['when'] for i in c['items']] == ['10월 7일(화)', '10월 14일(화)', '10월 21일(화)']
+    assert d['title'] == '빌리기' and [(i['when'], i['title']) for i in d['items']] == [('1단계', '앱 깔기'), ('2단계', '자전거 찾기'), ('3단계', 'QR 찍기')]
+    assert [(i['value'], i['label']) for i in e['items']] == [('1,000', '기본 30분'), ('200', '추가 10분마다'), ('8,000', '하루 최대')]
+    assert f['rows'][0] == ['가구 수리', '낡은 의자를 고칩니다']

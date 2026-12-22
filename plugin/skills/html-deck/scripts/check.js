@@ -257,6 +257,12 @@ const url = q => pathToFileURL(file).href + q;
           const t = [...q.getClientRects()].filter(k => k.width > 1).map(k => k.top);
           if (t.length > 1 && Math.max(...t) - Math.min(...t) > 8) out.push(['끊긴 숫자', m[0]]);
         } }
+      /* 차트 그림판 밖으로 나가 잘린 글 */
+      document.querySelectorAll('.slide.on svg').forEach(v => {
+        if (!v.parentElement.closest('[_echarts_instance_]')) return;
+        const b = v.getBoundingClientRect();
+        v.querySelectorAll('text').forEach(t => { const r = t.getBoundingClientRect(); if (r.width > 1 && (r.right > b.right + 2 || r.left < b.left - 2 || r.top < b.top - 4 || r.bottom > b.bottom + 4)) out.push(['잘린 차트 글', t.textContent]); });
+      });
       /* 글끼리 겹치거나, 다른 상자에 가려지거나, 제 상자·동그라미 밖으로 나갔는지 — 줄마다 글자가 차지한 자리로 본다 */
       const K0 = document.getElementById('stage').getBoundingClientRect().width / 1920, rows = [];
       const inkOf = c => { const m = String(c).match(/^(?:rgba?|color)\(([^)]+)\)/); if (!m) return 1; const v = m[1].replace(/^srgb /, '').split(/[ ,/]+/).map(Number); return v.length > 3 ? v[3] : 1; };

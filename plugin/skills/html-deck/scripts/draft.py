@@ -149,6 +149,9 @@ def tabbed(text):
 
 
 def read_md(text):
+    lead_ = re.compile(r'^(\s*)\*\*([^*\n:：]{2,16}?)\s*[:：]?\*\*\s*[:：]?[ \t]+(\S[^\n]{2,70})$', re.M)
+    if len(lead_.findall(text)) >= 2 and re.search(lead_.pattern + r'\s*\n\s*\*\*', text, re.M):      # '**가구 수리** 낡은 의자를 …' 가 이어지면 이름: 설명
+        text = lead_.sub(lambda m: f'{m[1]}{m[2]}: {m[3]}', text)
     text = tabbed(clean_md(text))
     blocks, rows = [], []
     # 보고서식(□ ○ 를 쓰는 글)이면 '-' 는 세부 항목
@@ -938,7 +941,7 @@ def side_by_side(name, units):
 def tidy_units(units, name=''):
     """장 후보 다듬기: 제목만 있는 요점은 모으고, 표가 여럿이거나 표와 목록이 섞이면 나누고, 긴 글은 문단마다 나눈다."""
     out, lone, group, leaves = [], [], '', False
-    units = pair_up(units)
+    units = step_heads(pair_up(units))
 
     def flush():
         if len(lone) == 1:
@@ -1118,6 +1121,8 @@ def best_num(ns, t=''):
     ns = [n for n in ns if n in out] or ns
     if re.search(r'→|에서\s*\d', t) and len(ns) > 1:       # '12명 → 31명' '41%에서 57%로' 는 바뀐 뒤의 값
         return ns[-1]
+    if ns[-1][1] == '원' and len(ns) > 1 and re.search(re.escape(ns[-1][0]) + r'\s*원\s*$', t):      # '기본 30분 1,000원' 은 값이 1,000원
+        return ns[-1]
     return next((n for n in ns if n[1] in ('%', '퍼센트', '배')), None) or next((n for n in ns if '원' in n[1] and (n[1] != '원' or re.search('[억조]', n[0]))), None) or ns[0]
 
 
@@ -1138,7 +1143,7 @@ def label_without(t, num):
         return short(re.sub(r'\s+(?:평균|약|총|최대|최소|하루|연간|월|연|월평균|연평균)$', '', was.group(1).strip(' ,:')), 20)
     m = re.search(re.escape(num[0]).replace(r'\ ', r'\s*') + r'\s*' + r'\s*'.join(map(re.escape, num[1])), t)
     pre, post = (t[:m.start()], t[m.end():]) if m else (t, '')
-    trim = lambda x: strip_josa(re.sub(r'(?:^|\s+)(평균|약|총|최대|최소|하루|연간|월)\s*$', '', x.strip(' ,:·-(→')).strip()).strip(' ,:·-(')   # noqa: E731
+    trim = lambda x: strip_josa(re.sub(r'(?:^|\s+)(평균|약|총|하루|연간|월)\s*$', '', x.strip(' ,:·-(→')).strip()).strip(' ,:·-(')   # noqa: E731
     of = re.match(r'(.{2,}?)(?:이|가|은|는)\s+(\S.*?)의\s*(?:약\s*)?$', pre)
     if of and num[1] in ('%', '퍼센트'):          # '난방비가 경영비의 38%' → '경영비 중 난방비'
         return short(f'{of.group(2)} 중 {of.group(1)}', 20)
@@ -1184,6 +1189,9 @@ def when_of(t):
     """항목 앞(또는 끝 괄호)의 시기 → (시기, 나머지). '2027년 2분기: 설치' · '3월 채용' · '로봇 설치 (5월)'"""
     tidy = lambda w: re.sub(r'\s*([~∼–-])\s*', r'\1', re.sub(r'\s+', ' ', w)).strip()   # noqa: E731
     m = ORDER.match(t)
+    if m:
+        return tidy(m.group(1)), t[m.end():].strip()
+    m = DATED.match(t)
     if m:
         return tidy(m.group(1)), t[m.end():].strip()
     m = WHEN_EN.match(t)
@@ -1405,6 +1413,40 @@ def team_of(items):
 
 
 NTIMES = re.compile(r'^(\d{1,2}\s*(?:회|차|번째)(?:\s*(?:이상|위반|적발))?)\s*(?:[:：]\s*|\s)(?=\S)(\D?.*\S)$')
+
+
+DATED = re.compile(r'^(\d{1,2}\s*월\s*\d{1,2}\s*일(?:\s*[(（][월화수목금토일][)）])?(?:\s*[~∼–-]\s*(?:\d{1,2}\s*월\s*)?\d{1,2}\s*일(?:\s*[(（][월화수목금토일][)）])?)?)(?:\s*[:：]\s*|\s+)(?=[^\s~∼–-])')
+BAND = re.compile(r'^(\d[\d,.]*\s*(?:[~∼–-]\s*\d[\d,.]*\s*)?(?:시간|분|세|살|대|명|인|개월|년|회|일|km|kg|평|만\s?원|천만\s?원|억\s?원|등급|학년|호봉)(?:\s*(?:미만|이하|이상|초과))?)\s*[:：]?\s+(\d[\d,]*(?:\.\d+)?)\s*' + UNIT + r'$')
+CAREER = re.compile(r'^([가-힣A-Za-z][가-힣A-Za-z ]{1,14}?)\s*[(（]\s*([^()（）\d,]{1,14}),\s*((?:경력\s*)?\d{1,2}\s*년(?:\s*차)?)\s*[)）]$')
+STEP_HEAD = re.compile(r'^(?:제?\s*(\d{1,2}\s*단계)|(?:단계|[Ss]tep|STEP)\s*(\d{1,2}))\s*[:：.)\-–—]?\s+(\S.*)$')
+
+
+def banded(texts):
+    """'5시간 미만 61.2점' '5~6시간 66.8점' … 처럼 구간마다 값이 있으면 (구간들, 값들, 단위)."""
+    ms = [BAND.match(t.strip(' .')) for t in texts]
+    if 3 <= len(ms) <= 12 and all(ms) and len({m.group(3) for m in ms}) == 1 and any(re.search(r'[~∼–-]|미만|이하|이상|초과', m.group(1)) for m in ms):
+        return [re.sub(r'\s+', ' ', m.group(1)) for m in ms], [number(m.group(2)) for m in ms], re.sub(r'\s', '', ms[0].group(3))
+    return None
+
+
+def step_heads(units):
+    """'### 1단계 앱 깔기' + 한 문장이 줄줄이 이어지면 한 장의 단계로 모은다."""
+    out, k = [], 0
+    while k < len(units):
+        run = []
+        while k + len(run) < len(units):
+            u = units[k + len(run)]
+            m = STEP_HEAD.match(u['head']) if u.get('mark') == 'h' else None
+            if not m or any(u[x] for x in ('items', 'tables', 'imgs', 'quotes')) or len(u['paras']) > 1 or len(' '.join(u['paras'])) > 50:
+                break
+            run.append((m, u))
+        if 3 <= len(run) <= 6:
+            out.append(dict(new_unit(), mark='', flow=True, items=[{'text': m.group(3), 'sub': u['paras'], 'when': m.group(1) or m.group(2) + '단계'} for m, u in run]))
+            k += len(run)
+        else:
+            out.append(units[k])
+            k += 1
+    return out
 
 
 def unroll(u):
@@ -1687,6 +1729,18 @@ def plan_unit(u, part):
         return 'infographic', dict(base, layout='infographic', type='hierarchy', title=title, **tm, notes=notes), '총괄과 갈래 → 인포그래픽 hierarchy'
 
     # 시기가 붙은 항목들 → 단계(타임라인)
+    bd_, say = None, ' '.join(u['paras'])
+    if not any(i['sub'] for i in items) and not u['tables']:
+        bd_ = banded(texts)
+        if not bd_ and len(texts) > 3 and not re.search(r'\d', texts[0]):      # 첫 줄은 무엇의 값인지
+            bd_, say = banded(texts[1:]), (texts[0] + ' ' + say).strip()
+    if bd_:
+        return 'chart', dict(base, layout='chart', title=title, chart={'type': 'bar' if len(bd_[0]) <= 6 else 'hbar', 'labels': bd_[0], 'unit': bd_[2], 'highlight': bd_[1].index(max(bd_[1])),
+                             'series': [{'name': clip(title, 14), 'data': bd_[1]}]}, **({'note': clip(say, 60)} if say else {}), notes=notes), '구간마다의 값 → 차트'
+    who = [CAREER.match(t) for t in texts]
+    if 2 <= len(who) <= 6 and all(who) and not u['tables']:
+        return 'cards', dict(base, layout='cards', title=title, cards=[{'icon': 'users', 'title': m.group(1), 'text': f'{m.group(2).strip()} · {m.group(3)}'} for m in who], notes=notes), '이름(맡은 일, 경력) → 카드'
+
     whens = [(i['when'], i['text']) if i.get('when') else when_of(i['text']) for i in items]
     if 5 <= len(texts) <= 8 and all(w for w, _ in whens) and sum(len(t) > 20 for _, t in whens) * 2 > len(whens) and not any(ORDER.match(t) for t in texts):      # 문장으로 쓴 연혁은 좁은 칸에서 잘린다
         return 'table', dict(base, layout='table', title=title, columns=['때', '내용'], rows=[[w, clip(t + (' — ' + i['sub'][0] if i['sub'] else ''), 60)] for (w, t), i in zip(whens, items)], notes=notes), '문장으로 쓴 때와 일 → 표(table)'

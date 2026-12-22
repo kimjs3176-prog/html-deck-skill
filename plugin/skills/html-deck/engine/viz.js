@@ -48,7 +48,7 @@
     const every = isLine ? nS === 1 && nL <= 7 : many <= 14;         // 값을 모두 적는가 (그러면 값 축은 군더더기)
     /* 나란한 막대 위의 값이 옆 값과 부딪히지 않게: 막대 사이보다 넓으면 단위를 위로 올리고, 그래도 넓으면 글자를 줄인다 */
     const pitch = Math.min(110, (W - 60) / nL * (nL <= 3 ? .45 : .62) / (nS + .08 * (nS - 1))) * 1.08;
-    const wide = u => Math.max(...spec.series.flatMap(s => s.data).map(v => [...Number(v).toLocaleString('en-US') + u].reduce((n, c) => n + (c > '\u1100' ? .92 : /[.,]/.test(c) ? .3 : .64), 0)));
+    const wide = (u, more = []) => Math.max(...spec.series.flatMap(s => s.data).concat(more).map(v => [...Number(v).toLocaleString('en-US') + u].reduce((n, c) => n + (c > '\u1100' ? .92 : /[.,]/.test(c) ? .3 : .64), 0)));
     const tight = every && !horiz && !isLine && !round && !stack && nS > 1;
     const apart = stack ? !!unit && unit !== '%' : every && unit.length > 2 || !every && !!unit || tight && !!unit && wide(unit) * F > pitch - 6;      // 긴 단위는 막대마다 되풀이하지 않고 위에 한 번
     const FV = tight ? Math.max(18, Math.min(F, Math.floor((pitch - 6) / wide(apart ? '' : unit)))) : F;
@@ -57,7 +57,7 @@
       animation: !still,      /* 인쇄·내보내기와 '움직임 줄이기'에서는 바로 다 그린다 — 도중에 찍히면 조각이 비어 보인다 */
       animationDuration: 1300, animationEasing: 'cubicOut', animationDelay: i => i * 90,
       textStyle: { fontFamily: 'Pretendard, sans-serif' }, color: P,
-      grid: { left: 10, right: horiz ? 30 + F * 2.4 : isLine && nS > 1 ? 40 + F * (3 + Math.max(...spec.series.map(s => String(s.name || '').length))) : 30, top: 20 + F * 1.6 + (nS > 1 || apart ? 34 : 0), bottom: 10, containLabel: true },
+      grid: { left: 10, right: horiz ? Math.max(30 + F * 2.4, 26 + (F + 6) * wide(apart ? '' : unit, sums)) : isLine && nS > 1 ? 40 + F * (3 + Math.max(...spec.series.map(s => String(s.name || '').length))) : 30, top: 20 + F * 1.6 + (nS > 1 || apart ? 34 : 0), bottom: 10, containLabel: true },
       legend: nS > 1 ? { top: 0, left: 0, textStyle: { color: ink, fontSize: 25, fontWeight: 700 }, itemWidth: 22, itemHeight: 14, itemGap: 28 } : undefined,
       title: apart && !round ? { text: ((window.DECK || {}).lang ? 'Unit: ' : '단위: ') + unit, right: 0, top: 2, textStyle: { color: mute, fontSize: 22, fontWeight: 600, fontFamily: 'Pretendard, sans-serif' } } : undefined,
     };
