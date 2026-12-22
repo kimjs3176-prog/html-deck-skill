@@ -73,8 +73,8 @@
       if (window.DECK && DECK.intro === false) { done(); return null; }
       const ring = el('ellipse', { cx: X0, cy: Y0 + 2, rx: 12, ry: 4, fill: 'none', stroke: '#C8FF3D', 'stroke-width': 2, opacity: 0 }, svg);
       const tl = gsap.timeline({ onComplete() { ring.remove(); } });
-      tl.fromTo(seed, { y: -520 }, { y: 0, duration: 1, ease: 'bounce.out' }, .1)
-        .fromTo(ring, { attr: { rx: 12, ry: 4 }, opacity: .9 }, { attr: { rx: 150, ry: 26 }, opacity: 0, duration: 1.2, ease: 'expo.out' }, .55);
+      tl.fromTo(seed, { y: -520 }, { y: 0, duration: MO.slow, ease: 'bounce.out' }, .1)
+        .fromTo(ring, { attr: { rx: 12, ry: 4 }, opacity: .9 }, { attr: { rx: 150, ry: 26 }, opacity: 0, duration: MO.slow, ease: MO.settle }, .55);
       tl.call(done, null, 1.0);
       return tl;
     },
@@ -82,10 +82,10 @@
     go(i, N, dir, instant) {
       const to = gOf(i, N), sl = document.querySelectorAll('.slide')[i], lay = sl ? sl.dataset.layout : '';
       const open = lay === 'cover' || lay === 'section';
-      gsap.to(svg, { opacity: open ? 1 : .4, x: open ? 0 : 170, scale: open ? 1 : .82, transformOrigin: '100% 100%', duration: instant ? 0 : 1.2, ease: 'power2.inOut', overwrite: 'auto' });
+      gsap.to(svg, { opacity: open ? 1 : .4, x: open ? 0 : 170, scale: open ? 1 : .82, transformOrigin: '100% 100%', duration: instant ? 0 : MO.slow, ease: MO.move, overwrite: 'auto' });
       gsap.killTweensOf(g);
       if (instant) { g.v = to; render(); return 0; }
-      gsap.to(g, { v: to, duration: i === 0 ? 2.6 : 1.8, ease: 'power2.inOut', onUpdate: render });
+      gsap.to(g, { v: to, duration: i === 0 ? 2.6 : MO.cam, ease: MO.move, onUpdate: render });
       return i === 0 ? .3 : .9;
     },
   };

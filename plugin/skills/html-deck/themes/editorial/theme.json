@@ -10,5 +10,6 @@
  "lib": [
   "rough"
  ],
- "hover": "light"
+ "hover": "light",
+ "motion": { "tempo": 1.1 }
 }

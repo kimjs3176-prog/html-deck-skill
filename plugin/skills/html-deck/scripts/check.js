@@ -6,6 +6,9 @@
    - --press: 실제 발표처럼 키를 눌러 끝까지 넘겨 보고, 누른 횟수를 셈
    - 작은 글자(18px 미만) · 대비 부족(실제 화면을 찍어 글자 뒤 배경을 재서 WCAG 기준: 24px 이상 3:1, 그 밖 4.5:1) · 깨진 그림
    - 자리표시 글(발표자·소속·연락처를 안 채움) · 제목 침범 · 빈 화면(본문이 칸 높이의 30% 미만)
+   - --motion: 움직임 점검. 오프닝 2.5초 · 장 바꿈(누름 → 새 장 시작) 1.5초 · 장 안 연출 8초(org 건물 제외)를 넘거나,
+     장을 넘기는 도중 두 장의 글자가 겹쳐 보이면 알림. 시간은 GSAP 시계로 재므로 느린 PC에서도 같은 값.
+     화면 속도(fps)는 참고로만 찍음. --motion-only: 멈춘 화면 점검은 건너뛰고 이것만
    - --no-contrast: 대비 검사 생략(빠르게) */
 const path = require('path'), fs = require('fs');
 const { pathToFileURL } = require('url');
@@ -16,8 +19,74 @@ const valuePositions = new Set([si, ri].filter(i => i >= 0).map(i => i + 1));
 const file = path.resolve(args.find((a, j) => !a.startsWith('--') && !valuePositions.has(j)) || '');
 const shots = si >= 0 ? path.resolve(args[si + 1]) : null;
 const report = ri >= 0 ? path.resolve(args[ri + 1]) : null;
+const motionOnly = args.includes('--motion-only'), motion = motionOnly || args.includes('--motion');
 const press = args.includes('--press'), contrast = !args.includes('--no-contrast');
 if (!fs.existsSync(file) || !fs.statSync(file).isFile()) { console.error('파일이 없습니다:', file); process.exit(2); }
+const LIMIT = { intro: 2.5, turn: 1.5, slide: 8 };
+async function checkMotion(p, N) {
+  const problems = [];
+  await p.goto(url('?nomenu'));
+  await p.waitForFunction(() => window.Deck && Deck.cur === 0);
+  /* 오프닝: 첫 장의 글이 나오기 시작할 때까지 */
+  const hasIntro = await p.evaluate(() => !!(window.DeckBG && DeckBG.intro) && DECK.intro !== false);
+  if (hasIntro) await p.waitForFunction(() => Deck.timing.intro > 0, null, { timeout: 120000 }).catch(() => problems.push('오프닝이 끝나지 않음'));
+  const intro = await p.evaluate(() => Deck.timing.intro);
+  if (intro > LIMIT.intro) problems.push(`오프닝 ${intro.toFixed(1)}초 (기준 ${LIMIT.intro}초)`);
+  const rows = [];
+  for (let i = 1; i < N; i++) {
+    const r = await p.evaluate(async i => {
+      Deck.jump(i - 1); await new Promise(f => setTimeout(f, 60));
+      Deck.skip();
+      Deck.go(i, 1);
+      const T = Deck.busy, S = Deck.speed, tin = Deck.timing.tin, tl = Deck.build(i), a = Deck.slides[i - 1], b = Deck.slides[i];
+      const out = { turn: tin / S, slide: tl.duration() / S, lay: b.dataset.layout, hit: null };
+      /* 줌 계열은 장마다 캔버스의 다른 자리에 있어 겹칠 수 없음 */
+      if (T && !Deck.persist) {
+        T.pause();
+        const seen = el => { let o = 1; for (let n = el; n && n.id !== 'stage'; n = n.parentElement) { const c = getComputedStyle(n); if (c.visibility === 'hidden' || c.display === 'none') return 0; o *= +c.opacity; } return o; };
+        const texts = s => {
+          const w = document.createTreeWalker(s, NodeFilter.SHOW_TEXT), L = [];
+          for (let n = w.nextNode(); n; n = w.nextNode()) {
+            if (!n.textContent.trim() || n.parentElement.closest('.more,.mdot,[aria-hidden=true]')) continue;
+            const rg = document.createRange(); rg.selectNodeContents(n); const q = rg.getBoundingClientRect();
+            if (q.width < 4 || q.height < 4) continue;
+            const o = seen(n.parentElement); if (o > .3) L.push({ q, o, t: n.textContent.trim().slice(0, 16) });
+          }
+          return L;
+        };
+        for (let k = 1; k <= 16 && !out.hit; k++) {
+          const t = T.duration() * k / 16;
+          T.time(t, true);
+          const u = t - tin - .05;
+          b.classList.toggle('on', t >= tin); tl.time(Math.max(0, u), true);
+          if (t < tin) continue;
+          const A = texts(a), B = texts(b);
+          for (const x of A) for (const y of B) {
+            const w = Math.min(x.q.right, y.q.right) - Math.max(x.q.left, y.q.left), h = Math.min(x.q.bottom, y.q.bottom) - Math.max(x.q.top, y.q.top);
+            if (w > 0 && h > 0 && w * h > .25 * Math.min(x.q.width * x.q.height, y.q.width * y.q.height)) out.hit = [x.t, y.t];
+          }
+        }
+        T.resume();
+      }
+      return out;
+    }, i);
+    rows.push(Object.assign(r, { i: i + 1 }));
+    if (r.turn > LIMIT.turn) problems.push(`${i + 1}장 장 바꿈 ${r.turn.toFixed(1)}초 (기준 ${LIMIT.turn}초)`);
+    if (r.slide > LIMIT.slide && r.lay !== 'org') problems.push(`${i + 1}장 연출 ${r.slide.toFixed(1)}초 (기준 ${LIMIT.slide}초)`);
+    if (r.hit) problems.push(`${i + 1}장 넘김 도중 글자 겹침: "${r.hit[0]}" ↔ "${r.hit[1]}"`);
+  }
+  /* 화면 속도: 고르게 고른 세 장을 실제로 넘기며 재기 */
+  const fps = [];
+  for (const i of [...new Set([1, N >> 1, N - 1])].filter(i => i > 0 && i < N)) {
+    fps.push(await p.evaluate(async i => {
+      Deck.jump(i - 1); await new Promise(f => setTimeout(f, 200)); Deck.skip(); Deck.go(i, 1);
+      return new Promise(f => { let n = 0; const t0 = performance.now(); const tick = () => { n++; const d = performance.now() - t0; d > 1500 ? f(n / d * 1000) : requestAnimationFrame(tick); }; requestAnimationFrame(tick); });
+    }, i));
+  }
+  const max = (k, L = rows) => L.length ? Math.max(...L.map(r => r[k])) : 0, f = v => v.toFixed(1);
+  const summary = `오프닝 ${hasIntro ? f(intro) + '초' : '없음'} · 장 바꿈 최대 ${f(max('turn'))}초 · 장 안 연출 최대 ${f(max('slide', rows.filter(r => r.lay !== 'org')))}초 · 화면 속도 최저 ${Math.round(Math.min(...fps))}fps(참고: 그래픽카드 없이 잰 값)`;
+  return { problems, summary, rows };
+}
 const url = q => pathToFileURL(file).href + q;
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
@@ -29,7 +98,7 @@ const url = q => pathToFileURL(file).href + q;
   if (!Number.isSafeInteger(N) || N < 1) throw new Error('슬라이드를 찾지 못했습니다');
   if (shots) fs.mkdirSync(shots, { recursive: true });
   const problems = [];
-  for (let i = 1; i <= N; i++) {
+  for (let i = 1; i <= N && !motionOnly; i++) {
     await p.goto(url(`?still&nomenu&s=${i}`));
     await p.waitForFunction(index => window.Deck && Deck.cur === index &&
       Deck.slides[index]?.classList.contains('on'), i - 1);
@@ -149,8 +218,14 @@ const url = q => pathToFileURL(file).href + q;
       await p.keyboard.press('ArrowRight'); pressed++; await p.waitForTimeout(150);
     }
   }
+  let mo = null;
+  if (motion) {
+    mo = await checkMotion(p, N);
+    mo.problems.forEach(x => problems.push(x));
+  }
   await b.close();
   console.log(`장 ${N}개 · 오류 ${errs.length}개 · 문제 ${problems.length}개` + (press ? ` · 끝까지 ${pressed}번 누름` : ''));
+  if (mo) console.log('  움직임: ' + mo.summary);
   errs.forEach(e => console.log('  오류:', e)); problems.forEach(x => console.log('  ' + x));
   // A report only exists after a complete capture and browser close. Exit 1 also
   // covers quality warnings, which are not equivalent to a failed renderer.

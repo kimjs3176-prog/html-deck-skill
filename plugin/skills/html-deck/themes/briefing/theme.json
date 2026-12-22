@@ -2,6 +2,7 @@
  "label": "정책 브리핑",
  "dark": 0,
  "hover": "light",
+ "motion": { "tempo": 1.1 },
  "canvas": "<div id=\"bf\" class=\"bg-layer\"><i class=\"paper\"></i><i class=\"corner\"></i><i class=\"fold\"></i><i class=\"rule\"></i><div class=\"tag\"></div></div>",
  "desc": "아이보리 종이에 세이지 그린·골드의 단정한 보고서형. 숫자 카드 위 색 띠와 작은 추이선·게이지, 단계별 상태 배지, 금색 모서리 장식. 정책·사업 브리핑, 기관 보고, 임원 보고에 맞습니다."
 }

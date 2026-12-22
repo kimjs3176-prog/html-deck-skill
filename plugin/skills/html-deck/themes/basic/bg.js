@@ -55,7 +55,7 @@
     },
     go(i, N, dir, instant) {
       const tx = -i * 300, ty = (i % 3 - 1) * 90;
-      if (instant) { cam.x = tx; cam.y = ty; } else gsap.to(cam, { x: tx, y: ty, duration: 2, ease: 'power2.inOut' });
+      if (instant) { cam.x = tx; cam.y = ty; } else gsap.to(cam, { x: tx, y: ty, duration: MO.cam, ease: MO.move });
       B.forEach((s, k) => { const a = i * 1.3 + k * 2.1; const to = { x: 960 + Math.cos(a) * 640, y: 540 + Math.sin(a * 1.4) * 300 }; instant ? Object.assign(s, to) : gsap.to(s, { ...to, duration: 2.4, ease: 'sine.inOut' }); });
       return instant ? 0 : .9;
     },

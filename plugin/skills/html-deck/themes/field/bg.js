@@ -21,8 +21,8 @@
     },
     pointer(x, y) { if (F()) F().pointer(x, y); },
     swap(T, out, inn, dir, tin) {
-      T.to(out, { autoAlpha: 0, y: -18, duration: .35, ease: 'power2.in', clearProps: 'transform' }, 0);
-      T.fromTo(inn, { autoAlpha: 0, y: 26 }, { autoAlpha: 1, y: 0, duration: .7, ease: 'expo.out', clearProps: 'transform' }, tin);
+      T.to(out, { autoAlpha: 0, y: -18, duration: MO.quick, ease: MO.exit, clearProps: 'transform' }, 0);
+      T.fromTo(inn, { autoAlpha: 0, y: 26 }, { autoAlpha: 1, y: 0, duration: MO.base, ease: MO.settle, clearProps: 'transform' }, tin);
     },
   };
 })();

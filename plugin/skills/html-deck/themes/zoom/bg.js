@@ -108,9 +108,9 @@
     if (X.travel) X.travel(a, b, dur, near);
     /* 지금 구간 긋기 (앞으로 갈 때만) */
     const sg = segs[b.i], fwd = b.i === a.i + 1;
-    if (sg && fwd) { sg.classList.add('done'); gsap.fromTo(sg, { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: dur, ease: 'power2.inOut' }); }
+    if (sg && fwd) { sg.classList.add('done'); gsap.fromTo(sg, { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: dur, ease: MO.move }); }
     fly = gsap.to(o, {
-      t: 1, duration: dur, ease: 'power2.inOut', onUpdate() {
+      t: 1, duration: dur, ease: MO.move, onUpdate() {
         const z = zp.at(o.t), u = Math.max(0, Math.min(1, z.u)), p = routeAt(a, b, u);
         /* 출발·도착 틀의 미세한 차이(가운데 맞춤)를 끝에서 흡수 */
         cam.x = p.x + (from.x - a.x) * (1 - o.t) + (to.x - b.x) * o.t;
@@ -132,7 +132,7 @@
     const o = { p: 0 };
     if (!dur) { Object.assign(cam, to); apply(); return 0; }
     fly = gsap.to(o, {
-      p: 1, duration: dur, ease: 'power2.inOut', onUpdate() {
+      p: 1, duration: dur, ease: MO.move, onUpdate() {
         const p = o.p;
         cam.x = from.x + (to.x - from.x) * p; cam.y = from.y + (to.y - from.y) * p;
         cam.r = from.r + (to.r - from.r) * p;
@@ -146,7 +146,7 @@
     F.forEach(f => {
       f.el.classList.toggle('cur', f.i === i && !over);
       f.el.classList.toggle('pick', over || f.i !== i);
-      gsap.to(f.s0, { autoAlpha: over || f.i === i ? 1 : .8, duration: .6, overwrite: 'auto' });
+      gsap.to(f.s0, { autoAlpha: over || f.i === i ? 1 : .8, duration: MO.fast, overwrite: 'auto' });
     });
   }
   function setOver(on) {

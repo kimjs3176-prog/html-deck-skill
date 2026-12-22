@@ -38,14 +38,14 @@
     },
     mark: { type: 'underline', color: 'rgba(31,91,216,.55)', strokeWidth: 5, padding: 3, animationDuration: 650 },
     anims(A) {
-      A.flip = (tl, el, t) => tl.fromTo(el, { autoAlpha: 0, y: 36, scale: .98 }, { autoAlpha: 1, y: 0, scale: 1, duration: .75, ease: 'power3.out' }, t);
+      A.flip = (tl, el, t) => tl.fromTo(el, { autoAlpha: 0, y: 36, scale: .98 }, { autoAlpha: 1, y: 0, scale: 1, duration: MO.base, ease: MO.enter }, t);
     },
     go(i, N, dir, instant) {
       const s = document.querySelectorAll('.slide')[i], lay = s ? s.dataset.layout : '';
       const m = lay === 'section' ? 'full' : (lay === 'cover' || lay === 'ending') ? 'side' : 'none';
       const d = instant ? 0 : 1;
-      gsap.to('#cl .panel', { clipPath: P[m], duration: d, ease: 'expo.inOut', overwrite: 'auto' });
-      gsap.to('#cl .band', { clipPath: B[m], duration: d, delay: instant ? 0 : (m === 'none' ? 0 : .12), ease: 'expo.inOut', overwrite: 'auto' });
+      gsap.to('#cl .panel', { clipPath: P[m], duration: d, ease: MO.wipe, overwrite: 'auto' });
+      gsap.to('#cl .band', { clipPath: B[m], duration: d, delay: instant ? 0 : (m === 'none' ? 0 : .12), ease: MO.wipe, overwrite: 'auto' });
       const plain = !(lay in PLAIN);
       gsap.to('#cl .top', { autoAlpha: lay === 'section' ? 0 : 1, duration: d * .5, overwrite: 'auto' });
       /* 오른쪽 위: 지금 부 */
@@ -64,15 +64,15 @@
       if (parts && parts.children.length) {
         const on = lay === 'section';
         Array.from(parts.children).forEach((li, j) => li.classList.toggle('cur', on && j === k));
-        gsap.to(parts, { autoAlpha: on ? 1 : 0, y: on ? 0 : 30, duration: d * .7, delay: on ? d * .55 : 0, ease: 'power3.out', overwrite: 'auto' });
-        if (on && !instant) gsap.fromTo(parts.querySelector('.cur'), { '--p': '0%' }, { '--p': '100%', duration: 1, delay: d * .8, ease: 'power2.inOut' });
+        gsap.to(parts, { autoAlpha: on ? 1 : 0, y: on ? 0 : 30, duration: d * .7, delay: on ? d * .55 : 0, ease: MO.enter, overwrite: 'auto' });
+        if (on && !instant) gsap.fromTo(parts.querySelector('.cur'), { '--p': '0%' }, { '--p': '100%', duration: MO.slow, delay: d * .8, ease: MO.move });
         else if (on) gsap.set(parts.querySelector('.cur'), { '--p': '100%' });
       }
       return instant ? 0 : (lay === 'section' ? 1 : .45);
     },
     swap(T, out, inn, dir, tin) {
-      T.to(out, { autoAlpha: 0, y: dir > 0 ? -24 : 24, duration: .35, ease: 'power2.in' }, 0);
-      T.fromTo(inn, { autoAlpha: 0, x: dir > 0 ? 60 : -60 }, { autoAlpha: 1, x: 0, duration: .7, ease: 'expo.out', clearProps: 'transform' }, tin);
+      T.to(out, { autoAlpha: 0, y: dir > 0 ? -24 : 24, duration: MO.quick, ease: MO.exit }, 0);
+      T.fromTo(inn, { autoAlpha: 0, x: dir > 0 ? 60 : -60 }, { autoAlpha: 1, x: 0, duration: MO.base, ease: MO.settle, clearProps: 'transform' }, tin);
     },
   };
 })();

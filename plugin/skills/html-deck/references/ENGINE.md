@@ -45,6 +45,8 @@ scripts/check.js        Playwright 점검   scripts/export.py  PNG·PDF·미리�
 `theme.json`: `label`, `desc`, `dark`(0/1), `canvas`(배경 마크업), `js`(같이 넣을 스크립트), `lib`(엔진 라이브러리: `pixi` · `ogl` · `motion` · `rough`), `fonts`.
 `tokens.css`에는 색 토큰 뒤에 `html[data-theme=이름] .title{…}`처럼 레이아웃을 테마답게 바꾸는 규칙을 함께 둔다(keynote·launch·classic 참고).
 
+속도·곡선은 `MO`(engine/motion.js, `references/THEMES.md` 3장)의 이름을 쓴다. `go()`·`intro()` 안에서 만든 GSAP 움직임에는 엔진이 원고의 `speed`를 건다.
+
 테마 훅 (모두 선택):
 | 훅 | 하는 일 | 예 |
 |---|---|---|

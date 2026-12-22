@@ -14,38 +14,38 @@
       secOf = all.map(s => { if (s.dataset.layout === 'section') { k++; secName[k] = ((s.querySelector('.title') || {}).textContent || '').trim(); } return k; });
     },
     anims(A) {
-      A.flip = (tl, el, t) => tl.fromTo(el, { autoAlpha: 0, clipPath: 'inset(0 0 100% 0)' }, { autoAlpha: 1, clipPath: 'inset(0 0 0% 0)', duration: .6, ease: 'expo.out', clearProps: 'clipPath' }, t);
+      A.flip = (tl, el, t) => tl.fromTo(el, { autoAlpha: 0, clipPath: 'inset(0 0 100% 0)' }, { autoAlpha: 1, clipPath: 'inset(0 0 0% 0)', duration: MO.fast, ease: MO.settle, clearProps: 'clipPath' }, t);
     },
     intro(done) {
       if (window.DECK && DECK.intro === false) { done(); return null; }
       const s = document.querySelector('.slide'), lay = s ? s.dataset.layout : '';
       const side = lay === 'cover' || lay === 'ending', full = lay in DARK;
       const tl = gsap.timeline();
-      tl.fromTo('#gd .lines', { autoAlpha: 0, scale: 1.04 }, { autoAlpha: 1, scale: 1, duration: 1, ease: 'expo.out' }, 0);
+      tl.fromTo('#gd .lines', { autoAlpha: 0, scale: 1.04 }, { autoAlpha: 1, scale: 1, duration: MO.slow, ease: MO.settle }, 0);
       if (side || full) {
-        tl.fromTo('#gd .ink', { clipPath: 'inset(0 0 0 100%)' }, { clipPath: full ? 'inset(0 0 0 0%)' : 'inset(0 0 0 62%)', duration: 1, ease: 'expo.inOut', overwrite: true }, .15);
-        if (side) tl.fromTo('#gd .red', { scaleY: 0, transformOrigin: '50% 0' }, { scaleY: 1, duration: .8, ease: 'expo.inOut', overwrite: true }, .75);
+        tl.fromTo('#gd .ink', { clipPath: 'inset(0 0 0 100%)' }, { clipPath: full ? 'inset(0 0 0 0%)' : 'inset(0 0 0 62%)', duration: MO.slow, ease: MO.wipe, overwrite: true }, .15);
+        if (side) tl.fromTo('#gd .red', { scaleY: 0, transformOrigin: '50% 0' }, { scaleY: 1, duration: MO.base, ease: MO.wipe, overwrite: true }, .75);
       }
       tl.call(done, null, side || full ? 1.1 : .6);
       return tl;
     },
     go(i, N, dir, instant) {
       const all = document.querySelectorAll('.slide'), s = all[i], lay = s ? s.dataset.layout : '';
-      const side = lay === 'cover' || lay === 'ending', full = lay in DARK, d = instant ? 0 : .9;
-      gsap.to('#gd .ink', { clipPath: full ? 'inset(0 0 0 0%)' : side ? 'inset(0 0 0 62%)' : 'inset(0 0 0 100%)', duration: d, ease: 'expo.inOut', overwrite: 'auto' });
+      const side = lay === 'cover' || lay === 'ending', full = lay in DARK, d = instant ? 0 : MO.base;
+      gsap.to('#gd .ink', { clipPath: full ? 'inset(0 0 0 0%)' : side ? 'inset(0 0 0 62%)' : 'inset(0 0 0 100%)', duration: d, ease: MO.wipe, overwrite: 'auto' });
       gsap.set('#gd .red', { left: side ? 'calc(62% - 20px)' : 0 });
-      gsap.to('#gd .red', { scaleY: side ? 1 : 0, transformOrigin: dir > 0 ? '50% 0' : '50% 100%', duration: d * .8, delay: side ? d * .35 : 0, ease: 'expo.inOut', overwrite: 'auto' });
+      gsap.to('#gd .red', { scaleY: side ? 1 : 0, transformOrigin: dir > 0 ? '50% 0' : '50% 100%', duration: d * .8, delay: side ? d * .35 : 0, ease: MO.wipe, overwrite: 'auto' });
       const big = $('#gd .big'), no = s && s.querySelector('.L-section .no, .no');
       big.textContent = lay === 'section' ? ((s.querySelector('.no') || {}).textContent || '').trim() : String(i + 1).padStart(2, '0');
-      gsap.to(big, { autoAlpha: full ? 1 : 0, y: full ? 0 : 30, duration: d * .7, delay: full ? d * .5 : 0, ease: 'power3.out', overwrite: 'auto' });
+      gsap.to(big, { autoAlpha: full ? 1 : 0, y: full ? 0 : 30, duration: d * .7, delay: full ? d * .5 : 0, ease: MO.enter, overwrite: 'auto' });
       const idx = $('#gd .idx'), k = secOf[i];
       idx.textContent = String(i + 1).padStart(2, '0') + ' / ' + (k >= 0 && secName[k] ? secName[k] : (s ? s.dataset.title : '')).slice(0, 30);
       gsap.to(idx, { autoAlpha: side || full ? 0 : 1, duration: d * .5, overwrite: 'auto' });
       return instant ? 0 : (full || side ? .7 : .35);
     },
     swap(T, out, inn, dir, tin) {
-      T.to(out, { autoAlpha: 0, x: dir > 0 ? -40 : 40, duration: .28, ease: 'power3.in' }, 0);
-      T.fromTo(inn, { autoAlpha: 0, x: dir > 0 ? 50 : -50 }, { autoAlpha: 1, x: 0, duration: .55, ease: 'expo.out', clearProps: 'transform' }, tin);
+      T.to(out, { autoAlpha: 0, x: dir > 0 ? -40 : 40, duration: MO.quick, ease: MO.exit }, 0);
+      T.fromTo(inn, { autoAlpha: 0, x: dir > 0 ? 50 : -50 }, { autoAlpha: 1, x: 0, duration: MO.fast, ease: MO.settle, clearProps: 'transform' }, tin);
     },
   };
 })();
