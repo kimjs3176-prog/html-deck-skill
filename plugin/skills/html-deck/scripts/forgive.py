@@ -111,10 +111,10 @@ def chart(s):
         for x in se:
             if isinstance(x, dict):
                 x = rename(dict(x), {'data': ('values',), 'name': ('label', 'title')})
-                got = [cell_number(v) for v in x['data']] if isinstance(x.get('data'), list) else []
+                got = [cell_number(v) for v in x['data'] if v is not None and str(v).strip() not in ('', '-', '–', '—')] if isinstance(x.get('data'), list) else []
                 if got and all(got) and len({u for _, u in got}) == 1:      # 단위가 섞였으면 그대로 두어 알린다
                     units |= {u for _, u in got}
-                    x['data'] = [v if isinstance(v, (int, float)) else n for v, (n, _) in zip(x['data'], got)]
+                    x['data'] = [v if v is None or isinstance(v, (int, float)) else (cell_number(v) or [None])[0] for v in x['data']]
             out.append(x)
         ch['series'] = out
         if len(units) == 1 and units != {''} and not ch.get('unit'):

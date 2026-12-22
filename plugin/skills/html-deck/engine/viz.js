@@ -30,6 +30,7 @@
     return out;
   };
 
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches || /[?&](still|print)\b/.test(location.search);
   Deck.chartOption = function (spec, el) {
     const nS = spec.series.length, nL = spec.labels.length, round = spec.type === 'donut' || spec.type === 'pie';
     const P = pal(round ? nL : nS), ink = css('--ink'), mute = css('--ink2') || css('--mute'), dim = css('--mute'), line = css('--line');
@@ -49,6 +50,7 @@
     const FV = tight ? Math.max(18, Math.min(F, Math.floor((pitch - 6) / wide(apart ? '' : unit)))) : F;
     const num = v => Number(v).toLocaleString('en-US') + (apart ? '' : unit);
     const base = {
+      animation: !still,      /* 인쇄·내보내기와 '움직임 줄이기'에서는 바로 다 그린다 — 도중에 찍히면 조각이 비어 보인다 */
       animationDuration: 1300, animationEasing: 'cubicOut', animationDelay: i => i * 90,
       textStyle: { fontFamily: 'Pretendard, sans-serif' }, color: P,
       grid: { left: 10, right: horiz ? 30 + F * 2.4 : isLine && nS > 1 ? 40 + F * (3 + Math.max(...spec.series.map(s => String(s.name || '').length))) : 30, top: 20 + F * 1.6 + (nS > 1 || apart ? 34 : 0), bottom: 10, containLabel: true },
@@ -72,7 +74,7 @@
       return Object.assign(base, {
         series: [{
           type: 'pie', radius: spec.type === 'donut' ? ['46%', '74%'] : '74%', center: ['50%', '50%'],
-          itemStyle: { borderColor: css('--bg'), borderWidth: 4, borderRadius: 8 }, labelLine: { length: 22, length2: 26, lineStyle: { width: 2 } },
+          itemStyle: { borderColor: css('--bg'), borderWidth: 4, borderRadius: 8 }, labelLine: { length: 34, length2: 26, lineStyle: { width: 2 } },
           label: { color: ink, fontSize: 27, fontWeight: 800, lineHeight: 36, formatter: p => `${fold(p.name)}\n${Number(p.value).toLocaleString('en-US')}${unit}` },
           data: spec.labels.map((l, i) => ({ name: l, value: spec.series[0].data[i], itemStyle: hi != null ? { color: i === hi ? P[0] : dim, opacity: i === hi ? 1 : .3 + .12 * (i % 3) } : undefined })),
         }],
@@ -83,21 +85,24 @@
       axisLabel: { color: ink, fontSize: F, fontWeight: 700, margin: 16, interval: 0, lineHeight: F * 1.25, overflow: 'break', width: horiz ? Math.min(320, W * .3) : Math.max(60, slot) } };
     const val = { type: 'value', splitNumber: 4, splitLine: { show: !every, lineStyle: { color: line } }, axisLabel: { show: !every, color: mute, fontSize: 22, formatter: v => Number(v).toLocaleString('en-US') } };
     /* 선이 여럿이면 끝값이 겹치기 쉽다: 위에서부터 글자 높이만큼 벌린다 */
-    const H = ((el && el.clientHeight) || 600) - 150, all = spec.series.flatMap(s => s.data), hiV = Math.max(...all), loV = Math.min(0, ...all), push = {};
+    const H = ((el && el.clientHeight) || 600) - 150, all = spec.series.flatMap(s => s.data).filter(v => v != null), end = s => s.data.findLastIndex(v => v != null), hiV = Math.max(...all), loV = Math.min(0, ...all), push = {};
     if (isLine && nS > 1) {
       let prev = -1e9;
-      spec.series.map((s, i) => [i, (hiV - s.data[nL - 1]) / (hiV - loV || 1) * H]).sort((a, b) => a[1] - b[1]).forEach(([i, y]) => { const at = Math.max(y, prev + F * 1.1); push[i] = at - y; prev = at; });
+      spec.series.map((s, i) => [i, (hiV - s.data[end(s)]) / (hiV - loV || 1) * H]).sort((a, b) => a[1] - b[1]).forEach(([i, y]) => { const at = Math.max(y, prev + F * 1.1); push[i] = at - y; prev = at; });
     }
-    const top = s => s.data.indexOf(Math.max(...s.data));
+    if (loV < 0 && !isLine) val.min = o => o.min - (o.max - o.min) * (horiz ? .16 : .12);      /* 음수 쪽 값이 놓일 자리 */
+    const top = s => s.data.indexOf(Math.max(...s.data.filter(v => v != null)));
     return Object.assign(base, {
       xAxis: horiz ? val : cat, yAxis: horiz ? Object.assign(cat, { inverse: true }) : val,
       series: spec.series.map((s, si) => ({
         name: s.name, type: isLine ? 'line' : 'bar', data: s.data.map((v, i) => {
           const on = hi == null || nS > 1 || i === hi;
-          const d = { value: v, itemStyle: hi != null && nS === 1 && !isLine ? { color: on ? P[0] : dim, opacity: on ? 1 : .45 } : undefined };
+          const d = { value: v ?? '-', itemStyle: hi != null && nS === 1 && !isLine ? { color: on ? P[0] : dim, opacity: on ? 1 : .45 } : undefined };
+          if (!isLine && v < 0) d.itemStyle = Object.assign({ borderRadius: horiz ? [8, 0, 0, 8] : [0, 0, 8, 8] }, d.itemStyle);
           if (isLine) d.symbolSize = hi != null && nS === 1 && i === hi ? 22 : 13;
           /* 선이 길면 처음·끝·가장 큰 값만 적는다 */
-          d.label = { show: every || (isLine ? (nS === 1 ? [0, nL - 1, top(s), hi].includes(i) : i === nL - 1) : false), color: on ? ink : mute, fontSize: hi != null && on && nS === 1 ? F + 6 : FV };
+          d.label = { show: every || (isLine ? (nS === 1 ? [s.data.findIndex(x => x != null), end(s), top(s), hi].includes(i) : i === end(s)) : false), color: on ? ink : mute, fontSize: hi != null && on && nS === 1 ? F + 6 : FV };
+          if (!isLine && v < 0) d.label.position = horiz ? 'left' : 'bottom';      /* 음수는 막대 끝(아래·왼쪽)에 */
           return d;
         }),
         barMaxWidth: horiz ? 58 : 110, barGap: '8%', barCategoryGap: nL <= 3 ? '55%' : '38%', smooth: .2, smoothMonotone: 'x', symbol: 'circle', lineStyle: { width: 5 },

@@ -90,3 +90,11 @@ def test_english_deck_has_no_korean_words(tmp_path):
     assert '<html lang="en"' in h and '"lang": "en"' in h and not re.search('[가-힣]', body) and '>Metric<' in body and '>Done<' in body
     h = page('title: Garden\nlang: ko\nslides:\n  - ' + slide + '\n')
     assert '<html lang="ko"' in h and '>비교 항목<' in h
+
+
+def test_missing_chart_values_stay_empty(tmp_path):
+    h, got = make(tmp_path, '{layout: chart, title: 수확, chart: {type: line, unit: 톤, labels: [2022, 2023, 2024], series: [{name: 수확, data: [12, null, "18"]}]}}')
+    assert '[12.0, null, 18.0]' in h.replace('&quot;', '"') and '2023' in h and '2022 12톤, 2024 18톤' in h and not got
+    assert T('{layout: chart, chart: {labels: [가, 나], series: [{name: x, data: [30%, "-"]}]}}')['chart']['unit'] == '%'
+    with pytest.raises(build.DeckError, match='비어 있습니다'):
+        make(tmp_path, '{layout: chart, title: 몫, chart: {type: donut, labels: [가, 나], series: [{name: 몫, data: [1, null]}]}}')

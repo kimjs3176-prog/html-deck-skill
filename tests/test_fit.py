@@ -64,17 +64,18 @@ def test_charts_stay_editable_in_pptx(tmp_path):
     ch = lambda t, d, **k: {'layout': 'chart', 'title': t, 'chart': dict({'type': t, 'labels': ['가', '나', '다'], 'series': d}, **k)}   # noqa: E731
     one, two = [{'name': '값', 'data': [12.5, 8, 5]}], [{'name': '우리', 'data': [10, 22, 35]}, {'name': '평균', 'data': [12, 15, 17]}]
     y = tmp_path / 'd.yaml'
-    y.write_text(yaml.safe_dump({'slides': [ch('bar', one, unit='건', highlight=0), ch('hbar', two), ch('line', two, unit='%'), ch('donut', one, unit='%')]}, allow_unicode=True), encoding='utf-8')
+    y.write_text(yaml.safe_dump({'slides': [ch('bar', one, unit='건', highlight=0), ch('hbar', two), ch('line', two, unit='%'), ch('donut', one, unit='%'), ch('bar', [{'name': '이익', 'data': [-12, None, 9]}])]}, allow_unicode=True), encoding='utf-8')
     h = build.build(str(y), str(tmp_path / 'd.html'), 'classic', warn=lambda m: None)[0]
     r = subprocess.run([sys.executable, os.path.join(os.path.dirname(build.__file__), 'export.py'), h, '--pdf', str(tmp_path / 'd.pdf'), '--pptx-edit', str(tmp_path / 'd.pptx')], capture_output=True, text=True, timeout=110)
     assert r.returncode == 0, r.stderr[-800:]
     charts = [[s.chart for s in sl.shapes if s.has_chart] for sl in pptx.Presentation(str(tmp_path / 'd.pptx')).slides]
-    assert [len(c) for c in charts] == [1] * 4
-    bar, hbar, line, donut = (c[0] for c in charts)
+    assert [len(c) for c in charts] == [1] * 5
+    bar, hbar, line, donut, loss = (c[0] for c in charts)
+    assert loss.plots[0].series[0].values == (-12, None, 9) and 'LOW' in str(loss.category_axis.tick_label_position)      # 음수·빈 값, 항목 이름은 맨 아래
     assert list(bar.plots[0].categories) == ['가', '나', '다'] and bar.plots[0].series[0].values == (12.5, 8, 5)
     assert [s.name for s in line.plots[0].series] == ['우리', '평균'] and hbar.category_axis.reverse_order and line.has_legend and not bar.has_legend
     order = ['idx', 'delete', 'layout', 'tx', 'numFmt', 'spPr', 'txPr', 'dLblPos', 'showLegendKey', 'showVal', 'showCatName', 'showSerName', 'showPercent', 'showBubbleSize', 'separator']
-    for c in (bar, hbar, line, donut):
+    for c in (bar, hbar, line, donut, loss):
         for e in c._chartSpace.iter('{*}dLbl', '{*}dLbls'):
             at = [order.index(x.tag.split('}')[1]) for x in e if x.tag.split('}')[1] in order]
             assert at == sorted(at)

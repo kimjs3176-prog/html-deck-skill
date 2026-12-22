@@ -222,14 +222,14 @@ def native_chart(sl, box):
     from lxml import etree
     from pptx.chart.data import CategoryChartData
     from pptx.dml.color import RGBColor
-    from pptx.enum.chart import XL_CHART_TYPE, XL_LABEL_POSITION, XL_LEGEND_POSITION, XL_MARKER_STYLE
+    from pptx.enum.chart import XL_CHART_TYPE, XL_LABEL_POSITION, XL_LEGEND_POSITION, XL_MARKER_STYLE, XL_TICK_LABEL_POSITION
     from pptx.oxml.ns import qn
     from pptx.util import Emu, Pt
     sp, kind = box['chart'], box['chart']['type']
     pie, line, hbar = kind in ('donut', 'pie'), kind == 'line', kind == 'hbar'
     rgb = lambda c: RGBColor(*(int(max(0, min(255, v))) for v in c))   # noqa: E731
     faint = lambda c, a: [v * a + b * (1 - a) for v, b in zip(c, box['bg'])]   # noqa: E731
-    vals, hi, unit = [v for s in sp['series'] for v in s['data']], sp.get('highlight'), str(sp.get('unit') or '')
+    vals, hi, unit = [v for s in sp['series'] for v in s['data'] if v is not None], sp.get('highlight'), str(sp.get('unit') or '')
     dec = max((len(f'{v:.6f}'.rstrip('0').split('.')[1]) for v in vals), default=0)
     fmt = ('#,##0' if not dec else 'General' if max(map(abs, vals)) < 1000 else '#,##0.' + '0' * min(dec, 3)) + ('"' + unit.replace('"', '') + '"' if unit and not box['unitApart'] else '')
     if box['unitApart'] and len(sp['series']) == 1:      # 위에 놓을 '단위' 줄의 자리
@@ -316,6 +316,8 @@ def native_chart(sl, box):
     va.format.line.fill.background()
     if min(vals) >= 0:
         va.minimum_scale = 0
+    else:                                                         # 음수 막대가 항목 이름을 덮지 않게 이름은 맨 아래(왼쪽)에
+        ca.tick_label_position = XL_TICK_LABEL_POSITION.LOW
     if not every:
         va.major_gridlines.format.line.color.rgb = rgb(faint(box['line'], .7))
         look(va.tick_labels.font, box['mute'], 22, False)
@@ -325,6 +327,18 @@ def native_chart(sl, box):
     if not line:
         n = len(sp['labels'])
         plot.gap_width, plot.overlap = {1: 300, 2: 220, 3: 190}.get(n, 90 if hbar else 110), -8 if many else 0
+    # 끝값이 붙은 선들: 맨 위 것은 위, 맨 아래 것은 아래, 사이 것은 오른쪽에 이름을 놓는다
+    side = {}
+    if line and many:
+        ends = sorted(((next((v for v in reversed(s['data']) if v is not None), 0), j) for j, s in enumerate(sp['series'])), reverse=True)
+        near, group = (max(vals) - min(0, min(vals)) or 1) * box['font'] * 1.3 / max(box['h'] - 120, 1), [ends[0]]
+        for e in ends[1:] + [None]:
+            if e and group[-1][0] - e[0] < near:
+                group.append(e)
+                continue
+            for k, (_, j) in enumerate(group):
+                side[j] = XL_LABEL_POSITION.ABOVE if k == 0 else XL_LABEL_POSITION.BELOW if k == len(group) - 1 else XL_LABEL_POSITION.RIGHT
+            group = [e]
     for j, se in enumerate(plot.series):
         c = box['colors'][j % len(box['colors'])]
         if line:
@@ -345,7 +359,7 @@ def native_chart(sl, box):
                 pt.format.fill.solid()
                 pt.format.fill.fore_color.rgb = rgb(faint(box['dim'], .45))
             if shown and not every and box['values'][j][k]:      # 값이 많으면 화면처럼 몇 곳만
-                label(se.points[k], box['ink'], box['font'], ser=line and many, pos=XL_LABEL_POSITION.ABOVE if line else XL_LABEL_POSITION.OUTSIDE_END)
+                label(se.points[k], box['ink'], box['font'], ser=line and many, pos=side.get(j, XL_LABEL_POSITION.ABOVE) if line else XL_LABEL_POSITION.OUTSIDE_END)
             elif every and not on:
                 label(se.points[k], box['mute'], box['font'], pos=XL_LABEL_POSITION.ABOVE if line else XL_LABEL_POSITION.OUTSIDE_END)
         if every:
@@ -360,7 +374,7 @@ def native_chart(sl, box):
         tf.word_wrap = True
         p = tf.paragraphs[0]
         p.alignment, r = 3, p.add_run()
-        r.text = '단위: ' + unit
+        r.text = ('Unit: ' if box['say'].startswith('Chart') else '단위: ') + unit
         look(r.font, box['mute'], 22)
 
 

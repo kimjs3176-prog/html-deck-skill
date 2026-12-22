@@ -594,7 +594,10 @@ def check_chart(ch):
         if not isinstance(se, dict) or len(se.get('data', [])) != len(ch['labels']):
             raise DeckError(f'chart: "{se.get("name", "") if isinstance(se, dict) else ""}" 값 개수가 labels 와 다릅니다')
         se_copy = se.copy()
-        se_copy['data'] = [_parse_float(v, f'chart: "{se.get("name", "")}" 값은 숫자여야 합니다') for v in se['data']]
+        gap = [v is None or str(v).strip() in ('', '-', '–', '—') for v in se['data']]      # 비어 있는 해 — 0 으로 그리지 않는다
+        if all(gap) or any(gap) and ch['type'] in ('donut', 'pie'):
+            raise DeckError(f'chart: "{se.get("name", "")}" 값이 비어 있습니다')
+        se_copy['data'] = [None if g else _parse_float(v, f'chart: "{se.get("name", "")}" 값은 숫자여야 합니다') for v, g in zip(se['data'], gap)]
         series.append(se_copy)
     ch['series'] = series
     return ch
@@ -621,7 +624,7 @@ def L_chart(s, c):
     if ch['type'] in ('donut', 'pie') and len(ch['labels']) > 6:
         c.warn(f'chart: 조각이 {len(ch["labels"])}개라 읽기 어렵습니다 — 작은 것은 "기타"로 묶거나 hbar 로 바꾸세요')
     u = ch.get('unit') or ''
-    say = '; '.join((f'{se["name"]}: ' if se.get('name') else '') + ', '.join(f'{lb} {v:g}{u}' if abs(v) < 1e6 else f'{lb} {v:,.0f}{u}' for lb, v in zip(ch['labels'], se['data'])) for se in ch['series'])
+    say = '; '.join((f'{se["name"]}: ' if se.get('name') else '') + ', '.join(f'{lb} {v:g}{u}' if abs(v) < 1e6 else f'{lb} {v:,.0f}{u}' for lb, v in zip(ch['labels'], se['data']) if v is not None) for se in ch['series'])
     box = f'<div class="chartbox" role="img" aria-label="{attr(builtin_text("차트 — ") + say)}" data-a="chart" data-step="1" data-chart="{attr(json.dumps(ch, ensure_ascii=False))}"></div>'
     side = side_list(s, 2)
     cols = '1fr' if not side else ('1.35fr 1fr' if s.get('side', 'right') == 'right' else '1fr 1.35fr')
