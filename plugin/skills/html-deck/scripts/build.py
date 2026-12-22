@@ -570,14 +570,14 @@ def L_screen(s, c):
             px, py = _parse_float(x['x'], 'screen: x 는 0~100'), _parse_float(x['y'], 'screen: y 는 0~100')
             if not (0 <= px <= 100 and 0 <= py <= 100):
                 raise DeckError('screen: x·y 는 그림 안의 자리(왼쪽 위에서 %, 0~100)')
-            marks += f'<b class="pin{" hot" if x.get("hot") else ""}" style="left:{px:g}%;top:{py:g}%"{A("pop", 1, None, .18)}>{j}</b>'
+            marks += f'<b data-p="{j}" class="pin{" hot" if x.get("hot") else ""}" style="left:{px:g}%;top:{py:g}%"{A("pop", 1, None, .18)}>{j}</b>'
         mc, mh = more(x)
-        lis += f'<li class="{("hot" if x.get("hot") else "") + mc}"{A("left", 1, None, .1)}><b>{j}</b><span>{rt(x.get("text") or x.get("title"))}</span>{mh}</li>'
+        lis += f'<li data-p="{j}" class="{("hot" if x.get("hot") else "") + mc}"{A("left", 1, None, .1)}><b>{j}</b><span>{rt(x.get("text") or x.get("title"))}</span>{mh}</li>'
     bar = f'<div class="bar"><i></i><i></i><i></i><span>{rt(s.get("url") or "", False)}</span></div>'
     tip = s.get('tip')
     tip = tip if isinstance(tip, dict) else {'text': tip} if tip else None
     t = f'<div class="tip"{A("up", 2)}><h3>{rt(tip.get("title") or "알아두기", False)}</h3><p>{rt(tip.get("text"))}</p></div>' if tip else ''
-    return head(s) + bd(f'<div class="screen"><div class="win"{A("up")}>{bar}<div class="view">{img}{marks}</div></div><div class="how"><ol>{lis}</ol>{t}</div></div>') + note(s, 3)
+    return head(s) + bd(f'<div class="screen"><div class="win"{A("up")}>{bar}<div class="view"><div class="vi{"" if d else " wide"}">{img}{marks}</div></div></div><div class="how"><ol>{lis}</ol>{t}</div></div>') + note(s, 3)
 
 
 def L_search(s, c):
@@ -874,8 +874,9 @@ def ig_branch(s, c):
         st = _dicts(st if isinstance(st, list) else [st])
         if not 1 <= len(st) <= 2:
             raise DeckError('infographic branch: 갈래마다 steps 1~2개')
-        lines += f'<path d="M{qx + 100} {cy}C{qx + 160} {cy} {x0 - 60} {y} {x0} {y}H{x1 - (110 if end else 0)}' + (f'C{x1 - 50} {y} {x1 - 40} {cy} {x1 + 20} {cy}' if end else '') + '"/>'
         w = 280 if len(st) == 2 else 420
+        right = x0 + 60 + len(st) * w + (len(st) - 1) * 36          # 마지막 상자의 오른쪽 끝
+        lines += f'<path d="M{qx + 100} {cy}C{qx + 160} {cy} {x0 - 60} {y} {x0} {y}H{x1 - 110 if end else right - 20}' + (f'C{x1 - 50} {y} {x1 - 40} {cy} {x1 + 20} {cy}' if end else '') + '"/>'
         for k, x in enumerate(st):
             cx = x0 + 60 + w / 2 + k * (w + 36)
             mc, mh = more(x)
@@ -883,7 +884,8 @@ def ig_branch(s, c):
         if p.get('label'):
             boxes += f'<b class="bl" style="{at(x0 + 24, y - 40, 60)}"{A("fade", 1)}>{rt(p["label"], False)}</b>'
         if p.get('text'):
-            boxes += f'<p class="bt" style="{at(x0 + 60 + 350, y + 66, 700)}"{A("fade", 1)}>{rt(p["text"])}</p>'
+            tx = (x0 + 410, y + 66, 700) if end else (right + 40 + (W - right - 40) / 2, y, W - right - 40)      # 끝이 없으면 풀이를 상자 오른쪽에
+            boxes += f'<p class="bt{"" if end else " r"}" style="{at(*tx)}"{A("fade", 1)}>{rt(p["text"])}</p>'
     if end:
         boxes += f'<div class="be" style="{at(x1 + 110, cy, 200)}"{A("pop", 2)}><h3>{rt(end)}</h3></div>'
     return f'<div class="ig-branch"><svg viewBox="0 0 {W} {H}" preserveAspectRatio="none"{A("draw", 1)}>{lines}</svg>{boxes}</div>'
@@ -917,11 +919,11 @@ def ig_parts(s, c):
     n, H, W = len(it), 660, 1620
     top, step = 96, (H - 96 - 24) / n
     lines = ''.join(f'<path d="M560 {top + step * (j + .5):.0f}C640 {top + step * (j + .5):.0f} 640 {H * (j + .5) / n:.0f} 720 {H * (j + .5) / n:.0f}"/>' for j in range(n))
-    strips = ''.join(f'<div class="ap{" hot" if x.get("hot") else ""}"{A("left", 1, None, .08)}><b>{j + 1}</b><span>{rt(x.get("title"), False)}</span></div>' for j, x in enumerate(it))
+    strips = ''.join(f'<div data-p="{j + 1}" class="ap{" hot" if x.get("hot") else ""}"{A("left", 1, None, .08)}><b>{j + 1}</b><span>{rt(x.get("title"), False)}</span></div>' for j, x in enumerate(it))
     anns = ''
     for j, x in enumerate(it):
         mc, mh = more(x)
-        anns += (f'<div class="an{mc}"{A("up", 2, None, .08)}><b>{j + 1}</b><div><div class="ah"><h3>{rt(x.get("title"))}</h3>' + (f'<em>{rt(x["badge"], False)}</em>' if x.get('badge') else '') + '</div>'
+        anns += (f'<div data-p="{j + 1}" class="an{mc}"{A("up", 2, None, .08)}><b>{j + 1}</b><div><div class="ah"><h3>{rt(x.get("title"))}</h3>' + (f'<em>{rt(x["badge"], False)}</em>' if x.get('badge') else '') + '</div>'
                  + (f'<p>{rt(x["text"])}</p>' if x.get('text') else '') + f'</div>{mh}</div>')
     return (f'<div class="ig-parts" style="--n:{n}"><svg viewBox="0 0 {W} {H}" preserveAspectRatio="none"{A("draw", 1)}>{lines}</svg>'
             f'<div class="ad"{A("up")}><h4>{rt(s.get("doc") or "구성", False)}</h4>{strips}</div><div class="as">{anns}</div></div>')
