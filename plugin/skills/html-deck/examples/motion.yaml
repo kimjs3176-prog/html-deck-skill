@@ -1,0 +1,87 @@
+# 모션그래픽 기본 템플릿 — 와이드에서 클로즈업으로 좁혀 가며 말하는 12장.
+# 글과 숫자는 모두 자리 표시입니다. 따옴표 안의 글과 숫자만 바꾸면 카메라 움직임은 자동으로 따라옵니다.
+#   python3 scripts/build.py motion.yaml
+# 장을 빼거나 늘려도 됩니다. 카메라 움직임은 layout 으로 정해집니다.
+title: 발표 제목
+theme: motion
+footer: 기관 이름 · 부서 이름
+# accent: "#FFB000"    # 강조색 하나만 바꿔도 전체 분위기가 바뀝니다
+slides:
+  # ── 여는 장: 띠와 조리개가 열림
+  - layout: cover
+    kicker: 행사 또는 분야 이름
+    title: "발표 제목 첫 줄\n==강조할 두 번째 줄=="
+    who: [기관 이름, 부서 이름]
+    notes: 화면이 다 열린 뒤 인사를 시작합니다.
+
+  # ── 시선 잡기: 숫자 하나를 클로즈업
+  - layout: big
+    kicker: 먼저 숫자 하나
+    value: 100
+    unit: "%"
+    title: "이 숫자가 ==왜 중요한지== 한 줄"
+    lead: 기준일 · 출처
+    notes: 숫자가 멈춘 뒤 2초 쉬고 뜻을 말합니다.
+
+  - layout: agenda
+    kicker: 오늘의 흐름
+    title: "세 장면으로 ==말씀드립니다=="
+    items:
+      - {title: 첫째 장면, text: 무엇을 다루는지 한 줄}
+      - {title: 둘째 장면, text: 무엇을 다루는지 한 줄}
+      - {title: 셋째 장면, text: 무엇을 다루는지 한 줄}
+
+  # ── 첫째 장면: 색 띠가 쓸고 지나감 → 와이드 → 클로즈업
+  - {layout: section, no: "01", title: 첫째 장면 제목, lead: 이 장면에서 보여 줄 것 한 줄}
+
+  - layout: stats
+    kicker: 와이드 샷
+    title: "전체를 ==한눈에== 보여 주는 제목"
+    items:
+      - {value: 10, unit: 건, label: 첫째 지표, desc: 설명 한 줄}
+      - {value: 20, unit: 배, label: 둘째 지표, desc: 설명 한 줄}
+      - {value: 30, unit: "%", label: 셋째 지표, desc: 설명 한 줄}
+
+  - layout: big
+    kicker: 클로즈업
+    value: 30
+    unit: "%"
+    title: "그중 ==가장 중요한 숫자== 하나"
+    lead: 이 숫자가 뜻하는 것 한 줄
+
+  # ── 둘째 장면: 비교하고 나아가기
+  - {layout: section, no: "02", title: 둘째 장면 제목, lead: 이 장면에서 보여 줄 것 한 줄}
+
+  - layout: cards
+    kicker: 핵심 세 가지
+    title: "바꾼 것을 ==세 가지로== 말하는 제목"
+    cards:
+      - {no: "01", icon: search, title: 첫째, text: 짧은 설명 한 줄}
+      - {no: "02", icon: link, title: 둘째, text: 짧은 설명 한 줄}
+      - {no: "03", icon: chart, title: 셋째, text: 짧은 설명 한 줄, hot: true}
+
+  - layout: compare
+    kicker: 전과 후
+    title: "달라진 점을 ==한 줄로=="
+    before: {label: 전, title: 예전 방식 한 줄, items: [불편한 점 하나, 불편한 점 둘, 불편한 점 셋]}
+    after: {label: 후, title: 바꾼 방식 한 줄, items: [좋아진 점 하나, 좋아진 점 둘, 좋아진 점 셋]}
+
+  - layout: steps
+    kicker: 앞으로의 흐름
+    title: "카메라가 따라가는 ==네 단계=="
+    items:
+      - {when: 1단계, title: 준비, text: 할 일 한 줄, status: done}
+      - {when: 2단계, title: 시작, text: 할 일 한 줄, status: now, hot: true}
+      - {when: 3단계, title: 넓히기, text: 할 일 한 줄, status: next}
+      - {when: 4단계, title: 자리 잡기, text: 할 일 한 줄, status: plan}
+
+  # ── 맺음: 화면 전체가 강조색 → 조리개가 닫힘
+  - layout: quote
+    text: "청중이 기억할 ==한 문장==을 여기에 적습니다"
+    cite: 마무리 전에 남길 말
+
+  - layout: ending
+    kicker: 맺음
+    title: "마무리 문장 첫 줄\n==강조할 둘째 줄=="
+    lead: 바라는 다음 행동 한 줄
+    thanks: 감사합니다
