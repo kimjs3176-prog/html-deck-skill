@@ -73,7 +73,8 @@ python3 "$DECK/scripts/build.py" deck.yaml --theme keynote -o out/deck-keynote.h
 python3 "$DECK/scripts/build.py" --list                         # 테마·레이아웃 목록
 ```
 원고 오류(없는 레이아웃, 카드 수 초과, 차트 값 개수 불일치)는 `원고 오류: 3장(cards) — …`로 멈춘다. 고쳐서 다시 빌드한다.
-필요한 것: Python 3.9+, `pip install pyyaml pillow fonttools brotli`(fonttools·brotli는 쓴 글자만 남겨 파일을 줄일 때, 없어도 동작).
+`주의: 3장(cards) "leed" 칸은 화면에 나오지 않습니다 ("lead" 를 쓰려던 것인가요?)`가 나오면 그 글이 빠진 것이니 칸 이름을 고친다. `주의:`는 0개여야 한다(사진 자리 표시를 일부러 둔 경우만 예외).
+필요한 것: Python 3.9+, `pip install pyyaml pillow fonttools brotli`(fonttools·brotli는 쓴 글자만 남겨 파일을 줄일 때, 없어도 동작). 첫 빌드만 글꼴을 푸느라 몇 초 더 걸리고, 푼 글꼴은 `~/.cache/html-deck`에 두고 다시 쓴다(`HTML_DECK_CACHE=off`로 끔).
 
 ## 4. 점검 (만들 때마다)
 ```bash

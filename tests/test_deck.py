@@ -73,6 +73,22 @@ def test_new_guide_figures(tmp_path):
             make(bad)
 
 
+def test_unused_fields_are_reported(tmp_path):
+    p, got = tmp_path / 'u.yaml', []
+    p.write_text('titel: 오타\nslides:\n  - layout: cards\n    title: 카드\n    leed: 설명\n    cards: [{title: 가, txt: 사라질 글}, {title: 나, more: 풀이}]\n'
+                 '  - layout: infographic\n    type: versus\n    left: {name: 가}\n    right: {name: 나}\n    rows: [{label: 값, left: 1, right: 2}]\n    points: [옆 설명]\n'
+                 '  - layout: chart\n    chart: {labels: [가], series: [{name: 나, data: [1]}], units: 건}\n', encoding='utf-8')
+    build.build(str(p), str(tmp_path / 'u.html'), 'classic', warn=got.append)
+    for want in ('"titel"', '"title" 를', '1장(cards) "leed"', '"lead" 를', 'cards 1번째 — "txt"', '2장(infographic) "points"', '"units"'):
+        assert sum(want in w for w in got) == 1, want
+    assert len(got) == 5
+    # 예시 원고에는 버려지는 칸이 없다
+    for f in ('sample', 'showcase', 'motion', 'maker', 'route'):
+        got.clear()
+        build.build(os.path.join(EX, f + '.yaml'), str(tmp_path / 'e.html'), warn=got.append)
+        assert not [w for w in got if '칸은' in w], f
+
+
 def test_draft_report_structure():
     deck, why = draft.make_deck(draft.read_any(os.path.join(EX, 'draft-sample.md')), 'classic')
     lays = [s['layout'] for s in deck['slides']]
@@ -367,3 +383,18 @@ def test_versus_keeps_values_and_only_scales_comparable_rows():
     assert markup.count('data-a="versus" data-step="2"') == 6
     assert '71%</span>' in markup and '%%' not in markup
     assert '-3</span>' in markup and '4~6</span>' in markup and '확인 중</span>' in markup
+
+
+def test_font_cache_gives_the_same_font(tmp_path, monkeypatch):
+    TTFont = pytest.importorskip('fontTools.ttLib').TTFont
+    src = os.path.join(build.THEMES, 'field', 'fonts', 'JetBrainsMono.woff2')
+    monkeypatch.setenv('HTML_DECK_CACHE', str(tmp_path / 'c'))
+    a = build.plain_font(src)
+    assert a.startswith(str(tmp_path)) and build.plain_font(src) == a and len(os.listdir(tmp_path / 'c')) == 1
+    f, g = TTFont(src), TTFont(a)
+    assert f.getBestCmap() == g.getBestCmap() and f.getGlyphOrder() == g.getGlyphOrder()
+    monkeypatch.setenv('HTML_DECK_CACHE', 'off')
+    assert build.plain_font(src) == src
+    (tmp_path / 'file').write_text('')
+    monkeypatch.setenv('HTML_DECK_CACHE', str(tmp_path / 'file' / 'x'))      # 폴더를 만들 수 없을 때
+    assert build.plain_font(src) == src

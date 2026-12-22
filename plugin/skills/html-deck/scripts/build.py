@@ -9,7 +9,9 @@
 """
 import argparse
 import base64
+import difflib
 import functools
+import hashlib
 import math
 import html
 import io
@@ -17,6 +19,7 @@ import json
 import os
 import re
 import sys
+import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
@@ -399,7 +402,7 @@ def L_compare(s, c):
                 + (f'<h3>{rt(x.get("title"))}</h3>' if x.get('title') else '') + (f'<ul>{items}</ul>' if items else '')
                 + (f'<dl class="specs">{specs}</dl>' if specs else '') + foot + '</div>')
     arrow = f'<div class="arrow"{A("draw", 2)}><svg viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></svg></div>'
-    after = dict(s.get('after') or {})
+    after = (s.get('after') or Seen({})).copy()
     return head(s) + bd(f'<div class="compare">{side(s.get("before"), "before", 1, "left")}{arrow}{side(after, "after hot", 3, "right")}</div>') + note(s, 4)
 
 
@@ -492,7 +495,7 @@ def L_stats(s, c):
 def check_chart(ch):
     if not isinstance(ch, dict) or not ch.get('labels') or not ch.get('series'):
         raise DeckError('chart: labels 와 series 가 필요합니다')
-    ch = dict(ch)
+    ch = ch.copy()
     ch.setdefault('type', 'bar')
     if ch['type'] not in ('bar', 'hbar', 'line', 'donut', 'pie'):
         raise DeckError('chart.type 은 bar · hbar · line · donut · pie')
@@ -500,7 +503,7 @@ def check_chart(ch):
     for se in ch['series']:
         if not isinstance(se, dict) or len(se.get('data', [])) != len(ch['labels']):
             raise DeckError(f'chart: "{se.get("name", "") if isinstance(se, dict) else ""}" 값 개수가 labels 와 다릅니다')
-        se_copy = dict(se)
+        se_copy = se.copy()
         se_copy['data'] = [_parse_float(v, f'chart: "{se.get("name", "")}" 값은 숫자여야 합니다') for v in se['data']]
         series.append(se_copy)
     ch['series'] = series
@@ -519,6 +522,10 @@ def side_list(s, step):
 def L_chart(s, c):
     c.need.add('echarts')
     ch = check_chart(s.get('chart'))
+    for k in ch:
+        if k not in ('type', 'unit', 'labels', 'series', 'highlight'):
+            near = difflib.get_close_matches(str(k), ['type', 'unit', 'labels', 'series', 'highlight'], 1, .6)
+            c.warn(f'chart: "{k}" 칸은 쓰이지 않습니다' + (f' ("{near[0]}" 를 쓰려던 것인가요?)' if near else ''))
     box = f'<div class="chartbox" data-a="chart" data-step="1" data-chart="{attr(json.dumps(ch, ensure_ascii=False))}"></div>'
     side = side_list(s, 2)
     cols = '1fr' if not side else ('1.35fr 1fr' if s.get('side', 'right') == 'right' else '1fr 1.35fr')
@@ -929,8 +936,8 @@ def L_infographic(s, c):
     if kind not in IG:
         raise DeckError(f'infographic.type 은 {" · ".join(IG)} 중 하나')
     g = IG[kind](s, c)
-    side = side_list(s, 3)
-    if side and kind not in ('versus', 'cycle', 'stairs', 'branch', 'lanes', 'parts'):
+    side = '' if kind in ('versus', 'cycle', 'stairs', 'branch', 'lanes', 'parts') else side_list(s, 3)
+    if side:
         return head(s) + bd(f'<div class="split" style="--cols:1.5fr 1fr">{g}{side}</div>') + note(s, 4)
     return head(s) + bd(g) + note(s, 4)
 
@@ -1002,6 +1009,34 @@ def b64(p):
     return base64.b64encode(read(p, 'rb')).decode()
 
 
+def plain_font(path):
+    """woff2 를 푼 글꼴의 경로. 푸는 데만 몇 초가 걸려 사용자 캐시 폴더(~/.cache/html-deck)에 한 번만 풀어 둔다.
+    폴더를 쓸 수 없으면 원본 경로를 그대로 돌려준다(느릴 뿐 결과는 같음). HTML_DECK_CACHE=off 로 끔."""
+    root = os.environ.get('HTML_DECK_CACHE') or os.path.join(os.environ.get('XDG_CACHE_HOME') or os.path.join(os.path.expanduser('~'), '.cache'), 'html-deck')
+    if root == 'off':
+        return path
+    tmp = None
+    try:
+        with open(path, 'rb') as f:
+            key = hashlib.sha256(f.read()).hexdigest()[:20]
+        full = os.path.join(root, f'{os.path.splitext(os.path.basename(path))[0]}-{key}.ttf')
+        if os.path.isfile(full):
+            return full
+        from fontTools.ttLib import TTFont
+        os.makedirs(root, exist_ok=True)
+        f = TTFont(path)
+        f.flavor = None
+        fd, tmp = tempfile.mkstemp(dir=root, suffix='.tmp')
+        with os.fdopen(fd, 'wb') as o:
+            f.save(o)
+        os.replace(tmp, full)                                  # 여러 빌드가 함께 돌아도 반쯤 쓴 파일을 읽지 않게
+        return full
+    except OSError:
+        if tmp and os.path.exists(tmp):
+            os.remove(tmp)
+        return path
+
+
 @functools.lru_cache(maxsize=16)      # 같은 원고를 여러 테마로 만들 때 되풀이하지 않게
 def subset_font(path, text):
     """쓴 글자만 남긴 woff2 (fontTools 있을 때). 없으면 원본."""
@@ -1017,7 +1052,7 @@ def subset_font(path, text):
     opt.name_IDs = ['*']
     opt.notdef_outline = True
     opt.variations = None
-    f = TTFont(path)
+    f = TTFont(plain_font(path))
     sub = subset.Subsetter(options=opt)
     sub.populate(text=''.join(chars))
     sub.subset(f)
@@ -1072,6 +1107,58 @@ def check_motion(m, theme):
     return m
 
 
+TOP = ['title', 'theme', 'template', 'accent', 'footer', 'hold', 'speed', 'steps', 'intro', 'hover', 'cursor', 'signature', 'fit', 'link', 'slides']   # 원고 맨 위에 쓰는 칸
+
+
+class Seen(dict):
+    """원고 칸 묶음. 어떤 칸을 찾아봤는지 적어 두었다가, 아무도 찾지 않은 칸(오타·이 레이아웃에 없는 칸)을 알려 준다."""
+    def __init__(self, d, asked=None):
+        super().__init__({k: seen_all(v) for k, v in d.items()})
+        self.asked = set() if asked is None else asked
+
+    def get(self, k, default=None):
+        self.asked.add(k)
+        return super().get(k, default)
+
+    def __getitem__(self, k):
+        self.asked.add(k)
+        return super().__getitem__(k)
+
+    def __contains__(self, k):
+        self.asked.add(k)
+        return super().__contains__(k)
+
+    def items(self):
+        self.asked.update(self.keys())
+        return super().items()
+
+    def copy(self):
+        c = Seen({}, self.asked)
+        c.update(self)
+        return c
+
+
+def seen_all(v):
+    return Seen(v) if isinstance(v, dict) else [seen_all(x) for x in v] if isinstance(v, list) else v
+
+
+def unused(v, where=''):
+    """쓰이지 않은 칸 → 알림 글 목록. 비슷한 이름이 있으면 함께 적는다."""
+    out = []
+    if isinstance(v, Seen):
+        for k in v.keys():
+            x = dict.__getitem__(v, k)
+            if k in v.asked:
+                out += unused(x, f'{where} {k}' if isinstance(x, (dict, list)) else where)
+            elif x not in (None, '', [], {}):
+                near = difflib.get_close_matches(str(k), [str(a) for a in v.asked if a not in v.keys()], 1, .6)
+                out.append(f'{where.strip()}{" — " if where.strip() else ""}"{k}" 칸은 화면에 나오지 않습니다' + (f' ("{near[0]}" 를 쓰려던 것인가요?)' if near else ''))
+    elif isinstance(v, list):
+        for j, x in enumerate(v, 1):
+            out += unused(x, f'{where} {j}번째')
+    return out
+
+
 def build(deck_path, out_path=None, theme=None, warn=print, minimal_font=True, template=None):
     base = os.path.dirname(os.path.abspath(deck_path))
     D = fix_keys(yaml.safe_load(read(deck_path)) or {})
@@ -1084,6 +1171,10 @@ def build(deck_path, out_path=None, theme=None, warn=print, minimal_font=True, t
     slides = D.get('slides') or []
     if not slides:
         raise DeckError('slides 가 비어 있습니다')
+    for k in D:
+        if k not in TOP:
+            near = difflib.get_close_matches(str(k), TOP, 1, .6)
+            warn(f'원고 맨 위의 "{k}" 칸은 쓰이지 않습니다' + (f' ("{near[0]}" 를 쓰려던 것인가요?)' if near else ''))
     c = Ctx(base, warn)
     c.need.update(T.get('lib', []))
     secs = []
@@ -1093,12 +1184,18 @@ def build(deck_path, out_path=None, theme=None, warn=print, minimal_font=True, t
         lay = s.get('layout')
         if lay not in RENDER:
             raise DeckError(f'{i}장: layout "{lay}" 은 없습니다 ({", ".join(LAYOUTS)})')
+        s = seen_all(s)
+        s.asked.update(('layout', 'title', 'notes'))
+        if isinstance(s.get('building'), dict):
+            s['building'] = dict(s['building'])                   # 건물 값은 3D 엔진이 읽는다
         try:
             inner = RENDER[lay](s, c)
         except DeckError as e:
             raise DeckError(f'{i}장({lay}) — {e}')
         title = re.sub(r'(\*\*|==)', '', str(s.get('title') or s.get('text') or s.get('kicker') or lay)).replace('\n', ' ')
         notes = rt(s.get('notes'), False) if s.get('notes') else ''
+        for w in unused(s):
+            warn(f'{i}장({lay}) {w}')
         secs.append(f'<section class="slide L-{lay}" data-layout="{lay}" data-title="{attr(title[:40])}" data-notes="{attr(notes)}">{inner}</section>')
     # 화면에 쓰인 글자 → 폰트 줄이기 (footer·HUD 고정 문구 포함)
     visible = re.sub(r'<[^>]+>', ' ', ''.join(secs)) + html.unescape(''.join(secs)) + str(D.get('footer') or '') + '빠른 이동메모 없음'
