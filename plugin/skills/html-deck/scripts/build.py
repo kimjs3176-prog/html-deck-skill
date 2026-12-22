@@ -502,7 +502,7 @@ def L_stats(s, c):
             mv = _parse_float(x['meter'], 'stats: meter 는 0~1 숫자')
             meter = f'<div class="meter"><i data-a="bar" data-v="{max(0, min(1, mv))}" data-step="1"></i></div>'
         mc, mh = more(x)
-        body += (f'<div class="numi{mc}"{A("up", 1)}>{stat_value(x)}{delta(x)}<div class="k">{rt(x.get("label"))}</div>'
+        body += (f'<div class="numi{mc}"{A("up", 1)}>{stat_value(x)}<div class="k">{rt(x.get("label"))}</div>{delta(x)}'
                  + (f'<div class="d">{rt(x.get("desc"))}</div>' if x.get('desc') else '') + meter + mini(x) + mh + '</div>')
     # count 는 stat 안쪽이라 같은 단계(1)로
     body = body.replace('data-a="count"', 'data-a="count" data-step="1"')

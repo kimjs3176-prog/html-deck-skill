@@ -104,7 +104,7 @@ import {
   let fc = 0, ft = 0, low = false;
   function loop(now) {
     raf = requestAnimationFrame(loop);
-    if (document.hidden || paused) { last = now; return; }
+    if (document.hidden || paused || window.deckHold) { last = now; return; }
     const d = now - last; render(now);
     if (!low && fc < 90) { fc++; ft += d; if (fc === 90 && ft / fc > 40) { low = true; R.setSize(W / 2, H / 2, false); } }
   }

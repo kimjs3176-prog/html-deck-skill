@@ -414,10 +414,14 @@
     if (Math.min(...f0) < top) {
       vs.forEach(v => { v.style.fontSize = top + 'px'; });
       const f = Math.floor(top * fit());
-      vs.forEach(v => { v.style.fontSize = f >= top * .42 ? f + 'px' : ''; });
+      const even = f >= top * .42;
+      vs.forEach(v => { v.style.fontSize = even ? f + 'px' : ''; v.style.lineHeight = even ? 1.08 : ''; });
     }
     const k = fit();
     if (k < 1) vs.map(v => parseFloat(getComputedStyle(v).fontSize)).forEach((f, j) => { vs[j].style.fontSize = Math.max(34, Math.floor(f * k)) + 'px'; });
+    /* 숫자가 작아진 만큼 윗줄을 긋고 이름표를 키워 장이 비어 보이지 않게 */
+    const box = vs[0].closest('.nums');
+    if (box) box.classList.toggle('low', Math.max(...vs.map(v => parseFloat(getComputedStyle(v).fontSize))) < Math.max(top * .9, 101));
   }
   function fitBody(s) {
     if (CFG.fit === false || !FIT_LAYOUTS.includes(s.dataset.layout)) return;
@@ -626,8 +630,37 @@
     sigGo(n, 'first', 0);
     gsap.delayedCall(.35 / SPEED, start);
   }
+  /* 그래픽카드가 없는 PC: 배경 3D 가 화면을 붙잡아 글까지 끊긴다. 화면 속도를 재서 느리면(초당 14장 아래가 이어지면)
+     배경은 장이 바뀔 때 새 자리만 그리고 멈춘다. ?still(점검·그림 저장)도 같다. 배경 쪽은 window.deckHold 를 본다 */
+  const heavy = () => !!(window.fieldWorld || window.bg3d && window.bg3d.go || BG.heavy);
+  let slow = QS.has('still'), holdT = 0;
+  const hold = on => { if (window.deckHold === on) return; window.deckHold = on; dispatchEvent(new CustomEvent('deck-hold', { detail: on })); };
+  function rest() {
+    if (!slow || !heavy()) return;
+    hold(false); const id = ++holdT, t0 = performance.now(); let k = 0;
+    const tick = () => { if (id !== holdT) return; if (++k >= 4 && performance.now() - t0 > 500) hold(true); else requestAnimationFrame(tick); };
+    requestAnimationFrame(tick);
+  }
+  function watchSpeed() {
+    if (slow || PRES || !heavy()) return;
+    let bad = 0, from = 0, last = 0, gaps = [];
+    const tick = t => {
+      if (document.hidden) { from = 0; gaps = []; return void setTimeout(() => requestAnimationFrame(tick), 1000); }
+      if (!from) from = t; else gaps.push(t - last);
+      last = t;
+      if (t - from > 1400 && gaps.length > 2) {
+        const mid = gaps.sort((a, b) => a - b)[gaps.length >> 1];
+        bad = mid > 70 ? bad + 1 : 0; from = 0; gaps = [];
+        if (bad >= 2) { slow = true; Deck.slow = true; return rest(); }
+        if (!bad && t > 30000) return;                       /* 반 분 동안 괜찮으면 그만 잰다 */
+      }
+      requestAnimationFrame(tick);
+    };
+    setTimeout(() => requestAnimationFrame(tick), 2500);     /* 처음 여는 동안의 끊김은 세지 않음 */
+  }
   function enter(n, dir, instant) {
     const prev = cur; cur = n;
+    rest();
     if (unlink) unlink();
     /* BG.persist: 모든 장이 한 캔버스에 늘 보이는 테마(줌 캔버스) — 장을 숨기지 않고 테마가 맡음 */
     if (!BG.persist) slides.forEach((s, j) => { if (j !== n && j !== prev) { s.classList.remove('on'); gsap.set(s, { autoAlpha: 0 }); } });
@@ -635,7 +668,7 @@
     const B = slides[n];
     const tl = build(n); tl.pause(0);
     let travel = 0;
-    try { travel = paced(() => BG.go(n, N, dir, instant || RM)) || 0; } catch (e) { console.warn(e); }
+    try { travel = paced(() => BG.go(n, N, dir, instant || RM || slow && heavy())) || 0; } catch (e) { console.warn(e); }
     document.documentElement.dataset.slide = n + 1;
     document.documentElement.dataset.layout = B.dataset.layout;
     if (instant || RM || prev < 0) {
@@ -817,6 +850,7 @@
     try { BG.init && BG.init({ N, slides, stage }); } catch (e) { console.warn('bg init', e); }
     const rawS = Number(QS.get('s'));
     const s0 = QS.get('s') && Number.isFinite(rawS) ? Math.max(0, Math.min(N - 1, Math.trunc(rawS) - 1)) : 0;
+    watchSpeed();
     if (QS.has('still')) { cur = -1; enter(s0, 1, true); return; }
     if (s0 > 0) { cur = -1; enter(s0, 1, true); /* 바로 시작한 장도 연출 재생 */ const tl = build(s0); tl.pause(0); playStep(0); }
     else enter(0, 1);

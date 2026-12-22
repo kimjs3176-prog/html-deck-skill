@@ -30,7 +30,6 @@ html[data-theme=briefing] .numi::before{content:"";display:block;height:10px;mar
 html[data-theme=briefing] .numi:nth-child(3n)::before{background:#C9AE80}
 html[data-theme=briefing] .numi .v{font-size:112px}
 html[data-theme=briefing] .numi .v .hl{-webkit-text-fill-color:var(--ink);color:var(--ink)}
-html[data-theme=briefing] .numi .k{order:-1}
 html[data-theme=briefing] .tline .dot{background:var(--bg);border-color:#5E8266;box-shadow:none}
 html[data-theme=briefing] .tline .st:nth-child(n+4) .when{color:#8A672F}
 html[data-theme=briefing] .tline .when{letter-spacing:.02em}

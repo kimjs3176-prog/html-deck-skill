@@ -160,6 +160,9 @@ html.nomenu #hud { display: none; }
 .numi .v { white-space: nowrap; font-size: 150px; font-weight: 900; letter-spacing: -.05em; line-height: 1; font-variant-numeric: tabular-nums; }
 .numi .v.m { font-size: 96px; }
 .numi .v.s { font-size: 66px; letter-spacing: -.03em; line-height: 1.08; }
+:where(.nums.low) :where(.numi) { border-top: 3px solid var(--line2); padding-top: 46px; }
+:where(.nums.low) .k { font-size: 38px; margin-top: 30px; }
+.nums.low .d { font-size: 28px; }
 .numi .v small { font-size: .4em; letter-spacing: -.01em; margin-left: 6px; font-weight: 800; }
 .numi .v .pre { font-size: .5em; margin-right: 8px; }
 .numi .k { font-size: 32px; font-weight: 700; margin-top: 18px; color: var(--ink); }
