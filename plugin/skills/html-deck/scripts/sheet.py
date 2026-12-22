@@ -17,6 +17,8 @@ for k, f in enumerate(fs):
     im = Image.open(os.path.join(src, f)).convert('RGB').resize((w, h), Image.LANCZOS)
     x, y = 8 + (k % cols) * (w + 8), 8 + (k // cols) * (h + 8)
     sheet.paste(im, (x, y))
-    ImageDraw.Draw(sheet).text((x + 8, y + 6), f[:-4], fill=(255, 230, 0))
+    d = ImageDraw.Draw(sheet)      # 밝은 테마에서도 보이게 어두운 바탕 위에 번호
+    d.rectangle((x, y, x + 26, y + 18), fill=(20, 20, 24))
+    d.text((x + 7, y + 4), f[:-4], fill=(255, 230, 0))
 sheet.save(out, quality=88)
 print(out)
