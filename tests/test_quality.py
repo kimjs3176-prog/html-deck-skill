@@ -66,3 +66,69 @@ def test_template_accent_is_refitted_when_theme_changes(tmp_path):
         out = build.build(str(p), str(tmp_path / f'{theme}.html'), theme, warn=lambda m: None)[0]
         ac = re.findall(r'--ac1:(#[0-9A-F]{6})', open(out, encoding='utf-8').read())[-1]
         assert tailor.contrast(ac, tailor.BG[theme]) >= 3, theme
+
+
+def test_tailor_matches_theme_json_metadata():
+    import json
+    for theme in build.THEME_NAMES:
+        with open(os.path.join(ROOT, 'themes', theme, 'theme.json'), encoding='utf-8') as f:
+            meta = json.load(f)
+        assert tailor.HOVER.get(theme, 'full') == meta['hover'], theme
+        assert (1 if theme in tailor.DARK else 0) == meta['dark'], theme
+
+
+def test_draft_edge_cases_and_section_numbers(tmp_path):
+    md = (
+        '# 문서 제목\n\n'
+        '머리말 본문\n\n'
+        '|  |  |\n|---|---|\n|  |  |\n\n'
+        '## 첫째\n\n| 항목 |\n|---|\n| 하나 |\n\n'
+        '## 둘째\n\n- 가\n- 나\n\n'
+        '## 셋째\n\n- 다\n- 라\n'
+    )
+    deck, _ = draft.make_deck(read(md, tmp_path), 'classic')
+    sec_nos = [s['no'] for s in deck['slides'] if s['layout'] == 'section']
+    assert sec_nos == ['01', '02', '03']
+    # 생성된 YAML 이 build.py 에서 오류 없이 빌드되어야 함
+    y = tmp_path / 'edge.yaml'
+    y.write_text(draft.dump_yaml(deck, [], 'edge.md'), encoding='utf-8')
+    build.build(str(y), str(tmp_path / 'edge.html'), warn=lambda m: None)
+
+
+def test_build_validation_and_unique_svg_ids(tmp_path):
+    p = tmp_path / 'v.yaml'
+    for bad in (
+        'slides:\n  - {layout: agenda, items: [a, b], current: nope}\n',
+        'slides:\n  - {layout: stats, items: [{value: 1, label: a, meter: bad}]}\n',
+        'slides:\n  - {layout: chart, chart: {labels: [a], series: [{name: s, data: [bad]}]}}\n',
+        'slides:\n  - {layout: network, center: A, nodes: [B], links: [[A, MISSING]]}\n',
+    ):
+        p.write_text(bad, encoding='utf-8')
+        with pytest.raises(build.DeckError):
+            build.build(str(p), str(tmp_path / 'x.html'), warn=lambda m: None)
+
+    p.write_text(
+        'footer: 궯\n'
+        'slides:\n'
+        '  - {layout: cover, title: 표지1, ring: A}\n'
+        '  - {layout: cover, title: 표지2, ring: B}\n'
+        '  - {layout: infographic, type: cycle, items: [a, b, c]}\n'
+        '  - {layout: infographic, type: cycle, items: [d, e, f]}\n',
+        encoding='utf-8',
+    )
+    out = build.build(str(p), str(tmp_path / 'u.html'), 'classic', warn=lambda m: None)[0]
+    html = open(out, encoding='utf-8').read()
+    rg_ids = re.findall(r'linearGradient id="(rg\d+)"', html)
+    ah_ids = re.findall(r'marker id="(ah\d+)"', html)
+    assert len(rg_ids) == 2 and len(set(rg_ids)) == 2
+    assert len(ah_ids) == 2 and len(set(ah_ids)) == 2
+    assert all(f'url(#{i})' in html for i in rg_ids + ah_ids)
+    # footer 전용 글자가 폰트 서브셋에 포함되는지 확인
+    import base64
+    import io
+    from fontTools.ttLib import TTFont
+    m = re.search(r'data:font/woff2;base64,([A-Za-z0-9+/=]+)', html)
+    assert m
+    font = TTFont(io.BytesIO(base64.b64decode(m.group(1))))
+    assert ord('궯') in font.getBestCmap()
+
