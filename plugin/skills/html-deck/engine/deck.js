@@ -53,6 +53,13 @@
     left: (tl, el, t) => tl.fromTo(el, { autoAlpha: 0, x: -48 }, { autoAlpha: 1, x: 0, duration: .8, ease: 'power3.out' }, t),
     right: (tl, el, t) => tl.fromTo(el, { autoAlpha: 0, x: 48 }, { autoAlpha: 1, x: 0, duration: .8, ease: 'power3.out' }, t),
     fade: (tl, el, t) => tl.fromTo(el, { autoAlpha: 0 }, { autoAlpha: 1, duration: .8, ease: 'power1.out' }, t),
+    versus: (tl, el, t) => {
+      const fills = $$('.vf', el), values = $$('.vv', el);
+      tl.fromTo(el, { autoAlpha: 0, y: 9 }, { autoAlpha: 1, y: 0, duration: .32, ease: 'power2.out' }, t);
+      if (fills.length) tl.fromTo(fills, { scaleX: 0 }, { scaleX: 1, duration: .56, ease: 'power3.out' }, t + .06);
+      return tl.fromTo(values, { autoAlpha: 0, y: 6 },
+        { autoAlpha: 1, y: 0, duration: .34, ease: 'power2.out' }, t + (fills.length ? .23 : .08));
+    },
     pop: (tl, el, t) => tl.fromTo(el, { autoAlpha: 0, scale: .86 }, { autoAlpha: 1, scale: 1, duration: .7, ease: 'back.out(1.6)' }, t),
     /* 흐림에서 또렷하게 (키노트풍) */
     blur: (tl, el, t) => tl.fromTo(el, { autoAlpha: 0, y: 14, filter: 'blur(14px)' }, { autoAlpha: 1, y: 0, filter: 'blur(0px)', duration: 1.1, ease: 'power2.out' }, t),

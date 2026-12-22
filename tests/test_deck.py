@@ -304,3 +304,31 @@ def test_export_writes_no_new_files_when_pptx_generation_fails(monkeypatch, expo
     assert pdf.read_bytes() == b'previous output'
     assert not Path(export_args.pptx).exists()
     assert sorted(p.name for p in Path(export_args.png).iterdir()) == ['03.png', 'photo.png']
+
+
+def test_comparison_visual_profiles_cover_all_themes():
+    from pathlib import Path
+
+    css = Path(ROOT, 'engine', 'comparison.css').read_text(encoding='utf-8')
+    found = set(_re.findall(r'^html\[data-theme=([a-z]+)\] \{\s*--cmp-panel:', css, _re.M))
+    assert found == set(build.THEME_NAMES)
+
+
+def test_versus_keeps_values_and_only_scales_comparable_rows():
+    s = {'left': {'name': '기존'}, 'right': {'name': '신규'}, 'rows': [
+        {'label': '시간', 'left': 48, 'right': 15, 'unit': '분'},
+        {'label': '정확도', 'left': '71%', 'right': '92%', 'unit': '%'},
+        {'label': '수수료', 'left': 0, 'right': 0},
+        {'label': '증감', 'left': -3, 'right': 9},
+        {'label': '범위', 'left': '4~6', 'right': 6},
+        {'label': '확인', 'left': None, 'right': '확인 중'},
+    ]}
+    markup = build.ig_versus(s, None)
+    assert markup.count('role="row"') == 7
+    assert markup.count('role="rowheader"') == 6
+    assert markup.count('class="vr vb"') == 3
+    assert markup.count('class="vf"') == 6
+    assert '--w:31.250%' in markup and markup.count('--w:0.000%') == 2
+    assert markup.count('data-a="versus" data-step="2"') == 6
+    assert '71%</span>' in markup and '%%' not in markup
+    assert '-3</span>' in markup and '4~6</span>' in markup and '확인 중</span>' in markup
