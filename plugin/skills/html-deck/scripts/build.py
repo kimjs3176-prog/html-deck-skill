@@ -66,6 +66,8 @@ def rt(s, keep=True):
         seg = seg.strip()
         wrap = None
         if keep:
+            # '6월 1일' '오전 8시' 가 줄 끝에서 갈라지지 않게
+            seg = re.sub(r'(\d월|오전|오후|제) (?=\d)', '\\1\u00a0', seg)
             plain = re.sub(r'(\*\*|==)', '', seg)
             k = seg.rfind(' ')
             if k > 0 and len(plain.split()) >= 3:
@@ -80,6 +82,8 @@ def rt(s, keep=True):
         seg = html.escape(seg, quote=False)
         seg = re.sub(r'\*\*(.+?)\*\*', r'<b>\1</b>', seg)
         seg = re.sub(r'==(.+?)==', r'<em class="hl">\1</em>', seg)
+        # 브라우저는 '1%도' 를 '1%' 와 '도' 사이에서 자른다
+        seg = re.sub(r'(?<![\w.,>])([\d.,]+[%℃][가-힣]{1,4})(?![가-힣])', r'<span class="nw">\1</span>', seg) if keep else seg
         seg = seg.replace('\x01', '<span class="nw">').replace('\x02', '</span>')
         out.append(seg)
     return '<br>'.join(out)
@@ -389,9 +393,14 @@ def L_cards(s, c):
     cs = s.get('cards') or []
     if not 1 <= len(cs) <= 6:
         raise DeckError('cards: 카드는 1~6장')
-    body = ''.join(card(x, 1, 'flip') for x in cs)
     cols = 3 if len(cs) == 6 else len(cs)
-    return head(s) + bd(f'<div class="cards n{len(cs)}" style="--n:{cols}">{body}</div>') + note(s, 2)
+    bare = 2 <= len(cs) <= 4 and not any(x.get(k) for x in cs for k in ('text', 'lottie', 'more'))
+    if bare and not any(x.get('icon') or x.get('no') for x in cs):      # 제목뿐이면 번호를 붙여 빈 위쪽을 채운다
+        cs = [x.copy() for x in cs]
+        for k, x in enumerate(cs, 1):
+            x['no'] = f'{k:02d}'
+    body = ''.join(card(x, 1, 'flip') for x in cs)
+    return head(s) + bd(f'<div class="cards n{len(cs)}{" bare" if bare else ""}" style="--n:{cols}">{body}</div>') + note(s, 2)
 
 
 def L_steps(s, c):
@@ -418,7 +427,7 @@ def L_steps(s, c):
         # 지나온 구간을 강조색으로 (마지막 완료·진행 중 단계까지)
         x2 = round(1000 * (last + .5) / len(it))
         rail = rail.replace('</svg>', f'<line class="done" x1="0" y1="3" x2="{x2}" y2="3" stroke="var(--ac1)" stroke-width="6" vector-effect="non-scaling-stroke"/></svg>')
-    return head(s) + bd(f'<div class="tline{" bare" if bare else ""}{" has-status" if any(x.get("status") for x in it) else ""}" style="--n:{len(it)}">{rail}{body}</div>') + note(s, 2)
+    return head(s) + bd(f'<div class="tline{" bare" if bare else ""}{" long" if bare and max(len(plain_text(x.get("title") or "")) for x in it) > 8 else ""}{" has-status" if any(x.get("status") for x in it) else ""}" style="--n:{len(it)}">{rail}{body}</div>') + note(s, 2)
 
 
 STATUS = {'done': '완료', 'now': '진행 중', 'next': '예정', 'plan': '계획'}

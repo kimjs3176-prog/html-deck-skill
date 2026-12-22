@@ -641,7 +641,7 @@ def divided(parts):
 
 def named_values(t):
     """'만족도: 급식(82점), 시설(71점), 통학(64점)' · '시설 45백만원, 인력 96백만원' → (머리말, [(이름, 값)], 단위). 셋 이상, 단위가 같을 때만."""
-    pat = re.compile(r'([가-힣A-Za-z][가-힣A-Za-z·/ ]{0,11}?)\s*[(（:：]?\s*(\d[\d,]*(?:\.\d+)?)\s*' + UNIT + r'\s*[)）]?\s*(?:[,·/]\s*|$|(?=\s*(?:등|으로|로|이며)))')
+    pat = re.compile(r'([가-힣A-Za-z][가-힣A-Za-z·/ ]{0,11}?)\s*[(（:：]?\s*(\d[\d,]*(?:\.\d+)?)\s*' + UNIT + r'\s*[)）]?\s*(?:[,·/]\s*|$|(?=\s*(?:등|으로|로|이며|순)))')
     k = next((m.start() for m in pat.finditer(t)), None)
     if k is None:
         return None
@@ -773,6 +773,8 @@ def nums_in(t):
         v, unit = m.group(1).rstrip(','), re.sub(r'\s', '', m.group(2))
         if unit in ('개월', '년') and re.match(r'\s*차', t[m.end():]) or unit == '년' and re.search(r"['’‘]\s*$", t[:m.start()]):
             continue
+        if unit == '대' and re.fullmatch('[1-9]0', v) and re.search(r'(?:^|[,·(~]|특히|연령|이하|[1-9]0대)\s*$', t[:m.start()]):      # '20대는' 은 나이
+            continue
         if unit == '일' and re.search(r'\d\s*월\s*$', t[:m.start()]):      # 날짜
             continue
         if unit == '분' and re.search(r'\d\s*시\s*$', t[:m.start()]):      # 시각
@@ -866,12 +868,23 @@ def when_of(t):
     m = WHEN_TAIL.search(t)
     if m and t[:m.start()].strip():
         return tidy(m.group(1)), t[:m.start()].strip()
+    m = re.match(r'^([^:：]{1,20}?)\s*[:：]\s*(\S.*)$', t)      # '모집: 2월' '지원: 4월 ~ 10월'
+    if m and re.fullmatch(r'(?:(?:19|20)\d{2}\s*[년.]?\s*)?(?:' + PERIOD + r'|\d{1,2}\s*월\s*\d{1,2}\s*일)(?:\s*[~∼–-]\s*(?:' + PERIOD + r'))?', m.group(2).strip()):
+        return tidy(m.group(2)), m.group(1)
     return '', t
 
 
 COUNT = ('일', '회', '주', '년', '명', '개', '곳', '분', '시간', '개월', '대', '종', '건', '개소')
 TAG = re.compile(r'^[(（\[]\s*([^()（）\[\]]{1,10})\s*[)）\]]\s*(\S.*)$')
 TASK = re.compile(r'^(.{2,}?)\s*[(（]\s*(?:담당\s*[:：]?\s*)?([^,()（）:：]{2,14}?)\s*(?:[,/]\s*([^()（）]*?(?:까지|월|일|중|초|말)[^()（）]*?))?\s*[)）]\s*\.?$')
+
+
+def value_rows(texts):
+    """'20대 65점' '30대 69점' … 처럼 줄마다 이름과 값 하나, 단위가 모두 같을 때 (넷 이상) → named_values 와 같은 모양"""
+    got = [re.match(r'^(\S.{0,17}?)\s*(?:[:：]\s*|[(（]\s*|\s)(\d[\d,]*(?:\.\d+)?)\s*' + UNIT + r'\s*[)）]?\.?$', t.strip()) for t in texts]
+    if not 4 <= len(got) <= 10 or not all(got) or len({m.group(3) for m in got}) != 1 or got[0].group(3) in ('일', '월', '년', '분기') or len({m.group(1) for m in got}) != len(got):
+        return None
+    return '', [(m.group(1).strip(), m.group(2)) for m in got], re.sub(r'\s', '', got[0].group(3))
 
 
 def year_series(texts):
@@ -926,6 +939,10 @@ def number_item(t, n, unit=True):
     else:
         lab = label_without(t, n)
         more = lost_text(t, n, lab)
+    ch = change_of(t) if '→' in t else None
+    if ch and not more:
+        more = re.sub(r'\s*→\s*', ' → ', t[CHANGE.search(t).start():]).strip(' ().')
+    lab = re.sub(r'\s*[(（][^()（）]*$', '', lab) or lab                # '상점 개설(점포당' → 상점 개설
     it = {'value': n[0], 'unit': n[1] if unit else None, 'label': lab, 'desc': more}
     return {k: v for k, v in it.items() if v}
 
@@ -1084,7 +1101,18 @@ def plan_unit(u, part):
                              rows=[[clip(m.group(1), 40), m.group(2)] + ([(m.group(3) or '-').strip()] if due else []) for m in tk], notes=notes), '할 일과 담당 → 표(table)'
 
     # 이름 붙은 값 셋 이상 → 가로 막대
-    nv = named_values(texts[0]) if len(texts) == 1 and not items[0]['sub'] else None
+    nv = named_values(texts[0]) if len(texts) == 1 and not items[0]['sub'] else value_rows(texts) if not any(i['sub'] for i in items) else None
+    if not texts and len(u['paras']) == 1 and (head_ or part):      # '분야별로는 공원 81점, 교통 76점, … 순이었다'
+        nv = named_values(u['paras'][0])
+        if nv:
+            nv = (re.sub(r'(?:로)?(?:는|은)$', '', nv[0]),) + nv[1:]
+            if len(nv[0]) > 14 or len(nv[1]) < 4:
+                nv = None
+        if nv and nv[2] == '%' and len(nv[1]) <= 4:
+            return 'infographic', dict(base, layout='infographic', type='rings', title=headline(head_ or part), items=[{'value': v, 'label': short(n, 18)} for n, v in nv[1]], notes=notes), '늘어놓은 비율 → 인포그래픽 rings'
+        head_ = head_ or part if nv else head_
+        if nv and nv[0]:
+            head_, nv = f'{head_}: {nv[0]}', ('',) + nv[1:]
     if nv and not (nv[2] == '%' and len(nv[1]) <= 4):
         t_ = short(head_ if head_ and head_ != part else nv[0] or part, 36)
         return 'chart', dict({'kicker': short(part, 20)} if part and part != t_ else {}, layout='chart', title=t_,
@@ -1183,12 +1211,13 @@ def plan_unit(u, part):
         return 'steps', dict(base, layout='steps', title=title, items=[{k: v for k, v in x.items() if v} for x in st], notes=notes), '시기 목록 → steps'
 
     # 절차·순서 → 단계
-    if 3 <= len(texts) <= 6 and re.search(r'절차|순서|흐름|과정|진행 방법|신청 방법|이용 방법', head_) and not any(nums_in(t) for t in texts):
+    if 3 <= len(texts) <= 6 and re.search(r'절차|순서|흐름|과정|진행 방법|(?:설치|사용|이용|신청|접수|참여|가입|조리|작성|등록|예약|준비) ?방법|하는 (?:방)?법', head_) and not any(nums_in(t) for t in texts):
         st = []
         for i in items:
-            h, tail = (i['text'].split(':', 1) + [''])[:2] if ':' in i['text'][:20] else _split_head(i['text'], 14)
+            whole_ = len(i['text']) <= 24 and SENT.search(i['text'])      # '휴대전화 인증을 합니다.' 는 자르지 않는다
+            h, tail = (i['text'].split(':', 1) + [''])[:2] if ':' in i['text'][:20] else (i['text'].rstrip('.'), '') if whole_ else _split_head(i['text'], 14)
             tail = tail.strip(' ,.…') or (i['sub'][0] if i['sub'] else '')
-            st.append({k: v for k, v in {'title': short(h.strip(), 16), 'text': clip(tail, 30) if tail else ''}.items() if v})
+            st.append({k: v for k, v in {'title': short(h.strip(), 24 if whole_ else 16), 'text': clip(tail, 30) if tail else ''}.items() if v})
         return 'steps', dict(base, layout='steps', title=title, items=st, notes=notes), '절차·순서 → steps'
 
     # '(시설) …' '(인력) …' 처럼 갈래 이름이 앞에 붙은 항목 → 갈래마다 카드
@@ -1257,9 +1286,14 @@ def plan_unit(u, part):
             return 'big', dict(base, layout='big', value=n[0], unit=n[1], title=title, lead=lead, notes=notes), '숫자 하나 → big(한 방)'
         return 'big', dict(base, layout='big', value=n[0], unit=n[1], title=title.rstrip('.'), notes=notes), '숫자 하나 → big(한 방)'
 
+    # '만족도는 72.4점으로 지난해보다 3.1점 올랐다' → 지금 값을 크게
+    now = re.match(r'^[^\d,.]{2,24}(?:은|는|이|가)\s*(?:약|평균|총)?\s*(?=\d)', u['paras'][0]) if len(u['paras']) == 1 and not texts else None
+    if now and len(whole) == 2 and len(u['paras'][0]) <= 60 and re.search(r'(?:보다|대비)\s*\d[\d,.]*\s*' + UNIT, u['paras'][0]):
+        return 'big', dict({'kicker': short(head_ or part, 20)} if head_ or part else {}, layout='big', value=whole[0][0], unit=whole[0][1], title=u['paras'][0].rstrip('.'), notes=notes), '지금 값과 변화 → big(한 방)'
+
     # 글 한 단락이 백분율·배수를 내세우며 시작하면 그 수를 크게
     first = re.split(r'(?<=[^\d\s][.!?])\s+', u['paras'][0], maxsplit=1) if len(u['paras']) == 1 and not texts else []
-    if first and len(nums_in(first[0])) == 1 and nums_in(first[0])[0][1] in ('%', '퍼센트', '배') and len(first[0]) <= 60:
+    if first and nums_in(first[0]) and (len(nums_in(first[0])) == 1 or first[0].find(nums_in(first[0])[0][0]) <= 8) and nums_in(first[0])[0][1] in ('%', '퍼센트', '배') and len(first[0]) <= 60:
         n = nums_in(first[0])[0]
         return 'big', dict(base if head_ else {'kicker': short(part, 20)} if part else {}, layout='big', value=n[0], unit=n[1], title=first[0].rstrip('.') if not head_ else title,
                            lead=clip((first[1] if len(first) > 1 else '') if not head_ else u['paras'][0], 90), notes=notes), '앞세운 백분율 → big(한 방)'
@@ -1336,6 +1370,9 @@ def headline(t, n=36):
 
 def make_deck(blocks, theme='stage', src=''):
     blocks = press_head(blocks)
+    for i, b in enumerate(blocks[1:3], 1):      # 제목 바로 아래 '학습 목표' + 목록 → 그 목록의 제목
+        if b[0] == 'p' and blocks[0][0] == 'h' and isinstance(b[2], str) and len(b[2]) <= 14 and not re.search(r'[.!?:：다요]$|\d', b[2].strip()) and i + 1 < len(blocks) and blocks[i + 1][0] in ('li', 'n', 'table'):
+            blocks[i] = ('h', max(2, min([x[1] for x in blocks[1:] if x[0] == 'h'] or [2])), b[2])
     cover = {k: next((b[2] for b in blocks[1:3] if b[0] == k), '') for k in ('sub', 'note')}      # pptx 표지의 부제와 노트
     blocks = [b for i, b in enumerate(blocks) if not (0 < i < 3 and b[0] in cover)]
     title, parts = units_of(blocks)
@@ -1364,7 +1401,7 @@ def make_deck(blocks, theme='stage', src=''):
             contact = '\n'.join(bits)
             parts, named = parts[:-1], named[:-1]
     if len(named) >= 3:
-        slides.append({'layout': 'agenda', 'title': '목차', 'items': [short(p['name'], 24) for p in named[:8]]})
+        slides.append({'layout': 'agenda', 'title': '목차', 'items': [short(re.sub(r'\s*[:：]\s*(?:총|약)?\s*\d.*$', '', p['name']), 24) for p in named[:8]]})
         why.append(f'큰 제목 {len(named)}개 → agenda(목차)')
     sec_no = 0
     for p in parts:
@@ -1376,7 +1413,11 @@ def make_deck(blocks, theme='stage', src=''):
             if not (u['head'] or has_body(u)):
                 continue
             lay, sl, reason = plan_unit(u, p['name'])
+            if lay == 'stats' and {'원', '만원'} <= {i.get('unit') for i in sl['items']}:      # '4억 5,000만 원' 곁의 '8,000 만원' 은 같은 모양으로
+                sl['items'] = [dict(i, value=i['value'] + '만', unit='원') if i.get('unit') == '만원' else i for i in sl['items']]
             aside = next((t for t in u['quotes'] + u['paras'] if len(t) <= 64), '')
+            if '→' in aside and all(w.strip() in str(sl.get('items')) for w in aside.split('→')):      # 단계를 그대로 되풀이한 줄
+                aside = ''
             if aside and not sl.get('note') and u['items'] and lay in ('cards', 'stats', 'steps', 'chart', 'table', 'plan', 'infographic') and aside not in str({k: v for k, v in sl.items() if k != 'notes'}):
                 sl['note'] = aside
             sl = {kk: vv for kk, vv in sl.items() if vv not in (None, '', [])}

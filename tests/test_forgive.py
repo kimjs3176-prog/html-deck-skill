@@ -60,3 +60,9 @@ def test_unclear_ones_are_explained(tmp_path, slide, msg):
 
 def test_missing_icon_is_reported(tmp_path):
     assert any('아이콘 "usres"' in w and 'users' in w for w in make(tmp_path, '{layout: cards, cards: [{title: 가, icon: usres}]}')[1])
+
+
+def test_title_only_cards_are_numbered_without_warnings(tmp_path):
+    h, got = make(tmp_path, '{layout: cards, title: 할 일, cards: [하나, 둘, 셋]}')
+    assert got == [] and '>01<' in h and '>03<' in h and 'n3 bare' in h
+    assert 'bare' not in make(tmp_path, '{layout: cards, cards: [{title: 가, text: 나}, 다]}')[0]

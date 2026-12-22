@@ -437,7 +437,7 @@
     const box = vs[0].closest('.nums');
     /* 셋 이상이고 값이 길어('4조 2,000억원') 많이 작아졌으면 옆으로 나누지 않고 한 줄에 하나씩 크게 놓는다 */
     const size = () => Math.min(...vs.map(v => parseFloat(getComputedStyle(v).fontSize)));
-    if (box && vs.length > 2 && size() < top * .75 && !$('.meter, .spark, .gauge', box)) {
+    if (box && vs.length > 2 && size() < 96 && vs.some(v => v.textContent.trim().length > 5) && !$('.meter, .spark, .gauge', box)) {
       box.classList.add('list');
       vs.forEach(v => { v.style.fontSize = '116px'; v.style.lineHeight = 1.08; });
       const q = fit();
@@ -479,14 +479,18 @@
   /* 마지막 두 어절은 빌드가 붙임 칸(nbsp)으로 묶는다. 칸이 좁아 그 묶음이 한 줄에 안 들어가면 낱말 가운데가 갈라지므로 풀어 준다 */
   const NB = String.fromCharCode(160);
   function unglue(s) {
-    $$('.title, .lead, blockquote, .note', s).forEach(el => {
-      if (!el.textContent.includes(NB)) return;
+    const w = document.createTreeWalker(s, NodeFilter.SHOW_TEXT), boxes = new Map();
+    while (w.nextNode()) {
+      if (!w.currentNode.data.includes(NB)) continue;
+      let el = w.currentNode.parentElement;
+      while (el !== s && getComputedStyle(el).display === 'inline') el = el.parentElement;
+      boxes.has(el) ? boxes.get(el).push(w.currentNode) : boxes.set(el, [w.currentNode]);
+    }
+    boxes.forEach((nodes, el) => {
       el.style.overflowWrap = 'normal';
       const over = el.scrollWidth > el.clientWidth + 1;
       el.style.overflowWrap = '';
-      if (!over) return;
-      const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-      while (w.nextNode()) w.currentNode.data = w.currentNode.data.split(NB).join(' ');
+      if (over) nodes.forEach(n => { n.data = n.data.split(NB).join(' '); });
     });
   }
 
@@ -911,7 +915,7 @@
   }
   function boot() {
     if (PRES) return;
-    slides.forEach(unglue); slides.forEach(fitTitle); slides.forEach(fitNums); slides.forEach(fitBody);
+    slides.forEach(unglue); slides.forEach(fitTitle); slides.forEach(fitNums); slides.forEach(fitBody); slides.forEach(unglue);
     MODE === 'present' ? startPresent() : startScroll();
   }
   (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(() => requestAnimationFrame(boot));

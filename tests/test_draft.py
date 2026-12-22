@@ -431,3 +431,54 @@ def test_labels_and_side_text_survive():
                                ('h', 2, '현행과 개선'), ('li', 1, '현행: 종이 접수'), ('li', 1, '평균 5일'), ('li', 1, '개선: 온라인 접수'), ('li', 1, '평균 1일')])
     a, b = deck['slides'][1:3]
     assert a['items'][0]['desc'] == '지난해보다 많음' and (b['before']['items'], b['after']['items']) == (['평균 5일'], ['평균 1일'])
+
+
+def test_survey_manual_and_plan_drafts():
+    deck, _ = draft.make_deck(draft.read_md("""# 조사 결과
+## 주요 결과
+전반적 만족도는 72.4점으로 지난해보다 3.1점 올랐다.
+## 분야
+분야별로는 공원·녹지 81점, 대중교통 76점, 문화시설 68점, 주차 54점 순이었다.
+## 연령별 만족도
+- 20대 65점
+- 30대 69점
+- 40대 73점
+- 60대 이상 80점
+## 과제
+주차장 확충(41%), 버스 노선(23%), 도서관(15%), 기타(21%)
+## 시사점
+20대는 문화시설 이용이 가장 적었다.
+"""))
+    s = deck['slides'][2:]
+    assert (s[0]['layout'], s[0]['value'], s[0]['unit']) == ('big', '72.4', '점')
+    assert s[1]['chart']['labels'] == ['공원·녹지', '대중교통', '문화시설', '주차'] and s[1]['chart']['series'][0]['data'] == [81, 76, 68, 54]
+    assert s[2]['chart']['labels'] == ['20대', '30대', '40대', '60대 이상'] and s[2]['chart']['unit'] == '점'
+    assert s[3]['type'] == 'rings' and [i['value'] for i in s[3]['items']] == ['41', '23', '15', '21']
+    assert s[4]['layout'] == 'big' and 'value' not in s[4]                    # 20대는 나이
+    assert draft.nums_in('버스 20대 운영') == [('20', '대')]
+    deck, _ = draft.make_deck(draft.read_md("""# 이전 안내
+준비물
+- 사번
+- 휴대전화
+## 설치 방법
+1. 설치 파일을 받습니다.
+2. 사번으로 로그인합니다.
+3. 휴대전화 인증을 합니다.
+## 추진 일정
+- 모집: 2월
+- 지원: 4월 ~ 10월
+- 평가: 11월
+## 소요 예산: 총 6억 5,000만원
+- 상점 개설비(점포당) 4억 5,000만원
+- 교육비 1억 2,000만원
+- 운영비 8,000만원
+## 기대 효과
+- 매출 평균 20% 증가
+- 온라인 점포 비율 12% → 35%
+"""))
+    s = deck['slides'][1:]
+    assert s[0]['items'] == ['준비물', '설치 방법', '추진 일정', '소요 예산', '기대 효과'] and s[1]['title'] == '준비물'
+    assert s[2]['layout'] == 'steps' and s[2]['items'][2]['title'] == '휴대전화 인증을 합니다'
+    assert [(i['when'], i['title']) for i in s[3]['items']] == [('2월', '모집'), ('4월~10월', '지원'), ('11월', '평가')]
+    assert {i['unit'] for i in s[4]['items']} == {'원'} and s[4]['items'][2]['value'] == '8,000만'
+    assert s[5]['items'][1]['desc'] == '12% → 35%'

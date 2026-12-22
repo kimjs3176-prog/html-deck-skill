@@ -213,12 +213,23 @@ const url = q => pathToFileURL(file).href + q;
       const s = document.querySelector('.slide.on'), out = [];
       const sel = 'h1,h2,h3,p,li,figcaption,blockquote,cite,.kicker,.k,.d,.thanks';
       s.querySelectorAll('.tbl').forEach(el => { if (el.scrollHeight > el.clientHeight + 4) out.push(['잘림', '표의 아래쪽 줄']); });
+      /* 글이 카드·칸 밖으로 나가 잘리는지: 글자가 차지한 자리를 잘라 내는 상자와 견준다 */
+      s.querySelectorAll(sel + ',.v,.td,.lbl,.when,.rv,.fb b,.fl').forEach(el => {
+        if (el.closest('svg,.more') || !el.textContent.trim() || getComputedStyle(el).visibility === 'hidden') return;
+        const rg = document.createRange(); rg.selectNodeContents(el); const a = rg.getBoundingClientRect(), em = parseFloat(getComputedStyle(el).fontSize) * .35;
+        if (!a.width) return;
+        for (let b = el; b && b !== s; b = b.parentElement) {
+          const cs = getComputedStyle(b);
+          if (cs.overflowX === 'visible' && cs.overflowY === 'visible') continue;
+          const r = b.getBoundingClientRect();
+          if (a.right > r.right + 2 || a.left < r.left - 2 || a.bottom > r.bottom + em || a.top < r.top - em) { out.push(['잘림', el.textContent.trim().slice(0, 30)]); break; }
+        }
+      });
       s.querySelectorAll(sel).forEach(el => {
         if (el.closest('svg') || !el.textContent.trim()) return;
         const rc = el.getBoundingClientRect(), st = document.getElementById('stage').getBoundingClientRect(), k = st.width / 1920;
         const x = (rc.left - st.left) / k, y = (rc.top - st.top) / k, x2 = (rc.right - st.left) / k, y2 = (rc.bottom - st.top) / k;
         if (rc.width && (x < -2 || y < -2 || x2 > 1922 || y2 > 1082)) out.push(['넘침', el.textContent.trim().slice(0, 30)]);
-        if (el.scrollWidth > el.clientWidth + 2 && getComputedStyle(el).overflow !== 'visible') out.push(['잘림', el.textContent.trim().slice(0, 30)]);
         /* 마지막 줄에 한 어절만 남았는지 */
         const rg = document.createRange(), words = [];
         const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);

@@ -54,3 +54,22 @@ def test_text_goes_into_pdf_and_editable_pptx(tmp_path):
     assert a.shapes.title.text_frame.text.replace('\v', '\n') == '창구를\n하나로 모읍니다'
     assert '3.2배' in [s.text_frame.text for s in b.shapes] and b.notes_slide.notes_text_frame.text == '여기서 잠깐'
     assert not [s for s in b.shapes if s.shape_type == 13]          # 그림은 배경이라 글을 고를 때 걸리지 않는다
+
+
+def test_check_sees_clipped_text_and_columns_stay_even(tmp_path):
+    """카드 밖으로 나가 잘린 글을 점검이 잡아내고, 끝 두 어절이 길어도 칸을 밀거나 잘리지 않는다."""
+    if not shutil.which('node') or subprocess.run(['node', '-e', "require('fs').accessSync(require('playwright').chromium.executablePath())"], capture_output=True).returncode:
+        pytest.skip('node·Playwright 없음')
+    long = [{'title': t} for t in ('사내 포털에서 설치 파일을 받습니다', '사번과 비밀번호로 로그인합니다', '휴대전화 인증을 합니다', '부서 대화방에 들어갑니다')]
+    y = tmp_path / 'd.yaml'
+    y.write_text(yaml.safe_dump({'slides': [{'layout': 'cards', 'title': '카드', 'cards': long}, {'layout': 'steps', 'title': '차례', 'items': long}]}, allow_unicode=True), encoding='utf-8')
+    h = build.build(str(y), str(tmp_path / 'd.html'), 'classic', warn=lambda m: None)[0]
+    check = lambda f: subprocess.run(['node', os.path.join(os.path.dirname(build.__file__), 'check.js'), f], capture_output=True, text=True, timeout=110)   # noqa: E731
+    r = check(h)
+    assert r.returncode == 0 and '문제 0개' in r.stdout, r.stdout
+    page = open(h, encoding='utf-8').read()
+    bad = tmp_path / 'bad.html'
+    bad.write_text(page.replace('</head>', '<style>.card.deck h3{white-space:nowrap!important}</style></head>', 1), encoding='utf-8')
+    r = check(str(bad))
+    assert r.returncode == 1 and '1장 잘림' in r.stdout, r.stdout
+    assert subprocess.run(['node', os.path.join(os.path.dirname(build.__file__), 'check.js'), h, '--slides', '1'], capture_output=True, text=True).returncode == 2
