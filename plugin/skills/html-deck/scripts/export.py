@@ -16,6 +16,7 @@ import argparse
 from contextlib import ExitStack
 import json
 import os
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -220,7 +221,10 @@ def to_pptx_edit(html_path, bare, texts, out):
                     if run['a'] < .98:
                         clr = pr.find('.//' + qn('a:srgbClr'))
                         etree.SubElement(clr, qn('a:alpha')).set('val', str(round(run['a'] * 100000)))
-                    pr.set('spc', str(round((run['gap'] - run['size'] * (.06 if run['size'] >= 48 else .03)) * 50)))
+                    # 한글은 맑은 고딕이 더 넓어 조금 더 좁힌다. 숫자는 폭이 비슷하므로 그대로(더 좁히면 서로 겹친다)
+                    ko, big = len(re.findall('[가-힣]', run['t'])), run['size'] >= 48
+                    pull = (.06 if big else .03) if ko * 2 > len(run['t'].strip()) else .02 if ko else 0
+                    pr.set('spc', str(round((run['gap'] - run['size'] * pull) * 50)))
                     pr.set('lang', 'ko-KR')
                     face = '바탕' if run['font'].startswith(SERIF) else '맑은 고딕'
                     for tag in ('a:latin', 'a:ea', 'a:cs'):
