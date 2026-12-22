@@ -858,3 +858,16 @@ def test_bold_name_then_text_in_word_and_odt(tmp_path):
         assert "['가구 수리', '낡은 의자를 고칩니다']" in got and "['주문 제작', '문패, 책꽂이']" in got
     assert '모두 굵은 한 줄은 그대로 둡니다' in str(draft.read_any(str(p)))
     assert draft.named_line([('강조', True), ('가 문장 안에 있다', False)]) is None
+
+
+def test_square_marks_as_check_boxes(tmp_path):
+    ss = slides('사다리 작업\n\n작업 전 확인\n□ 발판이 미끄럽지 않은가\n□ 바닥이 평평한가\n□ 안전모를 썼는가\n\n하지 말 것\n× 맨 위 발판에 올라서기\n× 둘이 오르기\n× 물건을 들고 오르기\n', tmp_path, 'txt')
+    a, b = [s for s in ss if s['layout'] == 'cards']
+    assert a['title'] == '작업 전 확인' and [x['title'] for x in a['cards']] == ['발판이 미끄럽지 않은가', '바닥이 평평한가', '안전모를 썼는가']
+    assert b['title'] == '하지 말 것' and all(x['title'].startswith('×') for x in b['cards'])
+
+
+def test_from_first_to_now():
+    t = '처음 10명에서 지금 34명으로'
+    n = draft.best_num(draft.nums_in(t), t)
+    assert n == ('34', '명') and draft.number_item(t, n)['label'] == '지금'

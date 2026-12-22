@@ -158,6 +158,11 @@ def read_md(text):
     lead_ = re.compile(r'^(\s*)\*\*([^*\n:：]{2,16}?)\s*[:：]?\*\*\s*[:：]?[ \t]+(\S[^\n]{2,70})$', re.M)
     if len(lead_.findall(text)) >= 2 and re.search(lead_.pattern + r'\s*\n\s*\*\*', text, re.M):      # '**가구 수리** 낡은 의자를 …' 가 이어지면 이름: 설명
         text = lead_.sub(lambda m: f'{m[1]}{m[2]}: {m[3]}', text)
+    if re.search(r'^\s*□', text, re.M) and not re.search(r'^\s*[○◦]', text, re.M):      # '□ 안전모를 썼는가' 가 셋 이상 붙어 있기만 하면 보고서의 요점이 아니라 확인란
+        runs = re.findall(r'(?:^[ \t]*□.*(?:\n|\Z))+', text, re.M)
+        if all(x.count('□') >= 3 for x in runs) and all(len(y) <= 40 for x in runs for y in x.splitlines()):
+            text = re.sub(r'^([ \t]*)□\s*', r'\1- ', text, flags=re.M)
+    text = re.sub(r'^([ \t]*)([×✕✗]\s+\S)', r'\1- \2', text, flags=re.M)
     text = tabbed(clean_md(text))
     blocks, rows = [], []
     # 보고서식(□ ○ 를 쓰는 글)이면 '-' 는 세부 항목
@@ -1154,7 +1159,7 @@ def best_num(ns, t=''):
     ns = [n for n in ns if n in out] or ns
     if len(ns) > 1 and ns[0][1] == ns[1][1] and re.search(re.escape(ns[0][0]) + r'\s*' + re.escape(ns[0][1]) + r'\s*(?:중|가운데)(?:에서?)?\s', t):      # '128곳 가운데 31곳이 비어 있다' 는 31곳
         return ns[1]
-    if re.search(r'→|에서\s*\d', t) and len(ns) > 1:       # '12명 → 31명' '41%에서 57%로' 는 바뀐 뒤의 값
+    if re.search(r'→|에서\s*(?:지금(?:은)?\s*|현재\s*|올해\s*)?(?:약\s*)?\d', t) and len(ns) > 1:       # '12명 → 31명' '41%에서 57%로' 는 바뀐 뒤의 값
         return ns[-1]
     if ns[-1][1] == '원' and len(ns) > 1 and re.search(re.escape(ns[-1][0]) + r'\s*원\s*$', t):      # '기본 30분 1,000원' 은 값이 1,000원
         return ns[-1]
@@ -1380,6 +1385,8 @@ def number_item(t, n, unit=True):
     if ch and not more:
         more = re.sub(r'\s*→\s*', ' → ', t[CHANGE.search(t).start():]).strip(' ().')
     lab = re.sub(r'\s*[(（][^()（）]*$', '', lab) or lab                # '상점 개설(점포당' → 상점 개설
+    if lab in ('처음', '시작', '처음에') and n != nums_in(t)[0]:      # '처음 10명에서 지금 34명으로' 의 34명은 지금 값
+        lab = '지금'
     lim = re.search(re.escape(n[0]) + r'\s*' + re.escape(n[1]) + r'\s*(이내|이하|이상|미만|초과)[\s.)]*$', t)      # '3일 이내' 의 '이내' 는 이름이 아니라 값에 붙는 말
     if lim and unit:
         lab = re.sub(r'\s*' + lim.group(1) + '$', '', lab)
