@@ -13,7 +13,7 @@ DOT = re.compile(r'^[\uf000-\uf0ff•●▪▸►∙o*–-]\s+')
 SENT_END = re.compile(r'[.!?다요]$')
 UNITS = r'(?:년|월|일|시|분|초|개|곳|명|건|회|차|번|점|원|억|만|천|백|조|대|동|층|단계|가지|주|배|위|쪽|장|세|인|학년|학기|학급|강|분기|퍼센트|여)'
 # 줄 첫머리에 홀로 설 수 없는 말 — 낱말 가운데에서 줄이 바뀐 것
-TAIL = re.compile(r'^(?:을|를|은|는|의|에|에서|에게|으로|까지|부터|니다|습니다|합니다|입니다|됩니다|했다|한다|된다|였다|었다|하고|하며|하여|하는|되어|되는)(?=[\s.,!?)]|$)')
+TAIL = re.compile(r'^(?:을|를|은|는|의|에|에는|에도|에서|에서는|으로는|이지만|이며|이고|이라는|이라고|처럼|마다|에게|으로|까지|부터|니다|습니다|합니다|입니다|됩니다|했다|한다|된다|였다|었다|하고|하며|하여|하는|되어|되는)(?=[\s.,!?)]|$)')
 
 
 def words_of(path):
@@ -40,7 +40,7 @@ def words_of(path):
 def looks_of(path, pages):
     """쪽마다 글 토막의 꾸밈 [(x0, x1, 가운데 y, 크기, 굵게, 색, 글)] — 제목을 알아보는 데 쓴다. 못 얻으면 빈 목록."""
     try:
-        raw = subprocess.run(['pdftohtml', '-xml', '-i', '-stdout', path], capture_output=True, check=True).stdout.decode('utf-8', 'replace')
+        raw = subprocess.run(['pdftohtml', '-xml', '-i', '-zoom', '6', '-stdout', path], capture_output=True, check=True).stdout.decode('utf-8', 'replace')
     except (OSError, subprocess.CalledProcessError):
         return [[] for _ in pages]
     font, out = {}, []
@@ -69,7 +69,7 @@ class Line:
             if self.segs:
                 a, b, s = self.segs[-1]
                 gap = x0 - b
-                if gap <= self.h * 1.05 or len(self.segs) == 1 and MARK.match(s) and gap < self.h * 3:
+                if gap <= self.h * (1.05 if self.h < 34 else .42) or len(self.segs) == 1 and MARK.match(s) and gap < self.h * 3:
                     self.segs[-1] = (a, x1, s + ('' if gap < self.h * .06 else ' ') + t)
                     continue
             self.segs.append((x0, x1, t))
@@ -77,6 +77,7 @@ class Line:
         self.x0, self.x1 = self.segs[0][0], self.segs[-1][1]
         self.first_w = ws[0][2] - ws[0][0]
         self.size, self.bold, self.color, self.trail = self.h / 1.3, False, '', None
+        self.edge = 0                             # 두 단일 때 그 단의 오른쪽 끝
 
     def dress(self, looks):
         mine = [t for t in looks if abs(t[2] - self.y) < self.h * .35 and t[1] > self.x0 - 2 and t[0] < self.x1 + 2]
@@ -230,9 +231,53 @@ class Ruled:
         pass
 
 
+def two_columns(ws, width, no):
+    """두 단으로 짠 쪽 → 왼 단을 다 읽고 오른 단. 두 단이 아니면 None"""
+    best = None
+    for g in range(int(width * .42), int(width * .58), 3):
+        n = sum(w[0] < g + 3 and w[2] > g - 3 for w in ws)
+        if best is None or n < best[0]:
+            best = (n, g)
+    g = best[1]
+    cut = sorted((w[1] + w[3]) / 2 for w in ws if w[0] < g + 3 and w[2] > g - 3)
+    if len(ws) < 60 or len(cut) > len(ws) * .3:
+        return None
+    band, prose = {}, False
+    for w in ws:                                  # 가운데를 가로지르는 줄(제목·표)로 나뉜 토막
+        y = (w[1] + w[3]) / 2
+        h = (w[3] - w[1]) * .4
+        k = next((i for i, c in enumerate(cut) if y < c + h), len(cut))
+        cross = any(abs(y - c) <= h for c in cut)
+        band.setdefault((k, not cross), []).append(w)
+    out = []
+    for (k, free), part in sorted(band.items(), key=lambda t: min(w[1] for w in t[1])):
+        sides = [rows_of([w for w in part if w[2] <= g + 3]), rows_of([w for w in part if w[0] >= g - 3])]
+        if free and all(len(r) >= 4 and st.mean(sum(len(w[4]) for w in l) for l in r) > 11 for r in sides):
+            prose, sides, after = True, [[Line(l, no) for l in r] for r in sides], []
+            for ls, other in (sides, sides[::-1]):      # 두 단이 끝난 아래에 한 줄로 놓인 제목
+                while len(ls) > 4 and ls[-1].y > other[-1].y + ls[-1].h * 1.4 and ls[-1].y - ls[-2].y > ls[-2].h * 1.6:
+                    after.insert(0, ls.pop())
+            for ls in sides:
+                edge = max(l.x1 for l in ls)
+                for l in ls:
+                    l.edge = edge
+                out += ls
+            out += after
+        else:
+            out += [Line(r, no) for r in rows_of(part)]
+    return out if prose else None
+
+
 def lines_of(pages, tables=None):
     out = []
-    for no, (_, _, ws) in enumerate(pages):
+    for no, (w, h, ws) in enumerate(pages):
+        two = two_columns(ws, w, no) if ws and h > w else None
+        if two:
+            for t in (tables or {}).get(no, []):
+                t = Ruled(no, *t)
+                two.insert(next((i for i, l in enumerate(two) if l.y > t.y and l.x1 > t.x0 and l.x0 < t.x1), len(two)), t)
+            out.append(two)
+            continue
         out.append(sorted([Line(r, no) for r in rows_of(ws)] + [Ruled(no, *t) for t in (tables or {}).get(no, [])], key=lambda l: l.y))
     return out
 
@@ -328,8 +373,13 @@ def named_box(rows):
     return None
 
 
+WORDS = set()                                     # 지금 읽는 문서의 낱말(줄 처음과 끝은 빼고) — 줄바꿈으로 갈라진 낱말을 알아보는 데 쓴다
+
+
 def join(a, b):
-    return a + ('' if TAIL.match(b) and re.search('[가-힣]$', a) else ' ') + b
+    p, q = re.search(r'[가-힣]+$', a), re.match(r'[가-힣]+', b)
+    cut = p and q and (TAIL.match(b) or p.group() + q.group() in WORDS and not (p.group() in WORDS and q.group() in WORDS))
+    return a + ('' if cut else ' ') + b
 
 
 def blocks_of(path):
@@ -345,6 +395,8 @@ def blocks_of(path):
     for ls, looks in zip(lines, looks_of(path, pages)):
         for l in ls:
             l.dress(looks)
+    WORDS.clear()
+    WORDS.update(w for ls in lines for l in ls for w in re.findall('[가-힣]+', ' '.join(x[4] for x in l.ws[1:-1])))
     wide = sum(w > h * 1.2 for w, h, _ in pages) * 2 > len(pages)
     return slides(lines, pages) if wide else document(lines)
 
@@ -387,7 +439,11 @@ def document(lines):
             l = ls[k]
             tab = table_at(ls, k)
             if tab:
-                out += named_box(tab[1]) or [('table', 0, tab[1])]
+                rows = tab[1]
+                if k == 0 and out and out[-1][0] == 'table' and len(out[-1][2][0]) == len(rows[0]) and len(rows[0]) > 1:      # 다음 쪽으로 이어진 표
+                    out[-1][2].extend(rows[1:] if rows[0] == out[-1][2][0] else rows)
+                else:
+                    out += named_box(rows) or [('table', 0, rows)]
                 k, prev = k + tab[0], None
                 continue
             k += 1
@@ -395,8 +451,8 @@ def document(lines):
             level = level_of(l) if l in heads else None
             same = prev is not None and abs(prev.size - l.size) < l.size * .08 and (prev in heads) == (l in heads)
             near = same and (prev.page == l.page and l.y - prev.y < l.h * 2.3 or prev.page != l.page and not re.search(r'[.!?다]$', prev.text))
-            marked = MARK.match(t.split(' ')[0]) and not (t.startswith('다.') and prev is not None and re.search(r'[가-힣]$', prev.text) and prev.x1 > right - l.h * 2.2)      # '… 살펴보았 / 다.' 의 '다.' 는 머리표가 아니다
-            if near and not marked and out and prev.x1 > right - l.h * 2.2 - (l.first_w if not re.search(r'[.!?]$', prev.text) else 0) and out[-1][0] in ('raw', 'h', 'li'):
+            marked = MARK.match(t.split(' ')[0]) and not (t.startswith('다.') and prev is not None and re.search(r'[가-힣]$', prev.text) and prev.x1 > (prev.edge or right) - l.h * 2.2)      # '… 살펴보았 / 다.' 의 '다.' 는 머리표가 아니다
+            if near and not marked and out and prev.x1 > (prev.edge or right) - l.h * 2.2 - (l.first_w if not re.search(r'[.!?]$', prev.text) else 0) and out[-1][0] in ('raw', 'h', 'li'):
                 kind, lv, s = out[-1]
                 out[-1] = (kind, lv, s + t if trails and not prev.trail and re.search('[가-힣]$', s) and re.match('[가-힣]', t) else join(s, t))
                 prev = l
@@ -416,6 +472,39 @@ def document(lines):
     return out
 
 
+def cards_at(ls, k):
+    """나란히 놓인 카드·단계: 칸마다 큰 글이 이름, 작은 글이 설명 → (줄 수, 항목들). 글 크기가 고르면 표로 본다."""
+    if len(ls[k].segs) < 2:
+        return None
+    cols, run, j = [[a, b, []] for a, b, _ in ls[k].segs], [], k
+    while j < len(ls):
+        l = ls[j]
+        if not l.text or run and l.y - run[-1].y > l.h * 6:
+            break
+        hit = [[c for c in cols if min(s[1], c[1]) > max(s[0], c[0])] for s in l.segs]
+        if any(len(h) != 1 for h in hit) or len({id(h[0]) for h in hit}) != len(hit):
+            break
+        big = max((x.size for x in run), default=0)
+        if big and l.size > big * .95 and any(x.size < big * .9 for x in run[next(i for i, x in enumerate(run) if x.size == big):]):      # 다음 줄의 카드
+            break
+        for s, h in zip(l.segs, hit):
+            h[0][0], h[0][1] = min(h[0][0], s[0]), max(h[0][1], s[1])
+            h[0][2].append((l.size, s[2]))
+        run.append(l)
+        j += 1
+    big = max(l.size for l in run) if run else 0
+    if len(run) < 2 or min(l.size for l in run) > big * .9 or not all(any(z > big * .95 for z, _ in c[2]) for c in cols):
+        return None
+    out = []
+    for _, _, parts in cols:
+        i = next(i for i, (z, _) in enumerate(parts) if z > big * .95)
+        tag = ' '.join(t for _, t in parts[:i] if not re.fullmatch(r'0?\d', t))
+        name = ' '.join([tag] * bool(tag) + [t for z, t in parts[i:] if z > big * .95])
+        more = [DOT.sub('', t) for z, t in parts[i:] if z <= big * .95]
+        out += [('li', 1, name)] + ([('li', 2, ' '.join(more))] if more else [])
+    return j - k, out
+
+
 def slides(lines, pages):
     """슬라이드 PDF: 쪽마다 한 단위"""
     out, charts = [], []
@@ -428,10 +517,10 @@ def slides(lines, pages):
             ls = [l for l in ls if l not in nums and not (len(l.segs) > 1 and abs(l.y - low) < l.h * 3)]
         if not texts:
             continue
-        top = max((l for l in ls if l.text and l.y < pages[no][1] * (.75 if no == 0 else .4)), key=lambda l: l.h, default=texts[0])
+        top = max((l for l in ls if l.text and l.y < pages[no][1] * (.75 if no == 0 else .4) and re.search('[가-힣A-Za-z]', l.text)), key=lambda l: l.size, default=texts[0])
         k = ls.index(top)
         name, used = top.text, {k}
-        while k + 1 < len(ls) and abs(ls[k + 1].h - top.h) < top.h * .05 and ls[k + 1].y - ls[k].y < top.h * 1.7 and top.h > st.median(l.h for l in texts) * 1.15:
+        while k + 1 < len(ls) and ls[k + 1].text and abs(ls[k + 1].size - top.size) < top.size * .05 and ls[k + 1].y - ls[k].y < top.h * 1.7 and top.h > st.median(l.h for l in texts) * 1.15:
             k += 1
             used.add(k)
             name = join(name, ls[k].text)
@@ -446,6 +535,11 @@ def slides(lines, pages):
         dots = min((l.x0 for l in rest if DOT.match(l.text)), default=0)
         right = max((l.x1 for l in rest), default=0)
         while k < len(rest):
+            col = cards_at(rest, k)
+            if col:
+                out += col[1]
+                k, prev = k + col[0], None
+                continue
             l, tab = rest[k], table_at(rest, k)
             if tab and any(DOT.match(c) for r in tab[1] for c in r):      # 나란히 놓인 두 글상자: 칸마다 첫 줄이 이름, 나머지는 세부
                 for col in zip(*tab[1]):

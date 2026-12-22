@@ -69,3 +69,21 @@ def test_bad_pdf_says_why(tmp_path):
     p.write_bytes(b'not a pdf')
     with pytest.raises(SystemExit, match='손상'):
         draft.read_any(str(p))
+
+
+def test_two_columns_and_table_over_pages(pdf):
+    say = lambda t, n: ''.join(f'<p>{t} {i}번째 문장은 단의 너비를 채울 만큼 넉넉히 길게 적은 글입니다.</p>' for i in range(n))   # noqa: E731
+    rows = ''.join(f'<tr><td>{i}</td><td>과제 {i}</td></tr>' for i in range(60))
+    got = pdf(f'<h1 style="text-align:center">두 단 논문</h1><div style="columns:2;column-gap:26px"><h2>1. 서론</h2>{say("가", 6)}<h2>2. 방법</h2>{say("나", 6)}</div><h2>3. 표</h2><table><thead><tr><th>번호</th><th>이름</th></tr></thead>{rows}</table>')
+    text = [b[2] for b in got if b[0] in 'hp']
+    assert [t for t in text if len(t) < 8] == ['두 단 논문', '서론', '방법', '표']
+    seen = [t[0] for t in text if '번째' in t]
+    assert seen == sorted(seen)                                                    # 왼 단을 다 읽고 오른 단
+    tabs = [b[2] for b in got if b[0] == 'table']
+    assert len(tabs) == 1 and [r[0] for r in tabs[0]] == ['번호'] + [str(i) for i in range(60)]      # 쪽이 바뀌어도 한 표
+
+
+def test_cards_in_slide_pdf(pdf):
+    card = lambda n, t, s: f'<div style="width:240px"><div style="font-size:13px">{n}</div><b style="font-size:24px">{t}</b><p style="font-size:14px">{s}</p></div>'   # noqa: E731
+    got = pdf('<section style="break-after:page"><h1>보고</h1></section><h1>세 단계</h1><div style="display:flex;gap:40px">' + card('01', '접수', '서류를 받음') + card('02', '심사', '두 번 봄') + card('03', '지급', '한 달 안') + '</div>', '@page{size:960px 540px;margin:40px}')
+    assert got[1:] == [('li', 0, '세 단계'), ('li', 1, '접수'), ('li', 2, '서류를 받음'), ('li', 1, '심사'), ('li', 2, '두 번 봄'), ('li', 1, '지급'), ('li', 2, '한 달 안')]
