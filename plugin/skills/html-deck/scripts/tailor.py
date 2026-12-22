@@ -68,7 +68,7 @@ def _count(text, words):
 def profile(blocks):
     """블록 → 진단(분량·성격·숫자 성향·구조)."""
     title, parts = draft.units_of(blocks)
-    text = ' '.join(b[2] if isinstance(b[2], str) else ' '.join(' '.join(r) for r in b[2]) for b in blocks)
+    text = ' '.join(b[2] if isinstance(b[2], str) else ' '.join(' '.join(r) for r in b[2]) if b[0] == 'table' else b[2][0] for b in blocks)
     chars = len(re.sub(r'\s', '', text))
     units = [u for p in parts for u in p['units']]
     named = [p for p in parts if p['name']]

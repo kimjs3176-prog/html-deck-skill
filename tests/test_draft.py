@@ -139,3 +139,50 @@ def test_yearly_values_and_contact(tmp_path):
 def test_month_range_and_share_label():
     assert draft.when_of('7~10월: 설치 및 시운전') == ('7~10월', '설치 및 시운전')
     assert draft.label_without('난방비가 경영비의 38%를 차지함', ('38', '%')) == '경영비 중 난방비'
+
+
+def test_minutes_become_tables_and_named_agendas(tmp_path):
+    ss = slides('제3차 회의록\n\n일시: 2027. 2. 14. 14:00\n장소: 3층 회의실\n참석: 위원장 외 8명\n\n안건 1. 결산 승인\n- 원안대로 의결\n- 이월금은 적립\n\n'
+                '결정 사항\n1. 결산안을 총회에 올린다 (담당: 총무팀, 3월 10일까지)\n2. 창구 시안을 만든다 (담당: 전산팀, 2월 28일까지)\n\n끝.\n', tmp_path, 'txt')
+    a, b = [s for s in ss if s['layout'] == 'table']
+    assert a['title'] == '개요' and a['rows'][1] == ['장소', '3층 회의실']
+    assert b['title'] == '결정 사항' and b['columns'] == ['할 일', '담당', '기한'] and b['rows'][0] == ['결산안을 총회에 올린다', '총무팀', '3월 10일까지']
+    assert any(s.get('title') == '안건 1. 결산 승인' for s in ss)
+
+
+def test_tagged_items_and_named_values(tmp_path):
+    ss = slides('계획(안)\n\n□ 배경\n ○ 정원 80명 대비 현원 62명으로 충원율 77.5%\n ○ 야간 수요 증가(’24년 12명 → ’26년 31명)\n ○ 만족도 조사 결과 급식(82점), 시설(71점), 통학(64점)\n□ 문제점\n ○ (시설) 바닥재 노후\n ○ (인력) 교사 2명으로 기준 미달\n'
+                '□ 방안\n ○ (시설) 바닥재 교체\n  - 예산: 45백만원\n ○ (인력) 교사 3명 채용\n  - 예산: 96백만원\n□ 효과\n ○ 만족도 76점 → 88점\n\n※ 붙임: 일정표 1부.  끝.\n', tmp_path, 'txt')
+    st = pick(ss, 'stats')
+    assert [(i['value'], i['unit'], i['label']) for i in st['items']] == [('77.5', '%', '충원율'), ('31', '명', '야간 수요 증가')]
+    ch = pick(ss, 'chart')
+    assert ch['title'] == '만족도 조사 결과' and ch['chart']['labels'] == ['급식', '시설', '통학'] and ch['chart']['highlight'] == 0
+    assert [(c['title'], c['text']) for c in pick(ss, 'cards')['cards']] == [('시설', '바닥재 노후'), ('인력', '교사 2명으로 기준 미달')]
+    assert pick(ss, 'plan')['items'][1] == {'no': '02', 'title': '인력', 'points': ['교사 3명 채용', '예산: 96백만원']}
+    assert next(s for s in ss if s.get('type') == 'versus')['rows'][0]['label'] == '만족도'
+    assert '붙임' not in str(ss)
+
+
+def test_markdown_marks_greeting_and_images(tmp_path):
+    from PIL import Image
+    Image.new('RGB', (40, 30), 'red').save(tmp_path / 'a.png')
+    ss = slides('# 제안\n\n안녕하세요. 지원팀입니다. 오늘은 제안을 드립니다.\n\n## 위험\n- **잘못된 답변**: 근거를 [문서](http://x.y)로 보여 주고, 낮으면 넘김\n- **개인정보**: 저장 전에 가림\n\n## 화면\n![시안 첫 화면](a.png)\n', tmp_path)
+    assert ss[0]['notes'].startswith('안녕하세요') and not any('안녕' in str(s.get('title')) for s in ss)
+    assert pick(ss, 'cards')['cards'][0]['title'] == '잘못된 답변' and pick(ss, 'cards')['cards'][0]['text'] == '근거를 문서로 보여 주고, 낮으면 넘김'
+    assert pick(ss, 'photos')['photos'] == [{'src': 'a.png', 'caption': '시안 첫 화면'}]
+
+
+@pytest.mark.parametrize('w,want', [('만족도', '만족도'), ('평가', '평가'), ('회의', '회의'), ('폐기율이', '폐기율'), ('농가는', '농가'), ('사업 결과', '사업 결과'), ('차이', '차이'), ('비용을', '비용')])
+def test_josa(w, want):
+    assert draft.strip_josa(w) == want
+
+
+def test_split_head_never_cuts_inside_a_word():
+    for t in ('기존 회원 추천 시 가입비를 면제한다', '온라인으로 신청하고 결과를 문자로 받는다'):
+        h, tail = draft._split_head(t, 14)
+        assert (h.rstrip('…') + ' ' + tail) == t
+
+
+def test_category_table_marks_the_largest_not_the_last(tmp_path):
+    c = pick(slides('# 표\n## 예산\n| 항목 | 금액(백만원) |\n|---|---|\n| 시설 개선비 | 45 |\n| 인력 운영비 | 96 |\n| 통학 | 38 |\n', tmp_path), 'chart')
+    assert c['chart']['highlight'] == 1

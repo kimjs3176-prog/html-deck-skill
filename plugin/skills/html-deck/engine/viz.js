@@ -2,54 +2,101 @@
 (function () {
   const Deck = window.Deck = window.Deck || {};
   const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-  const pal = () => [css('--ac1'), css('--ac2'), css('--ac3'), css('--mute')];
+  /* 색은 정해진 차례로만 쓰고 되풀이하지 않는다: 강조 셋 → 흐린 회색 → 같은 색을 바탕 쪽으로 섞은 것 */
+  const rgb = c => { const x = document.createElement('canvas').getContext('2d'); x.fillStyle = c || '#888'; x.fillRect(0, 0, 1, 1); return [...x.getImageData(0, 0, 1, 1).data].slice(0, 3); };
+  const mix = (a, b, t) => { const x = rgb(a), y = rgb(b); return `rgb(${x.map((v, i) => Math.round(v * (1 - t) + y[i] * t))})`; };
+  /* 두 색이 눈에 다른 정도(OKLab). 적록 색각 이상으로 볼 때(Machado 2009)와 바탕 대비까지 본다.
+     테마의 강조 셋이 서로 비슷할 때가 있어(파랑·하늘, 초록·적갈), 갈래가 둘 이상이면 1 이상(구분됨)인 색부터 테마 차례대로, 없으면 가장 다른 색을 쓴다 */
+  const lin = c => rgb(c).map(v => { v /= 255; return v <= .04045 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); });
+  const mul = (m, v) => m.map(r => Math.max(0, r[0] * v[0] + r[1] * v[1] + r[2] * v[2]));
+  const lab = v => {
+    const q = mul([[.4122, .5363, .0815], [.2119, .6807, .1074], [.0883, .2817, .63]], v).map(Math.cbrt);
+    return [[.2105, .7936, -.0041], [1.978, -2.4286, .4506], [.026, .7828, -.8087]].map(r => r[0] * q[0] + r[1] * q[1] + r[2] * q[2]);
+  };
+  const EYES = [[.15, null], [.08, [[.1523, 1.0526, -.2049], [.1145, .7863, .0992], [-.0039, -.0481, 1.052]]], [.08, [[.3673, .8606, -.2279], [.2801, .6726, .0473], [-.0118, .0429, .9689]]]];
+  const apartBy = (a, b) => Math.min(...EYES.map(([need, m]) => { const x = lab(m ? mul(m, lin(a)) : lin(a)), y = lab(m ? mul(m, lin(b)) : lin(b)); return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]) / need; }));
+  const lum = c => { const v = lin(c); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; };
+  const seen = (c, bg) => { const a = lum(c), b = lum(bg); return (Math.max(a, b) + .05) / (Math.min(a, b) + .05) / 3; };
+  const pal = Deck.palette = n => {
+    const a = [css('--ac1'), css('--ac2'), css('--ac3')], bg = css('--bg'), ink = css('--ink');
+    if (n < 2) return a;
+    const pool = [a[1], a[2], css('--mute')].concat(...[.3, .5].map(t => a.map(c => mix(c, ink, t))), ...[.35, .55].map(t => a.map(c => mix(c, bg, t))));
+    const out = [a[0]];
+    while (out.length < n && pool.length) {
+      const far = pool.map(c => Math.min(seen(c, bg), ...out.map(o => apartBy(c, o))));
+      const ok = far.findIndex(d => d >= 1);
+      out.push(pool.splice(ok >= 0 ? ok : far.indexOf(Math.max(...far)), 1)[0]);
+    }
+    return out;
+  };
 
   Deck.chartOption = function (spec, el) {
-    const P = pal(), ink = css('--ink'), mute = css('--mute'), line = css('--line');
-    const font = { fontFamily: 'Pretendard, sans-serif' };
+    const nS = spec.series.length, nL = spec.labels.length, round = spec.type === 'donut' || spec.type === 'pie';
+    const P = pal(round ? nL : nS), ink = css('--ink'), mute = css('--ink2') || css('--mute'), dim = css('--mute'), line = css('--line');
+    const horiz = spec.type === 'hbar', isLine = spec.type === 'line';
     const unit = spec.unit || '';
+    const W = (el && el.clientWidth) || 1600, many = nL * (isLine ? 1 : nS);
+    /* 글자 크기: 멀리서도 읽히게. 항목이 많거나 옆에 글이 있어 좁으면 한 단계 작게 */
+    let F = many > 14 || W / nL < 90 && !horiz ? 22 : many > 8 || W < 900 ? 25 : 28;
+    const slot = (W - 80) / nL - 12, word = Math.max(...spec.labels.flatMap(l => String(l).split(' ')).map(w => [...w].reduce((n, c) => n + (c > '\u1100' ? .92 : .58), 0)));
+    if (!horiz && word * F > slot) F = Math.max(20, Math.floor(slot / word));      // 낱말이 중간에서 꺾이지 않는 크기로
+    const every = isLine ? nS === 1 && nL <= 7 : many <= 14;         // 값을 모두 적는가 (그러면 값 축은 군더더기)
+    const apart = every && unit.length > 2 || !every && !!unit;      // 긴 단위는 막대마다 되풀이하지 않고 위에 한 번
+    const num = v => Number(v).toLocaleString('en-US') + (apart ? '' : unit);
     const base = {
       animationDuration: 1300, animationEasing: 'cubicOut', animationDelay: i => i * 90,
-      textStyle: font, color: P,
-      grid: { left: 20, right: 30, top: spec.series.length > 1 ? 70 : 40, bottom: 20, containLabel: true },
-      legend: spec.series.length > 1 ? { top: 0, left: 0, textStyle: { color: mute, fontSize: 20, fontWeight: 700 }, itemWidth: 18, itemHeight: 12 } : undefined,
+      textStyle: { fontFamily: 'Pretendard, sans-serif' }, color: P,
+      grid: { left: 10, right: horiz ? 30 + F * 2.4 : isLine && nS > 1 ? 40 + F * (3 + Math.max(...spec.series.map(s => String(s.name || '').length))) : 30, top: 20 + F * 1.6 + (nS > 1 || apart ? 34 : 0), bottom: 10, containLabel: true },
+      legend: nS > 1 ? { top: 0, left: 0, textStyle: { color: ink, fontSize: 25, fontWeight: 700 }, itemWidth: 22, itemHeight: 14, itemGap: 28 } : undefined,
+      title: apart && !round ? { text: '단위: ' + unit, right: 0, top: 2, textStyle: { color: mute, fontSize: 22, fontWeight: 600, fontFamily: 'Pretendard, sans-serif' } } : undefined,
     };
     /* 마우스 오버(hover)가 켜져 있으면 막대·조각에 값 풀이 */
     const hv = (window.DECK || {}).hover;
     if (hv && hv !== 'off') {
       base.tooltip = {
-        trigger: spec.type === 'donut' || spec.type === 'pie' ? 'item' : 'axis', axisPointer: { type: 'shadow' },
-        backgroundColor: css('--menu-bg'), borderColor: css('--line2'), borderWidth: 1, padding: [12, 16],
-        textStyle: { color: ink, fontSize: 20, fontWeight: 700, fontFamily: 'Pretendard, sans-serif' },
+        trigger: round ? 'item' : 'axis', axisPointer: { type: isLine ? 'line' : 'shadow' },
+        backgroundColor: css('--menu-bg'), borderColor: css('--line2'), borderWidth: 1, padding: [14, 18],
+        textStyle: { color: ink, fontSize: 24, fontWeight: 700, fontFamily: 'Pretendard, sans-serif' },
         valueFormatter: v => Number(v).toLocaleString('en-US') + unit,
       };
     }
     const hi = spec.highlight; // 강조할 막대 번호(0부터) — 나머지는 흐리게
-    const lab = { show: true, color: ink, fontSize: 22, fontWeight: 800, formatter: p => Number(p.value).toLocaleString('en-US') + unit };
-    if (spec.type === 'donut' || spec.type === 'pie') {
+    if (round) {
       return Object.assign(base, {
-        legend: { bottom: 0, textStyle: { color: mute, fontSize: 20, fontWeight: 700 } },
         series: [{
-          type: 'pie', radius: spec.type === 'donut' ? ['46%', '72%'] : '72%', center: ['50%', '45%'],
-          itemStyle: { borderColor: css('--bg'), borderWidth: 4, borderRadius: 8 },
-          label: { color: ink, fontSize: 22, fontWeight: 800, formatter: p => `${p.name}\n${p.value}${unit}` },
-          data: spec.labels.map((l, i) => ({ name: l, value: spec.series[0].data[i] })),
+          type: 'pie', radius: spec.type === 'donut' ? ['46%', '74%'] : '74%', center: ['50%', '50%'],
+          itemStyle: { borderColor: css('--bg'), borderWidth: 4, borderRadius: 8 }, labelLine: { length: 22, length2: 26, lineStyle: { width: 2 } },
+          label: { color: ink, fontSize: 27, fontWeight: 800, lineHeight: 36, formatter: p => `${p.name}\n${Number(p.value).toLocaleString('en-US')}${unit}` },
+          data: spec.labels.map((l, i) => ({ name: l, value: spec.series[0].data[i], itemStyle: hi != null ? { color: i === hi ? P[0] : dim, opacity: i === hi ? 1 : .3 + .12 * (i % 3) } : undefined })),
         }],
       });
     }
-    const horiz = spec.type === 'hbar';
-    const cat = { type: 'category', data: spec.labels, axisLine: { lineStyle: { color: line } }, axisTick: { show: false }, axisLabel: { color: ink, fontSize: 22, fontWeight: 700, margin: 16 } };
-    const val = { type: 'value', splitLine: { lineStyle: { color: line } }, axisLabel: { color: mute, fontSize: 18 } };
+    /* 이름표는 하나도 숨기지 않는다: 자리가 모자라면 줄을 바꾼다 */
+    const cat = { type: 'category', data: spec.labels, axisLine: { lineStyle: { color: css('--line2') || line, width: 2 } }, axisTick: { show: false },
+      axisLabel: { color: ink, fontSize: F, fontWeight: 700, margin: 16, interval: 0, lineHeight: F * 1.25, overflow: 'break', width: horiz ? Math.min(320, W * .3) : Math.max(60, slot) } };
+    const val = { type: 'value', splitNumber: 4, splitLine: { show: !every, lineStyle: { color: line } }, axisLabel: { show: !every, color: mute, fontSize: 22, formatter: v => Number(v).toLocaleString('en-US') } };
+    /* 선이 여럿이면 끝값이 겹치기 쉽다: 위에서부터 글자 높이만큼 벌린다 */
+    const H = ((el && el.clientHeight) || 600) - 150, all = spec.series.flatMap(s => s.data), hiV = Math.max(...all), loV = Math.min(0, ...all), push = {};
+    if (isLine && nS > 1) {
+      let prev = -1e9;
+      spec.series.map((s, i) => [i, (hiV - s.data[nL - 1]) / (hiV - loV || 1) * H]).sort((a, b) => a[1] - b[1]).forEach(([i, y]) => { const at = Math.max(y, prev + F * 1.1); push[i] = at - y; prev = at; });
+    }
+    const top = s => s.data.indexOf(Math.max(...s.data));
     return Object.assign(base, {
       xAxis: horiz ? val : cat, yAxis: horiz ? Object.assign(cat, { inverse: true }) : val,
       series: spec.series.map((s, si) => ({
-        name: s.name, type: spec.type === 'line' ? 'line' : 'bar', data: s.data.map((v, i) => ({
-          value: v, itemStyle: hi != null && spec.series.length === 1 ? { color: i === hi ? P[0] : mute, opacity: i === hi ? 1 : .45 } : undefined,
-        })),
-        barMaxWidth: 70, smooth: true, symbolSize: 12, lineStyle: { width: 5 },
-        areaStyle: spec.type === 'line' && spec.series.length === 1 ? { opacity: .15 } : undefined,
-        itemStyle: { borderRadius: horiz ? [0, 10, 10, 0] : [10, 10, 0, 0] },
-        label: Object.assign({}, lab, { position: horiz ? 'right' : 'top' }),
+        name: s.name, type: isLine ? 'line' : 'bar', data: s.data.map((v, i) => {
+          const on = hi == null || nS > 1 || i === hi;
+          const d = { value: v, itemStyle: hi != null && nS === 1 && !isLine ? { color: on ? P[0] : dim, opacity: on ? 1 : .45 } : undefined };
+          if (isLine) d.symbolSize = hi != null && nS === 1 && i === hi ? 22 : 13;
+          /* 선이 길면 처음·끝·가장 큰 값만 적는다 */
+          d.label = { show: every || (isLine ? (nS === 1 ? [0, nL - 1, top(s), hi].includes(i) : i === nL - 1) : false), color: on ? ink : mute, fontSize: hi != null && on && nS === 1 ? F + 6 : F };
+          return d;
+        }),
+        barMaxWidth: horiz ? 58 : 110, barGap: '8%', barCategoryGap: nL <= 3 ? '55%' : '38%', smooth: .2, smoothMonotone: 'x', symbol: 'circle', lineStyle: { width: 5 },
+        areaStyle: isLine && nS === 1 ? { opacity: .12 } : undefined,
+        itemStyle: { borderRadius: horiz ? [0, 8, 8, 0] : [8, 8, 0, 0] },
+        label: { show: true, position: horiz || isLine && nS > 1 ? 'right' : 'top', distance: 12, offset: [0, push[si] || 0], fontWeight: 800, formatter: p => (isLine && nS > 1 ? s.name + '  ' : '') + num(p.value) },
       })),
     });
   };

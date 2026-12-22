@@ -541,7 +541,13 @@ def L_chart(s, c):
         if k not in ('type', 'unit', 'labels', 'series', 'highlight'):
             near = difflib.get_close_matches(str(k), ['type', 'unit', 'labels', 'series', 'highlight'], 1, .6)
             c.warn(f'chart: "{k}" 칸은 쓰이지 않습니다' + (f' ("{near[0]}" 를 쓰려던 것인가요?)' if near else ''))
-    box = f'<div class="chartbox" data-a="chart" data-step="1" data-chart="{attr(json.dumps(ch, ensure_ascii=False))}"></div>'
+    if len(ch['series']) > 4:
+        c.warn(f'chart: 갈래(series)가 {len(ch["series"])}개라 색으로 구분하기 어렵습니다 — 4개까지로 줄이거나 장을 나누세요')
+    if ch['type'] in ('donut', 'pie') and len(ch['labels']) > 6:
+        c.warn(f'chart: 조각이 {len(ch["labels"])}개라 읽기 어렵습니다 — 작은 것은 "기타"로 묶거나 hbar 로 바꾸세요')
+    u = ch.get('unit') or ''
+    say = '; '.join((f'{se["name"]}: ' if se.get('name') else '') + ', '.join(f'{lb} {v:g}{u}' if abs(v) < 1e6 else f'{lb} {v:,.0f}{u}' for lb, v in zip(ch['labels'], se['data'])) for se in ch['series'])
+    box = f'<div class="chartbox" role="img" aria-label="{attr("차트 — " + say)}" data-a="chart" data-step="1" data-chart="{attr(json.dumps(ch, ensure_ascii=False))}"></div>'
     side = side_list(s, 2)
     cols = '1fr' if not side else ('1.35fr 1fr' if s.get('side', 'right') == 'right' else '1fr 1.35fr')
     inner = (box + side) if s.get('side', 'right') == 'right' else (side + box)

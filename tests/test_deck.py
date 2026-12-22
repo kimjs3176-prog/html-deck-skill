@@ -431,3 +431,14 @@ def test_table_aligns_numbers_and_long_text():
     same = build.L_table({'columns': ['구분', '통상실시', '전용실시'], 'rows': [['기술료', '정액 + 경상', '협의']]}, None)
     tc = re.search(r'--tc:([^"]+)', same).group(1).split()
     assert tc[1] == tc[2]
+
+
+def test_chart_reads_aloud_and_warns_on_too_many(tmp_path):
+    y = tmp_path / 'c.yaml'
+    y.write_text('slides:\n  - {layout: chart, title: 가, chart: {type: donut, unit: "%", labels: [a, b, c, d, e, f, g], series: [{name: 비중, data: [30, 20, 15, 12.5, 10, 7.5, 5]}]}}\n'
+                 '  - {layout: chart, title: 나, chart: {labels: [a, b], series: [{name: s1, data: [1, 2]}, {name: s2, data: [1, 2]}, {name: s3, data: [1, 2]}, {name: s4, data: [1, 2]}, {name: s5, data: [1, 2]}]}}\n', encoding='utf-8')
+    got = []
+    build.build(str(y), str(tmp_path / 'c.html'), warn=got.append)
+    h = (tmp_path / 'c.html').read_text(encoding='utf-8')
+    assert 'role="img" aria-label="차트 — 비중: a 30%, b 20%, c 15%, d 12.5%' in h
+    assert any('조각이 7개' in w for w in got) and any('갈래(series)가 5개' in w for w in got)
