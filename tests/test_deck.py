@@ -442,3 +442,21 @@ def test_chart_reads_aloud_and_warns_on_too_many(tmp_path):
     h = (tmp_path / 'c.html').read_text(encoding='utf-8')
     assert 'role="img" aria-label="차트 — 비중: a 30%, b 20%, c 15%, d 12.5%' in h
     assert any('조각이 7개' in w for w in got) and any('갈래(series)가 5개' in w for w in got)
+
+
+def test_gantt_and_hierarchy(tmp_path):
+    p = tmp_path / 'g.yaml'
+
+    def make(body):
+        p.write_text('slides:\n  - ' + body.strip().replace('\n', '\n    '), encoding='utf-8')
+        return open(build.build(str(p), str(tmp_path / 'g.html'), 'classic', warn=lambda m: None)[0], encoding='utf-8').read()
+    g = 'layout: infographic\ntype: gantt\ntitle: 일정\ncols: [1월, 2월, 3월, 4월]\nrows:\n'
+    h = make(g + '  - {name: 조사, from: 1월, to: 2월, status: done}\n  - {name: 설계, from: 2.5, to: 3.5}\n  - {name: 보고, at: 4}')
+    assert 'left:0.000%;width:50.000%' in h and 'left:37.500%;width:25.000%' in h and 'class="gm" style="left:87.500%"' in h
+    for bad in ('{name: 가, from: 5월}', '{name: 가, from: 3, to: 1}', '{name: 가}', '{name: 가, at: 1, status: 몰라}'):
+        with pytest.raises(build.DeckError, match='gantt'):
+            make(g + '  - ' + bad)
+    t = make('layout: infographic\ntype: hierarchy\ntitle: 체계\ntop: 본부장\naside: 자문단\ngroups: [기획팀, {title: 개발팀, items: [설계, 시험]}]')
+    assert t.count('class="hg"') == 2 and 'class="dash"' in t and '<li>설계</li>' in t
+    with pytest.raises(build.DeckError, match='hierarchy'):
+        make('layout: infographic\ntype: hierarchy\ntitle: 체계\ntop: 본부장\ngroups: [하나]')

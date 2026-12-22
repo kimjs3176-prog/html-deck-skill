@@ -14,7 +14,7 @@ intro: true                           # launch 테마 표지의 '빛이 열리�
 hover: light                          # (선택) 마우스 오버 연출 off · light · full — 없으면 테마 기본값
 signature: true                       # (선택) 시그니처 '이어지는 한 줄' — false면 끔
 link: true                            # (선택) 앞 장과 같은 글을 이어지게 — false면 끔
-fit: true                             # (선택) 본문 크기 자동 맞춤 — 내용이 적으면 키우고 넘치면 줄임. false면 끔
+fit: true                             # (선택) 크기 자동 맞춤 — 본문은 적으면 키우고 넘치면 줄임, 조금 넘치는 제목은 한 줄로, 긴 숫자는 칸에 맞춤. false면 끔
 cursor: auto                          # (선택) 자동 커서 — 마우스를 안 잡아도 장마다 핵심 항목을 짚어 줌. off면 끔
 slides:
   - layout: cover
@@ -206,7 +206,7 @@ side: right            # 설명 위치 right | left
 ```
 줄이 차례로 올라온다.
 
-### infographic — 인포그래픽 11종
+### infographic — 인포그래픽 13종
 모든 종류에 `kicker` `title` `lead` `note` `points`(옆 설명, ratio·rings·funnel·pyramid·matrix에서)를 함께 쓸 수 있다.
 
 **ratio — 픽토그램 (몇 중 몇)**
@@ -253,6 +253,26 @@ paths:                                              # 2~4갈래, 갈래마다 st
   - {label: A, steps: [바로 승인], text: 한 줄 설명}
   - {label: B, steps: [첫째 검토, 둘째 검토], hot: true}
 end: 승인 완료                                       # (선택) 없으면 갈래 풀이(text)가 상자 오른쪽에 크게 놓인다
+```
+**gantt — 추진 일정** (할 일마다 언제부터 언제까지. 기간이 겹칠 때. 차례대로만 가면 `steps`)
+```yaml
+type: gantt
+cols: [1월, 2월, 3월, 4월, 5월, 6월]     # 2~12칸 (월·분기·주차)
+now: 3월                                 # (선택) 지금 자리에 세로선
+rows:                                    # 1~8줄. from·to 는 칸 이름 또는 번호(1부터, 2.5 = 둘째 칸 가운데)
+  - {name: 수요 조사, from: 1월, to: 2월, status: done, text: 대상 120곳}
+  - {name: 개발·시험, from: 2.5, to: 5월, hot: true}      # status: done · now · next · plan
+  - {name: 시범 운영, bars: [[3월, 3월], [5월, 6월]]}      # 나뉜 기간
+  - {name: 최종 보고, at: 6월, text: 결과 공유회}          # 한때에 끝나는 일은 마름모
+```
+**hierarchy — 추진 체계·조직도**
+```yaml
+type: hierarchy
+top: [{title: 총괄 책임, text: 본부장}, {title: 사업 관리, text: 기획팀}]   # 1~2단 (하나면 글만 써도 됨)
+aside: {title: 자문단, text: 외부 전문가 7명}                              # (선택) 옆에서 돕는 곳, 점선
+groups:                                                                   # 2~5갈래, items 는 5개까지
+  - {title: 기획 분과, text: 4명, items: [수요 조사, 성과 관리]}
+  - {title: 개발 분과, hot: true, items: [설계·개발, 시험]}
 ```
 **stairs — 계단** — `items:` 3~6개(`title` `text` `hot`), 낮은 칸부터. 마지막 칸에 깃발
 

@@ -857,6 +857,70 @@ def number_item(t, n, unit=True):
     return {k: v for k, v in it.items() if v}
 
 
+MARK = re.compile(r'^[○●◯◎■□▣▦▶►→━─═√✓✔★☆vVoO\s-]*$')
+TIMECOL = re.compile(r"^\D{0,3}\d{1,2}\s*(?:월|분기|주차?|일차|차)$|^[상하]반기$|^\d{1,2}$")
+SPAN = re.compile(r'(\d{1,2})\s*(월|분기|주차)?\s*[~∼–-]\s*(\d{1,2})\s*(월|분기|주차)|(\d{1,2})\s*(월|분기|주차)')
+
+
+def mark_runs(cells):
+    """표시가 있는 칸이 이어진 구간들 [[1, 3], [5, 5]]"""
+    out = []
+    for j, c in enumerate(cells, 1):
+        if c.strip(' -'):
+            if out and out[-1][1] == j - 1:
+                out[-1][1] = j
+            else:
+                out.append([j, j])
+    return out
+
+
+def gantt_items(texts):
+    """기간이 붙은 항목들 → (칸, 줄). 기간이 서로 겹칠 때만(겹치지 않으면 차례대로 가는 단계라 steps 가 낫다)."""
+    rows, units = [], set()
+    for t in texts:
+        when, rest = when_of(t)
+        m = SPAN.search(when or '')
+        if not m or not rest or re.search(r'\d{1,2}\s*일|(?:19|20)\d{2}', when):
+            return None
+        a, b, w = (int(m.group(1)), int(m.group(3)), m.group(4)) if m.group(1) else (int(m.group(5)), int(m.group(5)), m.group(6))
+        if not 1 <= a <= b <= 12:
+            return None
+        units.add(w)
+        h, tail = _split_head(rest, 14) if len(rest) > 14 else (rest, '')
+        rows.append((a, b, h, tail))
+    if len(units) != 1 or sum(1 for a, b, *_ in rows if b > a) < 2:
+        return None
+    if not any(x[0] <= y[1] and y[0] <= x[1] for i, x in enumerate(rows) for y in rows[i + 1:] if x[1] > x[0] and y[1] > y[0]):
+        return None
+    lo, hi, w = min(x[0] for x in rows), max(x[1] for x in rows), units.pop()
+    if hi - lo < 2:
+        return None
+    return [f'{k}{w}' for k in range(lo, hi + 1)], [dict({'name': short(h, 16)}, **({'at': a - lo + 1} if a == b else {'from': a - lo + 1, 'to': b - lo + 1}), **({'text': clip(tail, 18)} if tail else {})) for a, b, h, tail in rows]
+
+
+def team_of(items):
+    """추진 체계·조직 목록 → {top, aside, groups}. 총괄이 하나 있고 그 아래 갈래가 둘 이상일 때만."""
+    top, aside, groups = [], None, []
+    for i in items:
+        m = re.match(r'^(.{1,16}?)\s*[:：]\s*(.+)$', i['text']) or re.match(r'^(.{1,16}?)\s*[(（](.+)[)）]$', i['text'])
+        name, desc = (m.group(1), m.group(2)) if m else (i['text'], '')
+        if len(name) > 16:
+            return None
+        node = dict({'title': name}, **({'text': clip(desc, 22)} if desc else {}))
+        if re.search(r'총괄|위원장|단장|본부장|주관|책임자|대표|센터장|원장', name) and not groups and len(top) < 2 and not i['sub']:
+            top.append(node)
+        elif re.search(r'자문|외부 전문가|감리', name) and not aside and not i['sub']:
+            aside = node
+        else:
+            its = [clip(x, 26) for x in i['sub'][:5]]
+            if not its and re.search(r'[,·、]', desc):
+                its, node = [x.strip() for x in re.split(r'\s*[,、]\s*', desc)][:5], {'title': name}
+            groups.append(dict(node, **({'items': its} if its else {})))
+    if not top or not 2 <= len(groups) <= 5:
+        return None
+    return dict({'top': top, 'groups': groups}, **({'aside': aside} if aside else {}))
+
+
 def plan_unit(u, part):
     """단위 하나 → (layout, 장 dict, 이유)."""
     head_ = u['head'] or (part if u['items'] or u['tables'] else '')
@@ -896,6 +960,15 @@ def plan_unit(u, part):
             if re.search(r'역할|담당|주체|누가|수행', hdr[0]) and 3 <= ncol <= 8 and 2 <= len(body) <= 5 and sum(1 for c in cells if c in ('', '-', '—')) >= len(cells) * .25 and max(map(len, cells)) <= 18:
                 return 'infographic', dict(base, layout='infographic', type='lanes', title=title, cols=hdr[1:],
                                            rows=[{'name': short(r[0], 10), 'cells': {j: c.strip() for j, c in enumerate(r[1:], 1) if c.strip() not in ('', '-', '—')}} for r in body], notes=notes), '역할 × 단계 표 → 인포그래픽 lanes'
+            tail_ = 1 if ncol > 3 and re.search(r'비고|담당|내용|부서', hdr[-1]) else 0
+            tcols, marks = hdr[1:ncol - tail_], [r[1:ncol - tail_] for r in body]
+            if 3 <= len(tcols) <= 12 and len(body) <= 8 and all(TIMECOL.match(h.strip()) for h in tcols) and all(MARK.match(c) for r in marks for c in r) and all(mark_runs(r) for r in marks):
+                unit_ = '월' if all(h.strip().isdigit() for h in tcols) and len(tcols) in (6, 12) else ''
+                rows_ = []
+                for r_, m_ in zip(body, marks):
+                    ru = mark_runs(m_)
+                    rows_.append(dict({'name': clip(r_[0], 16)}, **({'from': ru[0][0], 'to': ru[0][1]} if len(ru) == 1 else {'bars': ru}), **({'text': clip(r_[-1], 18)} if tail_ and r_[-1].strip(' -') else {})))
+                return 'infographic', dict(base, layout='infographic', type='gantt', title=title, cols=[h.strip() + unit_ for h in tcols], rows=rows_, notes=notes), '기간에 표시한 일정표 → 인포그래픽 gantt'
             if body and numeric and len(numeric) == ncol - 1 and 2 <= len(body) <= 10 and len(numeric) <= 3:
                 yearish = all(re.fullmatch(r"(19|20)\d{2}.*|'\d{2}.*", r[0].strip()) for r in body)
                 ch = {'type': 'line' if yearish and len(body) >= 5 else 'bar', 'labels': [r[0] for r in body],
@@ -1001,6 +1074,16 @@ def plan_unit(u, part):
         return 'infographic', dict(base, layout='infographic', type='branch', title=title, ask=clip(head_, 14) or '어떤 경우?',
                                    paths=[dict({'steps': [m[1].strip(), clip(m[2], 22)]}, **({'text': clip(i['sub'][0], 40)} if i['sub'] else {})) for m, i in zip(cond, items)],
                                    notes=notes), '조건마다 다른 처리 → 인포그래픽 branch'
+
+    # 겹치는 기간들 → 일정 막대
+    gt = gantt_items(texts) if 3 <= len(texts) <= 8 else None
+    if gt:
+        return 'infographic', dict(base, layout='infographic', type='gantt', title=title, cols=gt[0], rows=gt[1], notes=notes), '겹치는 기간 목록 → 인포그래픽 gantt'
+
+    # 추진 체계·조직 → 체계도
+    tm = team_of(items) if re.search(r'체계|조직|구성|거버넌스', head_ or '') and 3 <= len(items) <= 8 else None
+    if tm:
+        return 'infographic', dict(base, layout='infographic', type='hierarchy', title=title, **tm, notes=notes), '총괄과 갈래 → 인포그래픽 hierarchy'
 
     # 시기가 붙은 항목들 → 단계(타임라인)
     whens = [when_of(t) for t in texts]

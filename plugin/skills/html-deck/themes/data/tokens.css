@@ -19,7 +19,7 @@ html[data-theme=data] .card.deck.hot::before{background:linear-gradient(90deg,tr
 html[data-theme=data] .card.deck .no,html[data-theme=data] .compare .lbl,html[data-theme=data] .tline .when{font-family:var(--mono);font-weight:500;letter-spacing:.1em}
 html[data-theme=data] .card.deck.hot .no{color:#F5B83D}
 html[data-theme=data] .numi{background:var(--card);border:1px solid var(--card-line);border-radius:10px;padding:30px 34px}
-html[data-theme=data] .numi .k{font-family:var(--mono);font-weight:500;font-size:22px;letter-spacing:.1em;text-transform:uppercase;color:#7D8EA3;order:-1;margin:0 0 14px}
+html[data-theme=data] .numi .k{font-family:var(--mono);font-weight:500;font-size:22px;letter-spacing:.02em;text-transform:uppercase;color:#7D8EA3;order:-1;margin:0 0 14px}
 html[data-theme=data] .numi .v{font-size:104px}
 html[data-theme=data] .numi .v .hl{-webkit-text-fill-color:#fff;color:#fff;text-shadow:none}
 html[data-theme=data] .numi .spark polyline{filter:drop-shadow(0 0 6px rgba(34,211,238,.7))}

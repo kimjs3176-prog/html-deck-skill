@@ -772,7 +772,7 @@ def ig_cycle(s, c):
         X, Y = 50 + 50 * R / cx * math.cos(a), 50 + 50 * R / cx * math.sin(a)
         mc, mh = more(x)
         nodes += (f'<div class="cn{" hot" if x.get("hot") else ""}{mc}" style="left:{X:.2f}%;top:{Y:.2f}%"{A("pop", 1, None, .12)}>'
-                  f'<b>{j + 1:02d}</b><h3>{rt(x.get("title"), False)}</h3>{mh}</div>')
+                  f'<b>{j + 1:02d}</b><h3>{rt(x.get("title"))}</h3>{mh}</div>')
     center = f'<div class="cc"{A("rise")}>{rt(s.get("center"))}</div>' if s.get('center') else ''
     svg = (f'<svg viewBox="0 0 {2 * cx} {2 * cx}"{A("draw", 2, fx="flow")}><defs><marker id="{aid}" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">'
            f'<path d="M0 0L10 5L0 10z" fill="var(--ac1)" stroke="none"/></marker></defs>{arcs}</svg>')
@@ -821,7 +821,7 @@ def ig_versus(s, c):
         return v if v is not None and math.isfinite(v) else None
 
     def side(x, unit, w, cls):
-        text = '' if x is None else str(x)
+        text = '' if x is None else (f'{x:,}' if isinstance(x, int) and abs(x) >= 1000 and unit and '년' not in unit else str(x))
         suffix = unit if text.strip() and not text.rstrip().endswith(unit) else ''
         t = (f'<i class="vt" aria-hidden="true"><i class="vf" style="--w:{w:.3f}%"></i></i>' if w is not None else '')
         return (f'<div class="vs {cls}" role="cell">'
@@ -889,7 +889,7 @@ def ig_branch(s, c):
         x = start if isinstance(start, dict) else {'title': start}
         lines += f'<path d="M230 {cy}H{qx - 100}"/>'
         boxes += f'<div class="bn s" style="{at(120, cy, 236)}"{A("pop")}><h3>{rt(x.get("title"))}</h3>' + (f'<p>{rt(x["text"])}</p>' if x.get('text') else '') + '</div>'
-    boxes += f'<div class="bq" style="{at(qx, cy, 212)}"{A("pop")}><i></i><h3>{rt(s["ask"])}</h3></div>'
+    boxes += f'<div class="bq" style="{at(qx, cy, 212)}"{A("pop")}><i></i><h3{' class="long"' if len(str(s["ask"])) > 10 else ''}>{rt(s["ask"], False)}</h3></div>'
     for j, p in enumerate(ps):
         y, st = ys[j], p.get('steps') or []
         st = _dicts(st if isinstance(st, list) else [st])
@@ -905,7 +905,7 @@ def ig_branch(s, c):
         if p.get('label'):
             boxes += f'<b class="bl" style="{at(x0 + 24, y - 40, 60)}"{A("fade", 1)}>{rt(p["label"], False)}</b>'
         if p.get('text'):
-            tx = (x0 + 410, y + 66, 700) if end else (right + 40 + (W - right - 40) / 2, y, W - right - 40)      # 끝이 없으면 풀이를 상자 오른쪽에
+            tx = (x0 + 365, y + 50, 610) if end else (right + 40 + (W - right - 40) / 2, y, W - right - 40)      # 끝이 없으면 풀이를 상자 오른쪽에
             boxes += f'<p class="bt{"" if end else " r"}" style="{at(*tx)}"{A("fade", 1)}>{rt(p["text"])}</p>'
     if end:
         boxes += f'<div class="be" style="{at(x1 + 110, cy, 200)}"{A("pop", 2)}><h3>{rt(end)}</h3></div>'
@@ -950,8 +950,100 @@ def ig_parts(s, c):
             f'<div class="ad"{A("up")}><h4>{rt(s.get("doc") or "구성", False)}</h4>{strips}</div><div class="as">{anns}</div></div>')
 
 
+def ig_gantt(s, c):
+    """추진 일정: 할 일(줄)마다 언제부터 언제까지인지 막대로. 한때에 끝나는 일은 at 으로 마름모."""
+    cols, rows = [str(x) for x in s.get('cols') or []], s.get('rows') or []
+    n = len(cols)
+    if not 2 <= n <= 12 or not 1 <= len(rows) <= 8 or not all(isinstance(r, dict) for r in rows):
+        raise DeckError('infographic gantt: cols 2~12칸, rows 1~8줄 (name, from, to 또는 at)')
+    names = [x.strip() for x in cols]
+
+    def spot(v, what):
+        """칸 이름(3월) 또는 칸 번호(1부터, 2.5 = 둘째 칸 가운데) → 번호"""
+        if str(v).strip() in names:
+            return names.index(str(v).strip()) + 1
+        k = _parse_float(v, f'gantt: {what} 는 칸 번호나 칸 이름({names[0]} …)')
+        if not 1 <= k < n + 1:
+            raise DeckError(f'gantt: {what} 는 1~{n} 사이의 칸 번호')
+        return k
+    pct = lambda v: f'{v / n * 100:.3f}%'                       # noqa: E731
+    end = lambda b: b if b == int(b) else b - 1                 # noqa: E731  (3 = 셋째 칸 끝까지, 3.5 = 셋째 칸 가운데까지)
+    out = f'<div class="gh"{A("fade", 1)}><span></span><div class="gc">' + ''.join(f'<b>{rt(x, False)}</b>' for x in cols) + '</div></div>'
+    for j, r in enumerate(rows):
+        st = str(r.get('status') or '').strip()
+        if st and st not in STATUS:
+            raise DeckError(f'gantt: status 는 {", ".join(STATUS)} 중 하나')
+        note_ = f'<em>{rt(r["text"], False)}</em>' if r.get('text') else ''
+        if r.get('at') is not None:
+            k = spot(r['at'], 'at')
+            x = k - .5 if k == int(k) else k - 1
+            side = ' l' if x > n * .62 else ''
+            bar = f'<div class="gm{side}" style="left:{pct(x)}"><i{A("pop", 1, None, .05, "drop")}></i><span{A("fade", 1, None, .02)}>{note_}</span></div>' if note_ else f'<div class="gm" style="left:{pct(x)}"><i{A("pop", 1, None, .05, "drop")}></i></div>'
+        else:
+            spans = r.get('bars') or [[r.get('from'), r.get('to', r.get('from'))]]
+            bar = ''
+            for a, b in spans:
+                if a is None:
+                    raise DeckError(f'gantt {j + 1}줄: from · to(기간) 또는 at(한때)이 필요합니다')
+                a, b = spot(a, 'from'), spot(b, 'to')
+                x0, x1 = a - 1, end(b)
+                if x1 <= x0:
+                    raise DeckError(f'gantt {j + 1}줄: to 가 from 보다 앞입니다')
+                bar += f'<div class="gb" style="left:{pct(x0)};width:{pct(x1 - x0)}"{A("grow", 1, None, .07)} data-o="0% 50%"></div>'
+            if note_:                                               # 풀이는 막대 뒤 빈 곳에, 자리가 없으면 앞에
+                e0, e1 = spot(spans[0][0], 'from') - 1, end(spot(spans[-1][1], 'to'))
+                w = min(.9, len(str(r['text'])) * 24 / 1300) * n    # 글이 차지할 칸 수(어림)
+                pos = f'left:{pct(e1)}' if e1 + w <= n else (f'right:{pct(n - e0)}' if e0 >= w else f'left:{pct(e0)}')
+                inn = ' in' if e1 + w > n and e0 < w else ''
+                bar += f'<div class="gt{inn}" style="{pos}"{A("fade", 1, None, .02)}>{note_}</div>'
+        out += (f'<div class="gr{" hot" if r.get("hot") else ""}{" s-" + st if st else ""}"><div class="gn"{A("left", 1, None, .05)}>{rt(r.get("name"), False)}'
+                + (f'<small>{STATUS[st]}</small>' if st else '') + f'</div><div class="gg">{bar}</div></div>')
+    now = ''
+    if s.get('now') is not None:
+        k = spot(s['now'], 'now')
+        now = f'<div class="gw"><i style="left:{pct(k - .5 if k == int(k) else k - 1)}"{A("fade", 2)}><b>지금</b></i></div>'
+    even = '' if any(r.get('hot') or r.get('status') for r in rows) else ' even'      # 가릴 줄이 없으면 모두 진하게
+    return f'<div class="ig-gantt{even}" data-rows="{len(rows)}" style="--n:{n}">{now}{out}</div>'
+
+
+def ig_hierarchy(s, c):
+    """추진 체계·조직도: 위(1~2단) → 갈래 2~5개, 갈래마다 맡은 일. aside 는 옆에서 돕는 곳(점선)."""
+    top = s.get('top')
+    top = _dicts(top if isinstance(top, list) else [top]) if top else []
+    gs = _dicts(s.get('groups') or [])
+    if not 1 <= len(top) <= 2 or not 2 <= len(gs) <= 5:
+        raise DeckError('infographic hierarchy: top(1~2단)과 groups 2~5개 (title, text, items)')
+    for g in gs:
+        if len(g.get('items') or []) > 5:
+            raise DeckError('infographic hierarchy: groups 의 items 는 5개까지')
+    W, n = 1620, len(gs)
+    bh, gap = 104, 44                                             # 위 상자 높이와 사이
+    y = [j * (bh + gap) for j in range(len(top))]
+    yb = y[-1] + bh                                               # 마지막 위 상자의 아래
+    yg = yb + 84                                                  # 갈래가 시작하는 높이
+    lines = ''.join(f'<path d="M{W / 2} {a + bh}V{b}"/>' for a, b in zip(y, y[1:]))
+    xs = [W * (j + .5) / n for j in range(n)]
+    lines += ''.join(f'<path d="M{W / 2} {yb}V{yb + 42}H{x:.0f}V{yg}"/>' for x in xs)
+    boxes = ''
+    for j, x in enumerate(top):
+        mc, mh = more(x)
+        boxes += f'<div class="hb t{j + 1}{mc}" style="top:{y[j]}px;height:{bh}px"{A("pop", 0 if j == 0 else 1)}><h3>{rt(x.get("title"), False)}</h3>' + (f'<p>{rt(x["text"], False)}</p>' if x.get('text') else '') + f'{mh}</div>'
+    aside = s.get('aside')
+    if aside:
+        x = aside if isinstance(aside, dict) else {'title': aside}
+        boxes += f'<svg class="dash" viewBox="0 0 {W} {yg}" style="height:{yg}px"{A("fade", 1)}><path d="M{W / 2 + 230} {y[-1] + bh / 2}H1190"/></svg>'
+        boxes += f'<div class="hb as" style="top:{y[-1]}px;height:{bh}px"{A("left", 1)}><h3>{rt(x.get("title"), False)}</h3>' + (f'<p>{rt(x["text"], False)}</p>' if x.get('text') else '') + '</div>'
+    cols = ''
+    for g in gs:
+        mc, mh = more(g)
+        li = ''.join(f'<li>{rt(v)}</li>' for v in g.get('items') or [])
+        cols += (f'<div class="hg{" hot" if g.get("hot") else ""}{mc}"{A("up", 1, None, .1)}><div class="hh"><h3>{rt(g.get("title"))}</h3>' + (f'<p>{rt(g["text"])}</p>' if g.get('text') else '')
+                 + '</div>' + (f'<ul>{li}</ul>' if li else '') + f'{mh}</div>')
+    return (f'<div class="ig-hier" style="--n:{n};padding-top:{yg}px"><svg viewBox="0 0 {W} {yg}" style="height:{yg}px"{A("draw", 1, fx="flow")}>{lines}</svg>{boxes}<div class="hs">{cols}</div></div>')
+
+
 IG = {'ratio': ig_ratio, 'rings': ig_rings, 'funnel': ig_funnel, 'cycle': ig_cycle, 'pyramid': ig_pyramid, 'versus': ig_versus, 'matrix': ig_matrix,
-      'stairs': ig_stairs, 'branch': ig_branch, 'lanes': ig_lanes, 'parts': ig_parts}
+      'stairs': ig_stairs, 'branch': ig_branch, 'lanes': ig_lanes, 'parts': ig_parts, 'gantt': ig_gantt, 'hierarchy': ig_hierarchy}
 
 
 def L_infographic(s, c):
@@ -959,7 +1051,7 @@ def L_infographic(s, c):
     if kind not in IG:
         raise DeckError(f'infographic.type 은 {" · ".join(IG)} 중 하나')
     g = IG[kind](s, c)
-    side = '' if kind in ('versus', 'cycle', 'stairs', 'branch', 'lanes', 'parts') else side_list(s, 3)
+    side = '' if kind in ('versus', 'cycle', 'stairs', 'branch', 'lanes', 'parts', 'gantt', 'hierarchy') else side_list(s, 3)
     if side:
         return head(s) + bd(f'<div class="split" style="--cols:1.5fr 1fr">{g}{side}</div>') + note(s, 4)
     return head(s) + bd(g) + note(s, 4)

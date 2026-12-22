@@ -94,7 +94,7 @@ $ python3 scripts/draft.py examples/draft-sample.md --outline
 
 <p align="center"><img src="docs/previews/draft-classic.jpg" alt="초안(draft-sample.md)을 그대로 구조화해 만든 14장 — classic 테마" width="100%"></p>
 
-## 2. 인포그래픽 11종
+## 2. 인포그래픽 13종
 
 | `type` | 이럴 때 | 움직임 |
 |---|---|---|
@@ -109,6 +109,8 @@ $ python3 scripts/draft.py examples/draft-sample.md --outline
 | `branch` | 조건에 따라 갈라지는 처리 | 물음에서 갈래 선이 뻗음 |
 | `stairs` | 끝까지 차근차근 오르는 순서 | 칸이 하나씩 높아지고 끝에 깃발 |
 | `parts` | 신청서·문서·물건의 부분별 풀이 | 부분마다 선이 그어지며 풀이 |
+| `gantt` | 할 일마다 다른 기간(추진 일정) | 막대가 시작한 달부터 자라고, 한때의 일은 마름모로 꽂힘 |
+| `hierarchy` | 추진 체계·조직도 | 총괄에서 갈래로 선이 뻗고 분과가 떠오름 |
 
 여기에 네 레이아웃이 더 있습니다.
 - `big`: 한 장에 아주 큰 숫자 하나
@@ -195,7 +197,7 @@ slides:
 | `agenda` | 목차. 지금 다룰 항목만 진하게 할 수 있음 |
 | `cards` `steps` `compare` `plan` | 특장점 카드, 경과 타임라인, 기존 → 개선, 계획 열 |
 | `stats` `chart` `table` | 큰 숫자 + 막대, ECharts 차트, 비교표 |
-| `infographic` | 위 11종 |
+| `infographic` | 위 13종 |
 | `photos` `spotlight` `screen` | 사진 1~4장, 제품 공개(가운데 그림 + 양옆 사양), 화면 따라 하기(번호 + 순서) |
 | `search` `network` `embed` | 검색 장면, D3 관계도, Lottie·Spline |
 | `org` | 기관 소개: 건물 사진을 보고 적은 규모(층수·폭·유리·지붕·옆 동)로 3D 건물이 기초부터 지어지고, 끝나면 끌어서 360° 항공 시점 |

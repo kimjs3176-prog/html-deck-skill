@@ -266,3 +266,15 @@ def test_encodings_and_clear_refusals(tmp_path):
     for f, say in (('a.hwp', 'hwpx'), ('b.docx', '암호'), ('none.md', '없습니다')):
         with pytest.raises(SystemExit, match=say):
             draft.read_any(str(tmp_path / f))
+
+
+def test_schedule_and_team(tmp_path):
+    ss = slides('# 추진계획\n## 추진 체계\n- 총괄: 본부장\n- 기획팀: 수요 조사, 성과 관리\n- 개발팀: 설계, 시험\n- 자문단: 외부 전문가\n'
+                '## 추진 일정\n- 1~3월 수요 조사\n- 2~5월 설계\n- 6월 보고회\n'
+                '## 세부 일정\n| 구분 | 1월 | 2월 | 3월 | 비고 |\n|---|---|---|---|---|\n| 조사 | ○ | ○ | | 120곳 |\n| 시험 | ○ | | ○ | |\n'
+                '## 단계별 계획\n- 1~2월 준비\n- 3~5월 구축\n- 6~8월 확산\n', tmp_path)
+    team, plan, table = [s for s in ss if s['layout'] == 'infographic']
+    assert team['type'] == 'hierarchy' and team['aside']['title'] == '자문단' and [g['items'] for g in team['groups']] == [['수요 조사', '성과 관리'], ['설계', '시험']]
+    assert plan['type'] == 'gantt' and plan['rows'] == [{'name': '수요 조사', 'from': 1, 'to': 3}, {'name': '설계', 'from': 2, 'to': 5}, {'name': '보고회', 'at': 6}]
+    assert table['cols'] == ['1월', '2월', '3월'] and table['rows'][0]['text'] == '120곳' and table['rows'][1]['bars'] == [[1, 1], [3, 3]]
+    assert pick(ss, 'steps')['title'] == '단계별 계획'      # 겹치지 않으면 단계

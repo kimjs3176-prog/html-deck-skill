@@ -43,7 +43,7 @@ python3 "$DECK/scripts/draft.py" 초안.hwpx -o deck.yaml --theme classic   # �
 - 판단 규칙: 큰 제목 3개↑ → 목차(부마다 두 장 이상이면 구분 장도) / 연도 목록 → steps / 기존·개선 → compare / 숫자 2~4개 → stats / 숫자 하나 → big /
   백분율 여러 개 → 인포그래픽 rings / "N명 중 M명" → 인포그래픽 ratio / 숫자 표 → chart / 그 밖의 표 → table / 계획·과제 → plan / 절차·순서 → steps /
   "2023년 32호, 2024년 58호…"·"급식(82점), 시설(71점)…"처럼 글 속의 값 → chart / "Q. A." → cards / "(시설) …" 꼴 갈래 → cards·plan / "할 일 (담당: 누구, 언제까지)" → table /
-  "조건: 처리"가 나란히 → 인포그래픽 branch / 역할 × 단계 표(빈칸이 있는) → 인포그래픽 lanes / "A → B"로 바뀐 수·단위가 다른 전후 표 → 인포그래픽 versus / 항목 2~6 → cards.
+  "조건: 처리"가 나란히 → 인포그래픽 branch / 역할 × 단계 표(빈칸이 있는) → 인포그래픽 lanes / 달마다 ○표 한 일정표·겹치는 기간 → 인포그래픽 gantt / 총괄과 분과 → 인포그래픽 hierarchy / "A → B"로 바뀐 수·단위가 다른 전후 표 → 인포그래픽 versus / 항목 2~6 → cards.
 - 원문은 각 장 `notes`(발표자 메모)에 그대로 남고, 장마다 고른 이유가 주석(`# 4장 · …`)으로 붙는다.
 - **뼈대는 초벌이다.** 그 다음 `references/STRUCTURE.md`를 읽고 이야기 흐름을 다시 짠다: 결론을 먼저, 장 제목을 '주제'가 아닌 '주장'으로
   (예: "핵심 지표" → "물은 ==38% 덜== 쓰고 수확은 15% 늘었습니다"), 글만 있는 장은 인포그래픽·숫자 장으로 바꾼다.
@@ -55,7 +55,7 @@ python3 "$DECK/scripts/draft.py" 초안.hwpx -o deck.yaml --theme classic   # �
   성과가 여럿이면 성과마다 `section`으로 나눈다. 글만 있는 장이 이어지지 않게 숫자·인포그래픽·차트·사진 장을 섞는다.
 - **인포그래픽 고르기** (`layout: infographic`, `type:`): 몇 중 몇 → `ratio` · 목표 대비 달성률 → `rings` · 단계별로 줄어드는 수 → `funnel` ·
   되풀이되는 과정 → `cycle` · 위계·기반→효과 → `pyramid` · 기존과 새것의 수치 비교 → `versus` · 두 기준으로 나눈 네 칸 → `matrix` ·
-  누가 언제 무엇을 → `lanes` · 조건에 따라 갈라지는 처리 → `branch` · 끝까지 오르는 순서 → `stairs` · 서류·물건의 부분 풀이 → `parts`.
+  누가 언제 무엇을 → `lanes` · 할 일마다 다른 기간 → `gantt` · 추진 체계·조직도 → `hierarchy` · 조건에 따라 갈라지는 처리 → `branch` · 끝까지 오르는 순서 → `stairs` · 서류·물건의 부분 풀이 → `parts`.
   숫자 카드에는 받은 값이 있을 때만 `delta`(증감)·`trend`(추이 숫자 목록)·`gauge`(0~1)를, 로드맵 단계에는 `status`(done·now·next·plan)를, 사양 비교에는 compare의 `specs`를 쓴다.
   한 가지 큰 숫자는 `big`, 제품·결과물 그림과 사양은 `spotlight`, 항목×기준 비교는 `table`, 화면을 보며 따라 하는 방법은 `screen`(화면 그림 + 누를 곳 번호).
 - **기관 소개** (`layout: org`): 표지 다음에 두면 기관 건물이 기초부터 지붕·조경까지 3D로 지어지며 기관을 소개한다(완공 뒤 드래그로 360° 항공 시점).

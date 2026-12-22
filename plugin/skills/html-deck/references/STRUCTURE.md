@@ -36,6 +36,8 @@
 | 되풀이되는 과정(수집→분석→실행→학습) | `infographic type: cycle` |
 | 바탕에서 위로 쌓이는 효과·위계 | `infographic type: pyramid` (위가 가장 작고 중요) |
 | 기존 대비 새 방식 수치 여러 줄 | `infographic type: versus` |
+| 월·분기별 추진 일정(기간이 겹침) | `infographic type: gantt` |
+| 추진 체계·조직도(총괄과 분과) | `infographic type: hierarchy` |
 | 두 기준(효과×난이도 등)으로 나눈 네 무리 | `infographic type: matrix` |
 | 연도·시기별 경과 | `steps` |
 | 기존 → 개선(글) | `compare` |

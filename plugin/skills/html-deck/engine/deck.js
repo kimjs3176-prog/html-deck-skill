@@ -379,6 +379,35 @@
      크기는 offset* (확대 전 값) × 배율로 재므로 무대 확대·축소와 무관하다. 원고의 fit: false 로 끔. */
   const FIT_LAYOUTS = ['agenda', 'cards', 'steps', 'compare', 'stats', 'table', 'plan', 'infographic'];
   const FIT_MAX = { airy: 1.4, normal: 1.3, dense: 1.15 }[document.documentElement.dataset.density] || 1.3;
+  /* 제목 맞춤: 본문 장은 조금 넘쳐 한 줄이 더 생길 때만 줄여서 줄 수를 지키고(본문 자리가 남게),
+     표지·구분·마무리처럼 제목이 주인공인 장은 내용이 화면을 벗어날 때 줄인다 */
+  const OWN = ['cover', 'section', 'ending', 'question', 'big', 'spotlight'];
+  function fitTitle(s) {
+    const t = $(':scope > .title', s);
+    if (!t || CFG.fit === false || s.dataset.layout === 'org') return;
+    const f0 = parseFloat(getComputedStyle(t).fontSize), size = k => { t.style.fontSize = k === 1 ? '' : Math.floor(f0 * k) + 'px'; };
+    let bad, low;
+    if (OWN.includes(s.dataset.layout)) {
+      const kids = Array.from(s.children).filter(c => c.offsetHeight && !/absolute|fixed/.test(getComputedStyle(c).position));
+      bad = () => Math.min(...kids.map(c => c.offsetTop)) < 56 || Math.max(...kids.map(c => c.offsetTop + c.offsetHeight)) > 1030;
+      low = .5;
+    } else {
+      const want = $$('br', t).length + 1;
+      bad = () => { const c = getComputedStyle(t); return Math.round((t.offsetHeight - parseFloat(c.paddingTop) - parseFloat(c.paddingBottom)) / parseFloat(c.lineHeight)) > want; };
+      low = Math.max(.66, Math.min(.775, 56 / f0));
+    }
+    if (!bad()) return;
+    for (let k = .95; k >= low; k -= .05) { size(k); if (!bad()) return; }
+    if (low > .6) size(1);                    /* 줄여도 두 줄이면 원래 크기로 */
+  }
+  /* 큰 숫자가 제 칸보다 길면 네 칸을 같은 비율로 줄인다(칸마다 크기가 달라 보이지 않게) */
+  function fitNums(s) {
+    const vs = $$('.nums .v, .L-big .big .v', s.parentNode).filter(v => s.contains(v)), r = document.createRange();
+    if (!vs.length) return;
+    const z = s.getBoundingClientRect().width / s.offsetWidth || 1;
+    const k = Math.min(1, ...vs.map(v => { r.selectNodeContents(v); const w = r.getBoundingClientRect().width / z; return w > 0 ? (v.closest('.big') ? 1560 : v.clientWidth) / (w + 4) : 1; }));
+    if (k < 1) vs.map(v => parseFloat(getComputedStyle(v).fontSize)).forEach((f, j) => { vs[j].style.fontSize = Math.max(34, Math.floor(f * k)) + 'px'; });
+  }
   function fitBody(s) {
     if (CFG.fit === false || !FIT_LAYOUTS.includes(s.dataset.layout)) return;
     const bd = $(':scope > .bd', s), el = bd && bd.firstElementChild;
@@ -393,16 +422,18 @@
     /* 큰 숫자가 칸을 밀어 열 너비가 들쭉날쭉해지는지 */
     const kids = Array.from(el.children).filter(c => c.matches('.numi, .card, .st, .rg'));
     const uneven = () => { const w = kids.map(c => c.offsetWidth); return w.length ? Math.max(...w) - Math.min(...w) : 0; };
+    const cut = () => $$('.numi .v', el).some(v => v.scrollWidth > v.clientWidth + 2);
     /* 단계 제목은 칸이 좁아 두 줄까지 허용 */
     const base = lines().map((n, j) => heads[j].matches('.tline h3') ? Math.max(n, 2) : n), h1 = high(1), u1 = uneven();
     const set = z => { el.style.zoom = z === 1 ? '' : z; };
     if (h1 > H + 1) {
+      if (el.matches('.tbl')) { el.classList.add('tight'); if (high(1) <= H) return; }     /* 표는 글자보다 줄 간격을 먼저 줄인다 */
       for (let z = .95; z >= .795; z -= .05) { set(+z.toFixed(2)); if (high(z) <= H) return; }
       return;                                  /* 더 줄이면 못 읽으니 여기까지 — check.js 가 제목 침범·넘침으로 알림 */
     }
     for (let z = FIT_MAX; z > 1.01; z -= .05) {
       set(+z.toFixed(2));
-      if (high(z) <= H * .86 && wide(z) <= W + 2 && uneven() <= u1 + 2 && lines().every((n, j) => n <= base[j])) return;
+      if (high(z) <= H * .86 && wide(z) <= W + 2 && uneven() <= u1 + 2 && !cut() && lines().every((n, j) => n <= base[j])) return;
     }
     set(1);
   }
@@ -812,7 +843,7 @@
   }
   function boot() {
     if (PRES) return;
-    slides.forEach(unglue); slides.forEach(fitBody);
+    slides.forEach(unglue); slides.forEach(fitTitle); slides.forEach(fitNums); slides.forEach(fitBody);
     MODE === 'present' ? startPresent() : startScroll();
   }
   (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(() => requestAnimationFrame(boot));

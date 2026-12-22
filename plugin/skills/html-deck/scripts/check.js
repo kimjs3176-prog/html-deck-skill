@@ -197,6 +197,7 @@ const url = q => pathToFileURL(file).href + q;
     const r = await p.evaluate(() => {
       const s = document.querySelector('.slide.on'), out = [];
       const sel = 'h1,h2,h3,p,li,figcaption,blockquote,cite,.kicker,.k,.d,.thanks';
+      s.querySelectorAll('.tbl').forEach(el => { if (el.scrollHeight > el.clientHeight + 4) out.push(['잘림', '표의 아래쪽 줄']); });
       s.querySelectorAll(sel).forEach(el => {
         if (el.closest('svg') || !el.textContent.trim()) return;
         const rc = el.getBoundingClientRect(), st = document.getElementById('stage').getBoundingClientRect(), k = st.width / 1920;
