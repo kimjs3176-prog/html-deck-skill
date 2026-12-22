@@ -502,6 +502,19 @@
 
   /* 마지막 두 어절은 빌드가 붙임 칸(nbsp)으로 묶는다. 칸이 좁아 그 묶음이 한 줄에 안 들어가면 낱말 가운데가 갈라지므로 풀어 준다 */
   const NB = String.fromCharCode(160);
+  /* 풀기 전에: 나란한 카드·단계의 제목이면 형제들과 함께 조금(18%까지) 줄여 묶음째 들어가게 한다 */
+  function shrink(el, nodes, room) {
+    const row = el.matches('h3') && el.closest('.cards, .tline');
+    if (!row || CFG.fit === false) return false;
+    const r = document.createRange(), z = el.getBoundingClientRect().width / el.offsetWidth || 1, keep = el.style.whiteSpace;
+    el.style.whiteSpace = 'nowrap';
+    const w = Math.max(...nodes.map(n => { r.setStart(n, n.data.lastIndexOf(' ', n.data.indexOf(NB)) + 1); r.setEnd(n, n.data.length); return r.getBoundingClientRect().width / z; }));
+    el.style.whiteSpace = keep;
+    const q = room / w * .985, fs = parseFloat(getComputedStyle(el).fontSize) * q;
+    if (!(q > .82 && q < 1 && fs >= 24)) return false;
+    $$('h3', row).forEach(h => { h.style.fontSize = Math.min(fs, parseFloat(getComputedStyle(h).fontSize)).toFixed(1) + 'px'; });
+    return true;
+  }
   function unglue(s) {
     const w = document.createTreeWalker(s, NodeFilter.SHOW_TEXT), boxes = new Map();
     while (w.nextNode()) {
@@ -517,6 +530,7 @@
       const right = b.right - parseFloat(cs.paddingRight) * z, left = b.left + parseFloat(cs.paddingLeft) * z;
       const over = nodes.some(n => { r.selectNodeContents(n); return Array.from(r.getClientRects()).some(q => q.right > right + 1.5 || q.left < left - 1.5); });
       el.style.overflowWrap = '';
+      if (over && !el.style.textWrap && shrink(el, nodes, (right - left) / z)) return;
       if (over) {
         nodes.forEach(n => { n.data = n.data.split(NB).join(' '); });
         el.style.textWrap = 'balance';   /* 풀고 나면 마지막 낱말만 남기 쉽다 */
