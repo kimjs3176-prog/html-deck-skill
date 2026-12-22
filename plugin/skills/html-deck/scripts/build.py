@@ -75,7 +75,7 @@ def attr(s):
     return html.escape(str(s or ''), quote=True)
 
 
-def A(kind, step=0, d=None, gap=None):
+def A(kind, step=0, d=None, gap=None, fx=None):
     """data-a 속성 묶음: 어떤 등장 효과를, 몇 번째 단계에."""
     s = f' data-a="{kind}"'
     if step:
@@ -84,6 +84,8 @@ def A(kind, step=0, d=None, gap=None):
         s += f' data-d="{d}"'
     if gap is not None:
         s += f' data-gap="{gap}"'
+    if fx:                                     # 그 그림에만 맞는 움직임(flow·stair·drop). 엔진이 모르면 kind 로 등장
+        s += f' data-fx="{fx}"'
     return s
 
 
@@ -363,7 +365,7 @@ def L_steps(s, c):
     it = s.get('items') or []
     if not 2 <= len(it) <= 6:
         raise DeckError('steps: 항목은 2~6개')
-    rail = (f'<svg class="rail" viewBox="0 0 1000 6" preserveAspectRatio="none"{A("draw", 1)}>'
+    rail = (f'<svg class="rail" viewBox="0 0 1000 6" preserveAspectRatio="none"{A("draw", 1, fx="flow")}>'
             '<line x1="0" y1="3" x2="1000" y2="3" stroke="var(--line2)" stroke-width="4" vector-effect="non-scaling-stroke"/></svg>')
     body, last = '', -1
     for k, x in enumerate(it):
@@ -570,7 +572,7 @@ def L_screen(s, c):
             px, py = _parse_float(x['x'], 'screen: x 는 0~100'), _parse_float(x['y'], 'screen: y 는 0~100')
             if not (0 <= px <= 100 and 0 <= py <= 100):
                 raise DeckError('screen: x·y 는 그림 안의 자리(왼쪽 위에서 %, 0~100)')
-            marks += f'<b data-p="{j}" class="pin{" hot" if x.get("hot") else ""}" style="left:{px:g}%;top:{py:g}%"{A("pop", 1, None, .18)}>{j}</b>'
+            marks += f'<b data-p="{j}" class="pin{" hot" if x.get("hot") else ""}" style="left:{px:g}%;top:{py:g}%"{A("pop", 1, None, .18, "drop")}>{j}</b>'
         mc, mh = more(x)
         lis += f'<li data-p="{j}" class="{("hot" if x.get("hot") else "") + mc}"{A("left", 1, None, .1)}><b>{j}</b><span>{rt(x.get("text") or x.get("title"))}</span>{mh}</li>'
     bar = f'<div class="bar"><i></i><i></i><i></i><span>{rt(s.get("url") or "", False)}</span></div>'
@@ -753,7 +755,7 @@ def ig_cycle(s, c):
         nodes += (f'<div class="cn{" hot" if x.get("hot") else ""}{mc}" style="left:{X:.2f}%;top:{Y:.2f}%"{A("pop", 1, None, .12)}>'
                   f'<b>{j + 1:02d}</b><h3>{rt(x.get("title"), False)}</h3>{mh}</div>')
     center = f'<div class="cc"{A("rise")}>{rt(s.get("center"))}</div>' if s.get('center') else ''
-    svg = (f'<svg viewBox="0 0 {2 * cx} {2 * cx}"{A("draw", 2)}><defs><marker id="{aid}" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">'
+    svg = (f'<svg viewBox="0 0 {2 * cx} {2 * cx}"{A("draw", 2, fx="flow")}><defs><marker id="{aid}" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">'
            f'<path d="M0 0L10 5L0 10z" fill="var(--ac1)" stroke="none"/></marker></defs>{arcs}</svg>')
     descs = ''.join(f'<li{A("left", 2)}><b>{j + 1:02d}</b>{rt((x if isinstance(x, dict) else {}).get("text"))}</li>' for j, x in enumerate(it) if isinstance(x, dict) and x.get('text'))
     side = f'<ul class="cdesc">{descs}</ul>' if descs else ''
@@ -849,7 +851,7 @@ def ig_stairs(s, c):
         flag = '<svg class="fl" viewBox="0 0 60 90"><path d="M8 90V6"/><path class="f" d="M8 8l46 17L8 42z"/></svg>' if j == n - 1 else ''
         out += (f'<div class="sr{" hot" if x.get("hot") else ""}{mc}" style="--h:{.2 + .8 * j / (n - 1):.3f};--m:{round(100 * j / (n - 1))}%">'
                 f'<div class="sl"{A("up", 1, None, .16)}><b>{j + 1}</b><h3>{rt(x.get("title"))}</h3>' + (f'<p>{rt(x.get("text"))}</p>' if x.get('text') else '')
-                + f'</div><div class="sb"{A("up", 1, None, .16)}>{flag}</div>{mh}</div>')
+                + f'</div><div class="sb"{A("up", 1, None, .16, "stair")}>{flag}</div>{mh}</div>')
     return f'<div class="ig-stairs" style="--n:{n}">{out}</div>'
 
 
@@ -888,7 +890,7 @@ def ig_branch(s, c):
             boxes += f'<p class="bt{"" if end else " r"}" style="{at(*tx)}"{A("fade", 1)}>{rt(p["text"])}</p>'
     if end:
         boxes += f'<div class="be" style="{at(x1 + 110, cy, 200)}"{A("pop", 2)}><h3>{rt(end)}</h3></div>'
-    return f'<div class="ig-branch"><svg viewBox="0 0 {W} {H}" preserveAspectRatio="none"{A("draw", 1)}>{lines}</svg>{boxes}</div>'
+    return f'<div class="ig-branch"><svg viewBox="0 0 {W} {H}" preserveAspectRatio="none"{A("draw", 1, fx="flow")}>{lines}</svg>{boxes}</div>'
 
 
 def ig_lanes(s, c):
@@ -906,7 +908,7 @@ def ig_lanes(s, c):
             cells = [cells.get(k + 1) for k in range(len(cols))]
         if not isinstance(cells, list) or len(cells) > len(cols):
             raise DeckError(f'lanes {j + 1}줄: cells 는 칸 {len(cols)}개 이하의 목록이거나 {{칸 번호: 글}}')
-        tds = ''.join(f'<div class="lc{" on" if v else ""}">' + (f'<i{A("pop", 1, None, .05)}></i><p{A("fade", 1, None, .02)}>{rt(v)}</p>' if v else '') + '</div>' for v in cells + [None] * (len(cols) - len(cells)))
+        tds = ''.join(f'<div class="lc{" on" if v else ""}">' + (f'<i{A("pop", 1, None, .05, "drop")}></i><p{A("fade", 1, None, .02)}>{rt(v)}</p>' if v else '') + '</div>' for v in cells + [None] * (len(cols) - len(cells)))
         out += f'<div class="lr l{j + 1}{" hot" if r.get("hot") else ""}"><div class="ln"{A("left", 1, None, .05)}>{rt(r.get("name"), False)}</div>{tds}</div>'
     return f'<div class="ig-lanes" style="--n:{len(cols)}">{out}</div>'
 
@@ -925,7 +927,7 @@ def ig_parts(s, c):
         mc, mh = more(x)
         anns += (f'<div data-p="{j + 1}" class="an{mc}"{A("up", 2, None, .08)}><b>{j + 1}</b><div><div class="ah"><h3>{rt(x.get("title"))}</h3>' + (f'<em>{rt(x["badge"], False)}</em>' if x.get('badge') else '') + '</div>'
                  + (f'<p>{rt(x["text"])}</p>' if x.get('text') else '') + f'</div>{mh}</div>')
-    return (f'<div class="ig-parts" style="--n:{n}"><svg viewBox="0 0 {W} {H}" preserveAspectRatio="none"{A("draw", 1)}>{lines}</svg>'
+    return (f'<div class="ig-parts" style="--n:{n}"><svg viewBox="0 0 {W} {H}" preserveAspectRatio="none"{A("draw", 1, fx="flow")}>{lines}</svg>'
             f'<div class="ad"{A("up")}><h4>{rt(s.get("doc") or "구성", False)}</h4>{strips}</div><div class="as">{anns}</div></div>')
 
 

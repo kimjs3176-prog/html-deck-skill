@@ -34,7 +34,15 @@
       A.flip = (tl, el, t) => tl.fromTo(el, { autoAlpha: 0, y: 60, rotateX: 22, scale: .94, transformPerspective: 1400, transformOrigin: '50% 100%' }, { autoAlpha: 1, y: 0, rotateX: 0, scale: 1, duration: MO.slow, ease: MO.settle }, t);
       A.up = (tl, el, t) => tl.fromTo(el, { autoAlpha: 0, y: 30, filter: 'blur(8px)' }, { autoAlpha: 1, y: 0, filter: 'blur(0px)', duration: MO.base, ease: MO.enter, clearProps: 'filter' }, t);
     },
+    intro(done) {
+      if (window.DECK && DECK.intro === false) { done(); return null; }
+      return gsap.timeline()
+        .fromTo('#gl .b', { xPercent: j => ((.5 - HOME[j][0]) * 1920) / 9, yPercent: j => ((.5 - HOME[j][1]) * 1080) / 9 }, { xPercent: 0, yPercent: 0, duration: MO.cam, ease: MO.settle }, .1)
+        .fromTo('#gl', { scale: .35, rotation: -50, opacity: 0, transformOrigin: '50% 50%' }, { scale: 1, rotation: 0, opacity: 1, duration: MO.long, ease: MO.settle, clearProps: 'transform' }, .1)
+        .call(done, null, .8);
+    },
     go(i, N, dir, instant) {
+      if (instant) { gsap.set('#gl', { opacity: 1, clearProps: 'transform' }); gsap.set('#gl .b', { xPercent: 0, yPercent: 0 }); }
       base = LAY[i % LAY.length].map(p => p.slice());
       place();
       return instant ? 0 : .5;

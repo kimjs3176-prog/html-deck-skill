@@ -374,6 +374,9 @@ html.nomenu #hud { display: none; }
 .ig-versus .vs.l span { color: var(--mute); }
 /* 2x2 매트릭스 */
 /* 계단: 칸마다 높아지고 마지막 칸에 깃발 */
+/* 뜻이 있는 움직임(data-fx)이 쓰는 빛 점과 물결 — 다 끝나면 보이지 않음 */
+svg .cmt { fill: none !important; stroke: var(--flow, var(--ac2)) !important; stroke-width: 11 !important; stroke-linecap: round; filter: drop-shadow(0 0 7px var(--flow, var(--ac2))); }
+.rip { position: absolute; inset: 0; border-radius: 50%; border: 4px solid var(--ac1); pointer-events: none; }
 .ig-stairs { display: grid; grid-template-columns: repeat(var(--n), 1fr); align-items: end; height: 660px; }
 .ig-stairs .sr { position: relative; display: flex; flex-direction: column; justify-content: flex-end; height: 100%; }
 .ig-stairs .sl { padding: 0 18px 18px 4px; }
@@ -412,7 +415,7 @@ html.nomenu #hud { display: none; }
 .ig-lanes .ln { align-self: center; justify-self: start; font-size: 26px; font-weight: 800; padding: 8px 20px; border-radius: 999px; border: 2px solid var(--ac1); color: var(--ink); background: var(--card); white-space: nowrap; }
 .ig-lanes .lr.hot .ln { background: var(--ac1); color: var(--on-ac); }
 .ig-lanes .lr .lc { padding: 22px 8px 14px; }
-.ig-lanes .lr .lc i { display: block; width: 22px; height: 22px; margin: 0 auto 8px; border-radius: 50%; border: 5px solid var(--ac1); background: var(--bg); }
+.ig-lanes .lr .lc i { position: relative; display: block; width: 22px; height: 22px; margin: 0 auto 8px; border-radius: 50%; border: 5px solid var(--ac1); background: var(--bg); }
 .ig-lanes .lr.hot .lc i { background: var(--ac1); }
 .ig-lanes .lc p { font-size: 24px; font-weight: 600; line-height: 1.38; color: var(--ink2); }
 /* 해부도 */

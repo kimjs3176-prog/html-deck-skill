@@ -16,8 +16,14 @@
       return instant ? 0 : .5;
     },
     intro(done) {
+      if (window.DECK && DECK.intro === false) { done(); return null; }
       if (F()) F().intro(2.4);
       return gsap.delayedCall(.9, done);
+    },
+    anims(A) {
+      /* 카드·숫자: 들판의 기둥처럼 바닥에서 솟음 */
+      A.flip = (tl, el, t) => tl.fromTo(el, { autoAlpha: 0, y: 150, scaleY: .55, transformOrigin: '50% 100%' }, { autoAlpha: 1, y: 0, scaleY: 1, duration: MO.slow, ease: MO.settle }, t);
+      A.pop = (tl, el, t) => tl.fromTo(el, { autoAlpha: 0, y: 60, scaleY: .2, transformOrigin: '50% 100%' }, { autoAlpha: 1, y: 0, scaleY: 1, duration: MO.base, ease: MO.settle }, t);
     },
     pointer(x, y) { if (F()) F().pointer(x, y); },
     swap(T, out, inn, dir, tin) {

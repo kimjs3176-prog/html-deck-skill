@@ -3,3 +3,5 @@
 .L-ending .lead{color:var(--ink);background:rgba(4,8,16,.5);padding:6px 18px;border-radius:12px;width:max-content;max-width:100%}
 html[data-theme=tree] .L-ending .title{filter:drop-shadow(0 0 4px rgba(20,10,8,.75)) drop-shadow(0 0 20px rgba(20,10,8,.6))}
 html[data-theme=tree] .ig-stairs .sl{filter:drop-shadow(0 0 4px rgba(10,8,8,.8))}
+#trv{visibility:hidden;--r:0;background:radial-gradient(ellipse 90% 100% at 60% 100%,transparent calc(var(--r)*1%),#020409 calc(var(--r)*1% + 24%))}
+#bgstill{display:none}#bgstill i{position:absolute;inset:0;opacity:0;background:center/cover no-repeat}

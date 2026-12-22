@@ -100,6 +100,11 @@ void main(){
       gsap.to(U, Object.assign({ duration: MO.long, ease: MO.draw, overwrite: 'auto' }, v));
       return .5;
     },
+    anims(A) {
+      /* 카드: 눈부신 빛 덩어리에서 윤곽이 드러남 */
+      A.flip = (tl, el, t) => tl.fromTo(el, { autoAlpha: 0, scale: 1.12, y: 0, filter: 'brightness(3.2) blur(18px)' }, { autoAlpha: 1, scale: 1, filter: 'brightness(1) blur(0px)', duration: MO.slow, ease: MO.enter, clearProps: 'filter' }, t);
+      A.pop = (tl, el, t) => tl.fromTo(el, { autoAlpha: 0, scale: .5, filter: 'brightness(3)' }, { autoAlpha: 1, scale: 1, filter: 'brightness(1)', duration: MO.base, ease: MO.settle, clearProps: 'filter' }, t);
+    },
     swap(T, out, inn, dir, tin) {
       const sw = document.querySelector('#lx .sweep');
       T.fromTo(sw, { x: dir > 0 ? -600 : 2300, autoAlpha: 1 }, { x: dir > 0 ? 2300 : -600, duration: MO.slow, ease: MO.move }, 0)

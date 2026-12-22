@@ -417,3 +417,9 @@ def test_print_check_finds_text_lost_on_paper(tmp_path):
     bad.write_text(html.replace('[data-mode=print] #flow', '[data-mode=none] #flow'), encoding='utf-8')
     r = check(bad)
     assert r.returncode == 1 and '인쇄하면 안 보임' in r.stdout and '첫째' in r.stdout
+
+
+def test_tree_still_pictures_have_a_place():
+    """느린 PC·?flat 에서 쓰는 장면 그림 칸은 크기가 있어야 보인다 (빈 <i> 는 0×0)"""
+    css = open(os.path.join(build.THEMES, 'tree', 'tokens.css'), encoding='utf-8').read()
+    assert re.search(r'#bgstill i\{[^}]*position:absolute;inset:0', css)

@@ -10,16 +10,6 @@ ROOT = os.path.join(os.path.dirname(__file__), '..', 'plugin', 'skills', 'html-d
 sys.path.insert(0, os.path.join(ROOT, 'scripts'))
 import build  # noqa: E402
 
-# 아직 갖추지 못한 연출 단계. 새 테마는 여기에 넣지 않는다 — 채우면 이 표에서 지워야 시험이 통과한다.
-GAPS = {
-    'stage': {'intro', 'swap', 'anims'}, 'tree': {'intro', 'swap', 'anims'},
-    'basic': {'intro', 'swap', 'anims'}, 'editorial': {'intro', 'swap', 'anims'},
-    'keynote': {'intro'}, 'glass': {'intro'}, 'classic': {'intro'},
-    'treelite': {'swap', 'anims'},
-    'launch': {'anims'}, 'field': {'anims'}, 'zoom': {'anims'}, 'voyage': {'anims'},
-}
-
-
 def sources(theme):
     d = os.path.join(ROOT, 'themes', theme)
     meta = json.load(open(os.path.join(d, 'theme.json'), encoding='utf-8'))
@@ -41,7 +31,24 @@ def test_theme_uses_motion_names(theme):
 def test_theme_motion_stages(theme):
     js = sources(theme)
     missing = {h for h in ('intro', 'swap', 'anims') if not re.search(rf'^\s+{h}\(', js, re.M)}
-    assert missing == GAPS.get(theme, set())
+    assert not missing, f'{theme}: 빠진 연출 단계 {missing}'
+
+
+@pytest.mark.parametrize('theme', build.THEME_NAMES)
+def test_intro_can_be_turned_off(theme):
+    """원고의 intro: false 를 테마마다 지키는지"""
+    assert re.search(r'DECK\)?\.intro === false|DECK\.intro === false', sources(theme))
+
+
+def test_meaningful_motion_names_exist(tmp_path):
+    """build.py 가 붙이는 data-fx 는 모두 엔진에 있고, 등장 효과(data-a)도 함께 있어야 한다"""
+    engine = open(os.path.join(ROOT, 'engine', 'deck.js'), encoding='utf-8').read()
+    html = open(build.build(os.path.join(ROOT, 'examples', 'showcase.yaml'), str(tmp_path / 'd.html'), 'classic', warn=lambda m: None)[0], encoding='utf-8').read()
+    used = set(re.findall(r' data-fx="(\w+)"', html))
+    assert used == {'flow', 'stair', 'drop'}
+    for name in used:
+        assert f'A.{name} = ' in engine
+    assert all('data-a=' in t for t in re.findall(r'<[^>]* data-fx="[^>]*>', html))
 
 
 def test_motion_config_is_checked(tmp_path):
