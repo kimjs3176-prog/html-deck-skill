@@ -243,78 +243,146 @@ def drop_fallback(root):
     return root
 
 
+def docx_styles(z):
+    """스타일 id 는 언어마다 다르다(한글 워드는 '1' '2' 'a3'). 이름과 개요 수준으로 제목·글머리·차례를 알아본다.
+    돌려줌: {id: 제목 수준}, {id: (번호 모양, 수준)}, 차례(TOC) 스타일들"""
+    level, lists, toc, based = {}, {}, set(), {}
+    if 'word/styles.xml' not in z.namelist():
+        return level, lists, toc
+    for st in ET.fromstring(z.read('word/styles.xml')).iter(W + 'style'):
+        sid, nm, ol, bo = st.get(W + 'styleId', ''), st.find(W + 'name'), st.find(f'{W}pPr/{W}outlineLvl'), st.find(W + 'basedOn')
+        nm = (nm.get(W + 'val', '') if nm is not None else '').lower()
+        m = re.fullmatch(r'(?:heading|제목|개요)\s*(\d)', nm)
+        if nm in ('title', '표제'):
+            level[sid] = 0
+        elif m or ol is not None and int(ol.get(W + 'val', 9)) < 9:
+            level[sid] = int(m.group(1)) if m else int(ol.get(W + 'val')) + 1
+        elif bo is not None:
+            based[sid] = bo.get(W + 'val')
+        if re.fullmatch(r'(?:toc|목차)\s*\d', nm):
+            toc.add(sid)
+        num = st.find(f'{W}pPr/{W}numPr')
+        if num is not None and num.find(W + 'numId') is not None:
+            il, deep = num.find(W + 'ilvl'), re.search(r'(?:list|목록|글머리|번호).*?(\d)$', nm)      # 'List Bullet 2' 는 둘째 수준
+            lists[sid] = (num.find(W + 'numId').get(W + 'val'), int(il.get(W + 'val', 0)) if il is not None else int(deep.group(1)) - 1 if deep else 0)
+    for sid in based:
+        up, n = based[sid], 0
+        while up in based and n < 9 and up not in lists:
+            up, n = based[up], n + 1
+        for d in (level, lists):
+            if up in d:
+                d.setdefault(sid, d[up])
+    return level, lists, toc
+
+
+def docx_marks(z):
+    """번호 모양 id → {수준: (갈래, 꼴)}"""
+    if 'word/numbering.xml' not in z.namelist():
+        return {}
+    root = ET.fromstring(z.read('word/numbering.xml'))
+    get = lambda el, tag: el.find(W + tag).get(W + 'val', '') if el.find(W + tag) is not None else ''   # noqa: E731
+    kinds = {a.get(W + 'abstractNumId'): {int(v.get(W + 'ilvl', 0)): (get(v, 'numFmt'), get(v, 'lvlText')) for v in a.findall(W + 'lvl')} for a in root.findall(W + 'abstractNum')}
+    return {n.get(W + 'numId'): kinds.get(get(n, 'abstractNumId'), {}) for n in root.findall(W + 'num')}
+
+
+def docx_text(p):
+    """문단의 글. 글상자 속 글·숨긴 글·옮겨 간 글(변경 추적)은 뺀다."""
+    out = []
+    for x in p:
+        if x.tag in (W + 't', W + 'br', W + 'cr', W + 'tab', W + 'noBreakHyphen'):
+            out.append('\n' if x.tag in (W + 'br', W + 'cr') else ' ' if x.tag == W + 'tab' else '-' if x.tag == W + 'noBreakHyphen' else x.text or '')
+        elif x.tag == W + 'r' and x.find(f'{W}rPr/{W}vanish') is not None and x.find(f'{W}rPr/{W}vanish').get(W + 'val', '1') not in ('0', 'false'):
+            continue
+        elif x.tag not in (W + 'txbxContent', W + 'pPr', W + 'rPr', W + 'moveFrom'):
+            out.append(docx_text(x))
+    return ''.join(out)
+
+
 def read_docx(path, media=None):
     with zipfile.ZipFile(path) as z:
         root = drop_fallback(ET.fromstring(z.read('word/document.xml')))
-        rel = rels_of(z, 'word/document.xml')
-        # 스타일 id 는 언어마다 다르다(한글 워드는 '1' '2' 'a3'). 이름과 개요 수준으로 제목을 알아본다
-        level = {}
-        try:
-            based = {}
-            for st in ET.fromstring(z.read('word/styles.xml')).iter(W + 'style'):
-                sid, nm, ol, bo = st.get(W + 'styleId', ''), st.find(W + 'name'), st.find(f'{W}pPr/{W}outlineLvl'), st.find(W + 'basedOn')
-                nm = (nm.get(W + 'val', '') if nm is not None else '').lower()
-                m = re.fullmatch(r'(?:heading|제목|개요)\s*(\d)', nm)
-                if nm in ('title', '표제'):
-                    level[sid] = 0
-                elif m or ol is not None and int(ol.get(W + 'val', 9)) < 9:
-                    level[sid] = int(m.group(1)) if m else int(ol.get(W + 'val')) + 1
-                elif bo is not None:
-                    based[sid] = bo.get(W + 'val')
-            for sid in based:
-                up, n = based[sid], 0
-                while up in based and n < 9:
-                    up, n = based[up], n + 1
-                if up in level:
-                    level[sid] = level[up]
-        except KeyError:
-            pass
-        body, blocks = root.find(W + 'body'), []
-        # 내용 컨트롤(sdt)로 싼 문단·표도 편다
+        rel, (level, lists, toc), marks = rels_of(z, 'word/document.xml'), docx_styles(z), docx_marks(z)
+
         def spread(box):
+            """내용 컨트롤(sdt)로 싼 것과 한 칸짜리 표(글을 감싼 네모)를 편다"""
             for el in box:
                 if el.tag == W + 'sdt':
                     yield from spread(el.find(W + 'sdtContent') if el.find(W + 'sdtContent') is not None else [])
-                elif el.tag == W + 'tbl' and len(tcs := el.findall(f'{W}tr/{W}tc')) == 1:      # 글을 감싼 네모(한 칸짜리 표)
+                elif el.tag == W + 'tbl' and len(tcs := el.findall(f'{W}tr/{W}tc')) == 1:
                     yield from spread(tcs[0])
                 else:
                     yield el
-        els = list(spread(body))
-        for el in els:
-            if el.tag == W + 'p':
-                t = ''.join('\n' if x.tag in (W + 'br', W + 'cr') else ' ' if x.tag == W + 'tab' else x.text or '' for x in el.iter() if x.tag in (W + 't', W + 'br', W + 'cr', W + 'tab')).strip()
-                for bl in el.iter(DML + 'blip'):
-                    f = save_media(z, rel.get(bl.get(REL + 'embed'), ('', ''))[1], media)
-                    if f:
-                        d = next((x for x in el.iter() if _local(x.tag) == 'docPr'), None)
-                        alt = d.get('descr', '') if d is not None else ''
-                        blocks.append(('img', 0, ('' if re.search(r'자동 생성|AI-generated|\.(png|jpe?g)$', alt) else alt.split('\n')[0], f)))
-                if not t:
-                    continue
-                st, own = el.find(f'{W}pPr/{W}pStyle'), el.find(f'{W}pPr/{W}outlineLvl')
-                sty = st.get(W + 'val', '') if st is not None else ''
-                m = re.search(r'(?:Heading|제목)\s*(\d)', sty)
-                lv = int(own.get(W + 'val', 9)) + 1 if own is not None and int(own.get(W + 'val', 9)) < 9 else level.get(sty, int(m.group(1)) if m else 0 if sty.lower().startswith('title') else None)
-                if lv is not None:
-                    blocks.append(('h', lv, bare_head(' '.join(t.split())) if lv else ' '.join(t.split())))
-                elif el.find(f'{W}pPr/{W}numPr') is not None:
-                    lvl = el.find(f'{W}pPr/{W}numPr/{W}ilvl')
-                    blocks.append(('li', 1 + int(lvl.get(W + 'val', 0)) if lvl is not None else 1, ' '.join(t.split())))
+
+        def para(el):
+            t, out = docx_text(el).strip(), []
+            st, own, num = el.find(f'{W}pPr/{W}pStyle'), el.find(f'{W}pPr/{W}outlineLvl'), el.find(f'{W}pPr/{W}numPr')
+            sty = st.get(W + 'val', '') if st is not None else ''
+            if sty in toc:
+                return []
+            for bl in el.iter(DML + 'blip'):
+                f = save_media(z, rel.get(bl.get(REL + 'embed'), ('', ''))[1], media)
+                if f:
+                    d = next((x for x in el.iter() if _local(x.tag) == 'docPr'), None)
+                    alt = d.get('descr', '') if d is not None else ''
+                    out.append(('img', 0, ('' if re.search(r'자동 생성|AI-generated|\.(png|jpe?g)$', alt) else alt.split('\n')[0], f)))
+            m = re.search(r'(?:Heading|제목)\s*(\d)', sty)
+            lv = int(own.get(W + 'val', 9)) + 1 if own is not None and int(own.get(W + 'val', 9)) < 9 else level.get(sty, int(m.group(1)) if m else 0 if sty.lower().startswith('title') else None)
+            one = ' '.join(t.split())
+            if num is not None and num.find(W + 'numId') is not None:
+                il = num.find(W + 'ilvl')
+                num = num.find(W + 'numId').get(W + 'val'), int(il.get(W + 'val', 0)) if il is not None else 0
+            else:
+                num = lists.get(sty)
+            if not t:
+                pass
+            elif lv is not None:
+                out.append(('h', lv, bare_head(one) if lv else one))
+            elif num and num[0] != '0':
+                from readhwp import lines_of
+                one, *rest = lines_of(t)             # 한 문단 안에서 줄을 바꿔 적은 '가. …' '- …'
+                kind, form = marks.get(num[0], {}).get(num[1], ('', ''))
+                if kind == 'bullet':
+                    out.append(('li', 0 if form.strip()[:1] in tuple('□■◆◇') else 1 + num[1], one))
+                elif num[1] == 0 and len(one) <= 40 and not re.search(r'[.다]$', one):
+                    out.append(('num', kind, one))       # 제목인지 번호 목록인지는 앞뒤를 보고
                 else:
-                    blocks += [('raw', 0, x.strip()) for x in t.split('\n') if x.strip()]
-            elif el.tag == W + 'tbl':
-                rows = []
-                for tr in el.findall(W + 'tr'):
-                    cells = []
-                    for tc in tr.findall(W + 'tc'):
-                        vm, gs = tc.find(f'{W}tcPr/{W}vMerge'), tc.find(f'{W}tcPr/{W}gridSpan')
-                        t = ' '.join(' '.join(''.join(x.text or '' for x in p.iter(W + 't')) for p in tc.iter(W + 'p')).split())
-                        if vm is not None and vm.get(W + 'val', 'continue') == 'continue' and rows and len(rows[-1]) > len(cells):
-                            t = rows[-1][len(cells)]            # 세로로 합친 칸은 위의 글을 이어받는다
-                        cells += [t] + [''] * (int(gs.get(W + 'val', 1)) - 1 if gs is not None else 0)
-                    rows.append(cells)
-                blocks += table_or_text(rows)
-    return finish(blocks)
+                    out.append(('li', 1 + num[1], one))
+                out += [('raw', 0, x) for x in rest]
+            else:
+                out += [('raw', 0, x.strip()) for x in t.split('\n') if x.strip()]
+            boxes = list(el.iter(W + 'txbxContent'))
+            inside = {id(x) for b in boxes for x in b.iter(W + 'txbxContent') if x is not b}
+            for b in boxes:
+                out += walk(b) if id(b) not in inside else []
+            return out
+
+        def walk(box):
+            blocks = []
+            for el in spread(box):
+                if el.tag == W + 'p':
+                    blocks += para(el)
+                elif el.tag == W + 'tbl':
+                    rows = []
+                    for tr in el.findall(W + 'tr'):
+                        cells = []
+                        for tc in tr.findall(W + 'tc'):
+                            vm, gs = tc.find(f'{W}tcPr/{W}vMerge'), tc.find(f'{W}tcPr/{W}gridSpan')
+                            t = ' '.join(' '.join(docx_text(p) for p in tc.iter(W + 'p')).split())
+                            if vm is not None and vm.get(W + 'val', 'continue') == 'continue' and rows and len(rows[-1]) > len(cells):
+                                t = rows[-1][len(cells)]            # 세로로 합친 칸은 위의 글을 이어받는다
+                            cells += [t] + [''] * (int(gs.get(W + 'val', 1)) - 1 if gs is not None else 0)
+                        rows.append(cells)
+                    blocks += table_or_text(rows)
+            return blocks
+        blocks = walk(root.find(W + 'body'))
+    # 자동 번호: 따로 제목 스타일을 쓰거나 번호 문단이 이어지면 번호 목록, 홀로 본문을 거느리면 제목
+    heads = any(b[0] == 'h' and b[1] for b in blocks)
+    for i, b in enumerate(blocks):
+        if b[0] == 'num':
+            near = any(0 <= k < len(blocks) and blocks[k][0] in ('num', 'was') for k in (i - 1, i + 1))
+            form = {'upperRoman': 'Ⅰ. ', 'ganada': '가. '}.get(b[1], '1. ')
+            blocks[i] = ('was', 1, b[2]) if heads or near else ('raw', 0, form + b[2])
+    return finish([('li', *b[1:]) if b[0] == 'was' else b for b in blocks])
 
 
 def table_or_text(rows):

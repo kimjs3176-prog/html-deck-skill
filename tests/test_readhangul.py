@@ -114,3 +114,24 @@ def test_word_box_keeps_its_paragraphs(tmp_path):
     t.add_paragraph('○ 둘째 줄')
     d.save(tmp_path / 'd.docx')
     assert draft.read_any(str(tmp_path / 'd.docx'))[1:] == [('li', 0, '첫 줄'), ('li', 1, '둘째 줄')]
+
+
+def test_word_list_styles_text_boxes_and_hidden_text(tmp_path):
+    docx = pytest.importorskip('docx')
+    from docx.oxml import parse_xml
+    from docx.oxml.ns import nsdecls
+    d = docx.Document()
+    for t, st in (('통합 계획', 'Title'), ('추진 배경', 'List Number'), ('신청이 늘었음', 'List Bullet'), ('작년보다 20% 많음', 'List Bullet 2'), ('추진 계획\n가. 첫째\n나. 둘째', 'List Number')):
+        d.add_paragraph(t, style=st)
+    p = d.add_paragraph('본문 글입니다.')
+    p.add_run('숨긴 글').font.hidden = True
+    p._p.append(parse_xml(f'<w:r {nsdecls("w")}><w:pict><w:txbxContent><w:p><w:r><w:t>글상자 하나</w:t></w:r></w:p><w:p><w:r><w:t>글상자 둘</w:t></w:r></w:p></w:txbxContent></w:pict></w:r>'))
+    d.save(tmp_path / 'd.docx')
+    assert draft.read_any(str(tmp_path / 'd.docx')) == [
+        ('h', 0, '통합 계획'), ('h', 2, '추진 배경'), ('li', 1, '신청이 늘었음'), ('li', 2, '작년보다 20% 많음'), ('h', 2, '추진 계획'),
+        ('h', 3, '첫째'), ('h', 3, '둘째'), ('p', 0, '본문 글입니다.'), ('p', 0, '글상자 하나'), ('p', 0, '글상자 둘')]
+    d = docx.Document()
+    for t, st in (('계획', 'Heading 1'), ('신청서 쓰기', 'List Number'), ('내기', 'List Number'), ('본문입니다.', 'Normal')):
+        d.add_paragraph(t, style=st)
+    d.save(tmp_path / 'e.docx')
+    assert draft.read_any(str(tmp_path / 'e.docx')) == [('h', 1, '계획'), ('li', 1, '신청서 쓰기'), ('li', 1, '내기'), ('p', 0, '본문입니다.')]
