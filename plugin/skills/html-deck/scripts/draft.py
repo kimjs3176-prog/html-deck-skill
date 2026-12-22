@@ -75,6 +75,9 @@ def classify_line(t, report=False, listed=False):
         return ('h', 2, s)
     if re.match(r'^[가-하][.)]\s+\S', s) and len(s) <= 40:
         return ('h', 3, re.sub(r'^[가-하][.)]\s+', '', s))
+    if re.match(r'^[가-하][.)]\s+\S', s):          # '가. 교육 기간: 2027. 4. 1. ~ …' 처럼 긴 줄. 이름표가 있으면 짧은 형제들과 한 묶음
+        t = re.sub(r'^[가-하][.)]\s+', '', s)
+        return ('h', 3, t) if len(t) <= 90 and re.match(r'^[^:：]{1,12}[:：]\s*\S', t) else ('li', 1, t)
     if s[0] in '□■◆◇':
         return ('li', 0, s[1:].strip())
     if s[0] in '○◦•●▪▸►':
@@ -93,7 +96,19 @@ def classify_line(t, report=False, listed=False):
 
 def circled(line):
     """'① 접수 ② 심사 ③ 통보' 처럼 한 줄에 늘어놓은 번호는 줄마다 하나로."""
-    return re.sub(r'\s+(?=[②-⑳])', '\n', line).split('\n') if re.match(r'\s*①.*\s②', line) else [line]
+    if re.match(r'\s*①.*\s②', line):
+        return re.sub(r'\s+(?=[②-⑳])', '\n', line).split('\n')
+    # '사업 목적 가. … 나. … 다. …' · '1) … 2) … 3) …' — 차례로 이어질 때만 (날짜 '1. 2.' 는 그대로)
+    for marks, end in ((list('가나다라마바사아'), r'[.)]\s+(?=\S)'), ([str(i) for i in range(1, 10)], r'\)\s+(?=\S)')):
+        at, k = [], 0
+        for m in re.finditer(rf'(?:^|(?<=\s))({"|".join(marks)}){end}', line):
+            if k < len(marks) and m.group(1) == marks[k]:
+                at.append(m.start())
+                k += 1
+        if k >= 2 and '|' not in line:
+            cut = [0] * bool(line[:at[0]].strip()) + at
+            return [line[x:y].rstrip() for x, y in zip(cut, cut[1:] + [len(line)])]
+    return [line]
 
 
 def clean_md(text):
@@ -110,8 +125,31 @@ def clean_md(text):
     return re.sub(r'<!--.*?-->', '', text, flags=re.S)
 
 
+def tabbed(text):
+    """엑셀에서 복사해 붙인 표(칸을 탭으로 나눔)를 '| … |' 줄로. 칸 수가 같은 줄이 둘 이상 이어질 때만."""
+    out, run = [], []
+
+    def flush():
+        ok = len(run) >= 2 and len({len(c) for _, c in run}) == 1
+        out.extend('| ' + ' | '.join(x.replace('|', '/') for x in c) + ' |' if ok else raw for raw, c in run)
+        run.clear()
+    for line in text.splitlines():
+        cells = [c.strip() for c in line.strip(' ').split('\t')] if '\t' in line.strip() and '|' not in line else []
+        while cells and not cells[0] and not run:      # 들여쓰기로 친 탭
+            cells.pop(0)
+        if len(cells) >= 2 and not re.match(r'\s*(?:[-*□■○◦•ㆍ·※]|\d{1,2}[.)]|[가-하][.)])\s', line):
+            if run and len(run[-1][1]) != len(cells):
+                flush()
+            run.append((line, cells))
+        else:
+            flush()
+            out.append(line)
+    flush()
+    return '\n'.join(out)
+
+
 def read_md(text):
-    text = clean_md(text)
+    text = tabbed(clean_md(text))
     blocks, rows = [], []
     # 보고서식(□ ○ 를 쓰는 글)이면 '-' 는 세부 항목
     report = bool(re.search(r'^\s*[□○◦]', text, re.M) or re.search(r'^\s*[■◆]', text, re.M) and re.search(r'^\s*\d{1,2}[.)]\s', text, re.M))
@@ -188,8 +226,9 @@ def shape(blocks, hashless=True):
             if kind == 'p' and blocks[k - 1][0] == 'gap' and blocks[k + 1][0] != 'gap' and not QA.match(t) and (len(t) <= 24 and not SENT.search(t) or len(t) <= 18 and re.search(r'(?:니다|세요|[나까]요|까)$', t) and not SENT.search(str(blocks[k + 1][2]))):      # '이런 분을 찾습니다' 도 소제목
                 blocks[k] = ('h', 2, t)
     out = []
+    asks = sum(1 for b in blocks if b[0] == 'h' and (QA.match(b[2]) or [0, 0])[1]) >= 2      # '## Q. …' 로 쓴 질문들
     for b in blocks:
-        m = QA.match(b[2]) if b[0] in ('p', 'li') else None
+        m = QA.match(b[2]) if b[0] in ('p', 'li') or b[0] == 'h' and asks else None
         if m and m.group(1):
             b = ('li', 1, 'Q. ' + m.group(3))
         elif m and any(x[0] == 'li' and x[2].startswith('Q. ') for x in out[-3:]):
@@ -707,7 +746,7 @@ def units_of(blocks):
         elif kind == 'note':
             cur['memo'] = val
     for p in parts:
-        p['units'] = tidy_units(p['units'])
+        p['units'] = tidy_units(problem_pairs(p['name'], p['units']), p['name'])
     return title, [p for p in parts if p['units'] or p['name']]
 
 
@@ -795,7 +834,18 @@ def pair_up(units):
     return out
 
 
-def tidy_units(units):
+TWIN = re.compile(r'^(\S{0,4}?\s?(?:문제점?|애로\s?사항|쟁점|위험|한계점?|의견|요구|건의|지적|과제|원인)\S{0,2}?)\s*(?:과|와|및|·|,|/)\s*((?:보완|대책|대응|개선|해결|조치|방안|반영|처리)\S{0,4}(?:\s\S{1,4})?)$')
+
+
+def problem_pairs(name, units):
+    """'문제점과 보완' 아래 '□ 문제 / ○ 보완' 이 짝지어 이어지면 장마다 흩지 않고 두 칸 표 한 장으로."""
+    m = TWIN.match(re.sub(r'\s+', ' ', name or '').strip())
+    if m and 2 <= len(units) <= 6 and all(u['head'] and 1 <= len(u['items']) <= 2 and not any(u[k] for k in ('tables', 'imgs', 'quotes', 'paras')) and not any(i['sub'] for i in u['items']) for u in units):
+        return [dict(new_unit(name), tables=[[[m.group(1), m.group(2)]] + [[u['head'], ' · '.join(i['text'] for i in u['items'])] for u in units]])]
+    return units
+
+
+def tidy_units(units, name=''):
     """장 후보 다듬기: 제목만 있는 요점은 모으고, 표가 여럿이거나 표와 목록이 섞이면 나누고, 긴 글은 문단마다 나눈다."""
     out, lone, group, leaves = [], [], '', False
     units = pair_up(units)
@@ -823,6 +873,13 @@ def tidy_units(units):
                 lone.append(u['head'])
             continue
         flush()
+        if len(u['paras']) == 1 and not (u['items'] or u['tables'] or u['imgs']):      # '접수 → 심사 → 통보' · '신청서 1부, 계획서 1부, 등본 1부'
+            one = u['paras'][0].rstrip(' .')
+            arrows, commas = re.split(r'\s*(?:→|➔|⇒|->|▶)\s*', one), re.split(r',\s+', one)
+            if 3 <= len(arrows) <= 6 and all(1 < len(x) <= 26 for x in arrows) and not CHANGE.search(one):
+                u = dict(u, items=[{'text': x, 'sub': []} for x in arrows], paras=[], flow=True)
+            elif (u['head'] or name) and 3 <= len(commas) <= 8 and all(1 < len(x) <= 22 for x in commas) and not re.search(r'(?:다|요|함|음|임)$', one) and re.search(r'서류|준비물|구비|지참|구성|품목|종류|목록|과목|재료', u['head'] or name):
+                u = dict(u, items=[{'text': x, 'sub': []} for x in commas], paras=[])
         if not u['items'] and 2 <= len(u['paras']) <= 6 and not u['tables'] and all(map(ORDER.match, u['paras'])):
             u = dict(u, items=[{'text': t, 'sub': []} for t in u['paras']], paras=[])
         if not u['items'] and not u['tables'] and not u['imgs'] and 2 <= len(u['paras']) <= 8 and all(len(t) <= 40 and len(re.findall(r'[.!?](?:\s|$)', t)) <= 1 for t in u['paras']):
@@ -991,6 +1048,8 @@ def label_without(t, num):
 
 def lost_text(t, num, label):
     """이름표에 다 못 담은 말이 있으면 원래 문장을 설명으로 돌려준다."""
+    tag = re.match(re.escape(label) + r'\s*[:：]\s*', t)      # '민원 처리 기간: 평균 7일 → 4일' 에서 이름표를 되풀이하지 않는다
+    t = t[tag.end():] if tag else t
     left = re.sub(r'[\s,.:·()]', '', t).replace(re.sub(r'[\s,.]', '', num[0] + num[1]), '')
     return clip(t, 44) if len(left) - len(re.sub(r'[\s,.:·()…]', '', label)) > 4 else None
 
@@ -1025,6 +1084,9 @@ def when_of(t):
     m = WHEN_TAIL.search(t) or WHEN_DASH.search(t)
     if m and t[:m.start()].strip():
         return tidy(m.group(1)), t[:m.start()].strip()
+    m = re.search(r'\s*[(（]\s*(\d{1,2})\.\s*(\d{1,2})\.?\s*(까지|부터)?\s*[)）]$', t)      # '서류 심사(3. 2.)'
+    if m and 1 <= int(m.group(1)) <= 12 and 1 <= int(m.group(2)) <= 31 and t[:m.start()].strip():
+        return f'{m.group(1)}. {m.group(2)}.' + (m.group(3) or ''), t[:m.start()].strip()
     m = re.match(r'^([^:：]{1,20}?)\s*[:：]\s*(\S.*)$', t)      # '모집: 2월' '지원: 4월 ~ 10월'
     if m and re.fullmatch(r'(?:(?:19|20)\d{2}\s*[년.]?\s*)?(?:' + PERIOD + r'|\d{1,2}\s*월\s*\d{1,2}\s*일)(?:\s*[~∼–-]\s*(?:' + PERIOD + r'))?', m.group(2).strip()):
         return tidy(m.group(2)), m.group(1)
@@ -1337,6 +1399,14 @@ def plan_unit(u, part):
                              chart={'type': 'hbar', 'labels': [n for n, _ in nv[1]], 'unit': nv[2], 'series': [{'name': clip(nv[0], 14) or t_, 'data': [number(v) for _, v in nv[1]]}],
                                     'highlight': max(range(len(nv[1])), key=lambda k: number(nv[1][k][1]))}, notes=notes), '이름 붙은 값 → 차트'
 
+    # '기존 온실 412만원, 실증 온실 301만원' → 두 막대
+    if head_ and len(texts) == 1 and not items[0]['sub'] and not u['tables'] and not u['paras']:
+        two = [re.fullmatch(r'(\S.{1,18}?)\s*(\d[\d,]*(?:\.\d+)?)\s*' + UNIT, b.strip(' .')) for b in re.split(r',\s+', texts[0])]
+        if len(two) == 2 and all(two) and two[0].group(3) == two[1].group(3) and two[0].group(3) != '%':
+            per = re.search(r'\s+(\S{1,6}당)$', two[0].group(1))
+            return 'chart', dict(base, layout='chart', title=title, chart={'type': 'bar', 'labels': [re.sub(r'\s+\S{1,6}당$', '', m.group(1)) for m in two], 'unit': two[0].group(3), 'highlight': 1,
+                                                                           'series': [{'name': clip(title, 14), 'data': [number(m.group(2)) for m in two]}]}, note=per.group(1) if per else '', notes=notes), '견주는 두 값 → 차트'
+
     # 해마다의 값을 글로 늘어놓은 것 → 차트
     ys = year_series(texts or u['paras'][:1])
     if ys:
@@ -1351,6 +1421,8 @@ def plan_unit(u, part):
         qs = [{'icon': 'chat', 'title': clip(t[3:], 32), 'text': clip(' '.join(i['sub']), 70)} for t, i in zip(texts, items)]
         if len(qs) == 1:
             return 'big', dict(base, layout='big', title=qs[0]['title'], lead=qs[0]['text'], notes=notes), '질문과 답 → big'
+        if len(qs) >= 4 and max(len(' '.join(i['sub'])) for i in items) > 40:      # 좁은 카드 넷에 긴 답은 읽기 어렵다
+            return 'table', dict(base, layout='table', title=short(head_, 36) or '자주 묻는 질문', columns=['질문', '답'], rows=[[clip(t[3:], 32), clip(' '.join(i['sub']), 90)] for t, i in zip(texts, items)], notes=notes), f'질문과 답 {len(qs)}개 → 표(table)'
         return 'cards', dict(base, layout='cards', title=short(head_, 36) or '자주 묻는 질문', cards=qs, notes=notes), f'질문과 답 {len(qs)}개 → cards'
 
     # 'A → B' 로 바뀐 수 → 맞대기
@@ -1438,7 +1510,7 @@ def plan_unit(u, part):
         return 'steps', dict(base, layout='steps', title=title, items=[{k: v for k, v in x.items() if v} for x in st], notes=notes), '시기 목록 → steps'
 
     # 절차·순서 → 단계
-    if 3 <= len(texts) <= 6 and re.search(r'절차|순서|흐름|과정|진행 방법|(?:설치|사용|이용|신청|접수|참여|가입|조리|작성|등록|예약|준비) ?방법|하는 (?:방)?법', head_) and (not any(nums_in(re.sub(r'[(（][^()（）]*[)）]', '', t)) for t in texts) or all(re.search(r'[다요기](?:\s*[(（][^()（）]*[)）])?\.?$', t) for t in texts)):
+    if u.get('flow') or 3 <= len(texts) <= 6 and re.search(r'절차|순서|흐름|과정|진행 방법|(?:설치|사용|이용|신청|접수|참여|가입|조리|작성|등록|예약|준비) ?방법|하는 (?:방)?법', head_) and (not any(nums_in(re.sub(r'[(（][^()（）]*[)）]', '', t)) for t in texts) or all(re.search(r'[다요기](?:\s*[(（][^()（）]*[)）])?\.?$', t) for t in texts)):
         st = []
         for i in items:
             m = re.match(r'^(.{2,26}?)\s*[(（]([^()（）]{1,14})[)）]\.?$', i['text'])      # '김치를 볶는다 (5분)' → 걸리는 시간은 아래 줄
@@ -1671,6 +1743,8 @@ def make_deck(blocks, theme='stage', src=''):
     named = [p for p in parts if p['name']]
     # 맨 끝의 짧은 '문의' 부는 따로 한 장이 아니라 마무리 장의 연락처로
     contact = nxt
+    if len(parts) > 1 and not parts[-1]['units'] and CONTACT.match(parts[-1]['name']):      # '6. 문의: 운영팀 02-…' 한 줄로 끝난 글
+        contact, parts, named = '\n'.join(filter(None, [nxt, parts[-1]['name']])), parts[:-1], [p for p in named if p is not parts[-1]]
     if len(parts) > 1 and re.fullmatch(r'문의(?:처|\s*사항)?|연락처|담당(?:자|\s*부서)?', parts[-1]['name'].strip()) and len(parts[-1]['units']) == 1:
         u = parts[-1]['units'][0]
         bits = u['paras'] + [i['text'] for i in u['items']]

@@ -631,3 +631,32 @@ def test_long_lists_are_split_not_cut(tmp_path):
     s = slides('# 점검\n## 항목\n' + ''.join(f'- 점검할 것 {c}\n' for c in '가나다라마바사아자차카') + '## 끝맺음\n글입니다.\n', tmp_path)
     body = str([{k: v for k, v in x.items() if k != 'notes'} for x in s])
     assert all(f'점검할 것 {c}' in body for c in '가나다라마바사아자차카') and '항목 (2/2)' in body
+
+
+def test_notice_faq_and_result_report_drafts():
+    """공고문·질문답변·결과 보고: 긴 '가.' 줄, 화살표 절차, 엑셀에서 붙인 표, 낱낱의 서류, 문의 줄, Q/A 제목, 문제와 보완 짝."""
+    deck, _ = draft.make_deck(draft.read_md('교육생 모집 공고\n\n1. 교육 개요\n 가. 교육 기간: 2027. 4. 1. ~ 2027. 11. 30. (8개월) 매주 월요일부터 금요일까지\n 나. 교육 장소: 교육관\n 다. 모집 인원: 40명\n\n'
+                                            '2. 선발 절차\n 서류 심사(3. 2.) → 면접 심사(3. 10.) → 최종 발표(3. 17.)\n\n3. 배점 기준\n 구분\t배점\t비고\n 영농 의지\t40점\t계획서\n 영농 기반\t30점\t농지\n\n'
+                                            '4. 제출 서류\n 신청서 1부, 영농 계획서 1부, 자격증 사본(해당자)\n\n5. 문의: 교육운영팀 02-000-0000\n'))
+    by = {s.get('title'): s for s in deck['slides']}
+    assert [r[0] for r in by['교육 개요']['rows']] == ['교육 기간', '교육 장소', '모집 인원']
+    assert [(i['when'], i['title']) for i in by['선발 절차']['items']] == [('3. 2.', '서류 심사'), ('3. 10.', '면접 심사'), ('3. 17.', '최종 발표')]
+    assert by['배점 기준']['layout'] == 'table' and by['배점 기준']['columns'] == ['구분', '배점', '비고']
+    assert len(by['제출 서류']['cards']) == 3
+    assert deck['slides'][-1]['lead'] == '문의: 교육운영팀 02-000-0000' and not any('문의' in str(s.get('items')) for s in deck['slides'])
+
+    deck, _ = draft.make_deck(draft.read_md('# 자주 묻는 질문 모음\n\n## Q. 언제까지 하나요?\nA. 매달 25일 오후 6시까지입니다.\n\n## Q. 비용이 드나요?\nA. 무료입니다.\n'))
+    qa = deck['slides'][1]
+    assert qa['layout'] == 'cards' and [(c['title'], c['text']) for c in qa['cards']] == [('언제까지 하나요?', '매달 25일 오후 6시까지입니다.'), ('비용이 드나요?', '무료입니다.')]
+
+    deck, _ = draft.make_deck(draft.read_md('실증 결과 보고\n\nⅠ. 실증 결과\n□ 난방비가 평균 27% 줄었다.\n ○ 기존 온실 10a당 412만원, 실증 온실 301만원\n□ 농가의 83%가 계속 쓰겠다고 답했다.\n\n'
+                                            'Ⅱ. 문제점과 보완\n□ 센서 고장이 잦음\n ○ 방수 등급을 높인 센서로 교체\n□ 화면이 복잡함\n ○ 첫 화면을 두 개로 줄임\n'))
+    ch = next(s for s in deck['slides'] if s['layout'] == 'chart')['chart']
+    assert ch['labels'] == ['기존 온실', '실증 온실'] and ch['series'][0]['data'] == [412, 301] and ch['unit'] == '만원'
+    tb = next(s for s in deck['slides'] if s['layout'] == 'table')
+    assert tb['columns'] == ['문제점', '보완'] and tb['rows'][0] == ['센서 고장이 잦음', '방수 등급을 높인 센서로 교체']
+
+
+def test_inline_hangul_marks_become_lines():
+    assert draft.circled('1. 사업 목적 가. 매출 감소에 대응 나. 능력을 높임') == ['1. 사업 목적', '가. 매출 감소에 대응', '나. 능력을 높임']
+    assert draft.circled('2027. 1. 2. 회의') == ['2027. 1. 2. 회의'] and draft.circled('신청은 1) 만 해당') == ['신청은 1) 만 해당']
