@@ -9,19 +9,96 @@
    - --motion: 움직임 점검. 오프닝 2.5초 · 장 바꿈(누름 → 새 장 시작) 1.5초 · 장 안 연출 8초(org 건물 제외)를 넘거나, 앞 장에서 이어진 글이 제자리에 앉지 않거나,
      장을 넘기는 도중 두 장의 글자가 겹쳐 보이면 알림. 시간은 GSAP 시계로 재므로 느린 PC에서도 같은 값.
      화면 속도(fps)는 참고로만 찍음. --motion-only: 멈춘 화면 점검은 건너뛰고 이것만
+   - --print: 브라우저 인쇄(?print)에서 바탕에 묻혀 사라지는 글을 찾음 (이것만은 --print-only)
+   - --only 3,7-9: 고친 장만 다시 점검 (멈춘 화면·인쇄 점검에 적용)
    - --no-contrast: 대비 검사 생략(빠르게) */
 const path = require('path'), fs = require('fs');
 const { pathToFileURL } = require('url');
 let chromium; try { ({ chromium } = require('playwright')); } catch (e) { console.error('Playwright가 필요합니다: npm i -D playwright && npx playwright install chromium'); process.exit(2); }
 const args = process.argv.slice(2);
-const si = args.indexOf('--shots'), ri = args.indexOf('--capture-report');
-const valuePositions = new Set([si, ri].filter(i => i >= 0).map(i => i + 1));
+const si = args.indexOf('--shots'), ri = args.indexOf('--capture-report'), oi = args.indexOf('--only');
+const valuePositions = new Set([si, ri, oi].filter(i => i >= 0).map(i => i + 1));
 const file = path.resolve(args.find((a, j) => !a.startsWith('--') && !valuePositions.has(j)) || '');
 const shots = si >= 0 ? path.resolve(args[si + 1]) : null;
 const report = ri >= 0 ? path.resolve(args[ri + 1]) : null;
+/* --only 3,7-9 → 그 장만 */
+const only = oi >= 0 ? String(args[oi + 1] || '').split(',').map(x => x.trim().match(/^(\d+)(?:-(\d+))?$/)) : null;
+if (only && only.some(m => !m)) { console.error('--only 는 3 또는 3,7-9 처럼 적습니다'); process.exit(2); }
+const wanted = i => !only || only.some(m => i >= +m[1] && i <= +(m[2] || m[1]));
 const motionOnly = args.includes('--motion-only'), motion = motionOnly || args.includes('--motion');
-const press = args.includes('--press'), contrast = !args.includes('--no-contrast');
+const printOnly = args.includes('--print-only'), print = printOnly || args.includes('--print'), press = args.includes('--press'), contrast = !args.includes('--no-contrast');
 if (!fs.existsSync(file) || !fs.statSync(file).isFile()) { console.error('파일이 없습니다:', file); process.exit(2); }
+/* 장 안의 글: 자리·색·크기 (작은 글자·깨진 그림도 함께) */
+const gather = sel => {
+      const s = document.querySelector(sel), out = { small: [], broken: [], items: [] }, seen = new Set();
+      const vis = el => { for (let n = el; n && n !== document.body; n = n.parentElement) { const c = getComputedStyle(n); if (c.display === 'none' || c.visibility === 'hidden' || +c.opacity === 0) return false; } return true; };
+      const op = el => { let o = 1; for (let n = el; n && n !== document.body; n = n.parentElement) o *= +getComputedStyle(n).opacity; return o; };
+      const walk = document.createTreeWalker(s, NodeFilter.SHOW_TEXT);
+      let t;
+      while ((t = walk.nextNode())) {
+        const el = t.parentElement, txt = t.textContent.trim();
+        if (!txt || !el || seen.has(el) || el.closest('svg,.more,.mdot,i[aria-hidden=true],.chartbox,.lottie')) continue;
+        seen.add(el);
+        if (!vis(el)) continue;
+        const rg = document.createRange(); rg.selectNodeContents(t); const rc = rg.getBoundingClientRect();
+        if (rc.width < 2 || rc.height < 2) continue;
+        const cs = getComputedStyle(el), fs = parseFloat(cs.fontSize);
+        if (fs < 18) out.small.push(`${Math.round(fs)}px "${txt.slice(0, 24)}"`);
+        const fill = cs.webkitTextFillColor || cs.color;
+        out.items.push({ x: rc.left, y: rc.top, w: rc.width, h: rc.height, fill, color: cs.color, fs, fw: +cs.fontWeight || 400, op: op(el), txt: txt.slice(0, 24) });
+      }
+      s.querySelectorAll('img').forEach(im => { if (vis(im) && (!im.getAttribute('src') || (im.complete && !im.naturalWidth))) out.broken.push((im.getAttribute('alt') || im.getAttribute('src') || '(경로 없음)').slice(0, 40)); });
+      return out;
+};
+/* 글자를 지운 화면을 찍어 글자 뒤 바탕과의 대비를 잰다 → 기준에 못 미치는 글 목록 */
+async function measure(p, items) {
+      const st = await p.addStyleTag({ content: '.slide *,#ghost,#hvtip{color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important;caret-color:transparent!important}' });
+      await p.waitForTimeout(120);
+      const png = (await p.screenshot({ type: 'png' })).toString('base64');
+      const low = await p.evaluate(async ({ png, items }) => {
+        const im = new Image(); im.src = 'data:image/png;base64,' + png; await im.decode();
+        const cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height;
+        const cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(im, 0, 0);
+        const k = im.width / innerWidth;
+        const parse = c => { const m = c.match(/[\d.]+/g); if (!m) return null; if (/^color\(srgb/.test(c)) return [m[0] * 255, m[1] * 255, m[2] * 255, m[3] != null ? +m[3] : 1]; return [+m[0], +m[1], +m[2], m[3] != null ? +m[3] : 1]; };
+        const L = ([r, g, b]) => { const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }; return .2126 * f(r) + .7152 * f(g) + .0722 * f(b); };
+        const out = [];
+        items.forEach(it => {
+          let c = parse(it.fill); if (!c || c[3] < .05) return;            /* 그라디언트로 칠한 글자는 건너뜀 */
+          const pts = [];
+          for (let a = 0; a < 5; a++) for (let b = 0; b < 3; b++) {
+            const x = Math.round((it.x + it.w * (.1 + .2 * a)) * k), y = Math.round((it.y + it.h * (.25 + .25 * b)) * k);
+            if (x < 0 || y < 0 || x >= cv.width || y >= cv.height) continue;
+            pts.push(Array.from(cx.getImageData(x, y, 1, 1).data));
+          }
+          if (!pts.length) return;
+          pts.sort((p1, p2) => L(p1) - L(p2));
+          const bg = pts[pts.length >> 1], a = c[3] * it.op;
+          const fg = [0, 1, 2].map(j => c[j] * a + bg[j] * (1 - a));
+          const l1 = L(fg), l2 = L(bg), ratio = (Math.max(l1, l2) + .05) / (Math.min(l1, l2) + .05);
+          const need = it.fs >= 24 || (it.fs >= 19 && it.fw >= 700) ? 3 : 4.5;
+          if (ratio < need) out.push({ ratio, need, txt: it.txt });
+        });
+        return out;
+      }, { png, items });
+      await st.evaluate(n => n.remove());
+      return low;
+}
+/* 인쇄(?print): 장마다 바탕과 함께 찍어 보고, 종이에서 사라지는 글을 찾는다 */
+async function checkPrint(p, N) {
+  const problems = [];
+  await p.emulateMedia({ media: 'print' });
+  await p.goto(url('?print')); await p.waitForFunction(() => window.Deck && document.querySelectorAll('#flow .slide').length); await p.waitForTimeout(1500);
+  for (let i = 1; i <= N; i++) {
+    if (!wanted(i)) continue;
+    await p.evaluate(i => document.querySelectorAll('#flow .slide').forEach((s, j) => { s.style.display = j === i - 1 ? '' : 'none'; s.classList.toggle('pcur', j === i - 1); }), i);
+    const info = await p.evaluate(gather, '#flow .slide.pcur');
+    if (!info.items.length) { problems.push(`${i}장 인쇄: 보이는 글이 없음`); continue; }
+    (await measure(p, info.items)).filter(x => x.ratio < 1.6).forEach(x => problems.push(`${i}장 인쇄하면 안 보임: ${x.ratio.toFixed(1)}:1 "${x.txt}"`));
+  }
+  await p.emulateMedia({ media: null });
+  return problems;
+}
 const LIMIT = { intro: 2.5, turn: 1.5, slide: 8 };
 async function checkMotion(p, N) {
   const problems = [];
@@ -111,7 +188,8 @@ const url = q => pathToFileURL(file).href + q;
   if (!Number.isSafeInteger(N) || N < 1) throw new Error('슬라이드를 찾지 못했습니다');
   if (shots) fs.mkdirSync(shots, { recursive: true });
   const problems = [];
-  for (let i = 1; i <= N && !motionOnly; i++) {
+  for (let i = 1; i <= N && !motionOnly && !printOnly; i++) {
+    if (!wanted(i)) continue;
     await p.goto(url(`?still&nomenu&s=${i}`));
     await p.waitForFunction(index => window.Deck && Deck.cur === index &&
       Deck.slides[index]?.classList.contains('on'), i - 1);
@@ -164,61 +242,12 @@ const url = q => pathToFileURL(file).href + q;
     });
     r.forEach(x => problems.push(`${i}장 ${x[0]}: ${x[1]}`));
     /* ---- 작은 글자 · 깨진 그림 · 대비 ---- */
-    const info = await p.evaluate(() => {
-      const s = document.querySelector('.slide.on'), out = { small: [], broken: [], items: [] }, seen = new Set();
-      const vis = el => { for (let n = el; n && n !== document.body; n = n.parentElement) { const c = getComputedStyle(n); if (c.display === 'none' || c.visibility === 'hidden' || +c.opacity === 0) return false; } return true; };
-      const op = el => { let o = 1; for (let n = el; n && n !== document.body; n = n.parentElement) o *= +getComputedStyle(n).opacity; return o; };
-      const walk = document.createTreeWalker(s, NodeFilter.SHOW_TEXT);
-      let t;
-      while ((t = walk.nextNode())) {
-        const el = t.parentElement, txt = t.textContent.trim();
-        if (!txt || !el || seen.has(el) || el.closest('svg,.more,.mdot,i[aria-hidden=true],.chartbox,.lottie')) continue;
-        seen.add(el);
-        if (!vis(el)) continue;
-        const rg = document.createRange(); rg.selectNodeContents(t); const rc = rg.getBoundingClientRect();
-        if (rc.width < 2 || rc.height < 2) continue;
-        const cs = getComputedStyle(el), fs = parseFloat(cs.fontSize);
-        if (fs < 18) out.small.push(`${Math.round(fs)}px "${txt.slice(0, 24)}"`);
-        const fill = cs.webkitTextFillColor || cs.color;
-        out.items.push({ x: rc.left, y: rc.top, w: rc.width, h: rc.height, fill, color: cs.color, fs, fw: +cs.fontWeight || 400, op: op(el), txt: txt.slice(0, 24) });
-      }
-      s.querySelectorAll('img').forEach(im => { if (vis(im) && (!im.getAttribute('src') || (im.complete && !im.naturalWidth))) out.broken.push((im.getAttribute('alt') || im.getAttribute('src') || '(경로 없음)').slice(0, 40)); });
-      return out;
-    });
+    const info = await p.evaluate(gather, '.slide.on');
     info.small.forEach(x => problems.push(`${i}장 작은 글자: ${x}`));
     info.broken.forEach(x => problems.push(`${i}장 깨진 그림: ${x}`));
     if (contrast && info.items.length) {
-      const st = await p.addStyleTag({ content: '.slide *,#ghost,#hvtip{color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important;caret-color:transparent!important}' });
-      await p.waitForTimeout(120);
-      const png = (await p.screenshot({ type: 'png' })).toString('base64');
-      const low = await p.evaluate(async ({ png, items }) => {
-        const im = new Image(); im.src = 'data:image/png;base64,' + png; await im.decode();
-        const cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height;
-        const cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(im, 0, 0);
-        const k = im.width / innerWidth;
-        const parse = c => { const m = c.match(/[\d.]+/g); if (!m) return null; if (/^color\(srgb/.test(c)) return [m[0] * 255, m[1] * 255, m[2] * 255, m[3] != null ? +m[3] : 1]; return [+m[0], +m[1], +m[2], m[3] != null ? +m[3] : 1]; };
-        const L = ([r, g, b]) => { const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }; return .2126 * f(r) + .7152 * f(g) + .0722 * f(b); };
-        const out = [];
-        items.forEach(it => {
-          let c = parse(it.fill); if (!c || c[3] < .05) return;            /* 그라디언트로 칠한 글자는 건너뜀 */
-          const pts = [];
-          for (let a = 0; a < 5; a++) for (let b = 0; b < 3; b++) {
-            const x = Math.round((it.x + it.w * (.1 + .2 * a)) * k), y = Math.round((it.y + it.h * (.25 + .25 * b)) * k);
-            if (x < 0 || y < 0 || x >= cv.width || y >= cv.height) continue;
-            pts.push(Array.from(cx.getImageData(x, y, 1, 1).data));
-          }
-          if (!pts.length) return;
-          pts.sort((p1, p2) => L(p1) - L(p2));
-          const bg = pts[pts.length >> 1], a = c[3] * it.op;
-          const fg = [0, 1, 2].map(j => c[j] * a + bg[j] * (1 - a));
-          const l1 = L(fg), l2 = L(bg), ratio = (Math.max(l1, l2) + .05) / (Math.min(l1, l2) + .05);
-          const need = it.fs >= 24 || (it.fs >= 19 && it.fw >= 700) ? 3 : 4.5;
-          if (ratio < need) out.push(`${ratio.toFixed(1)}:1 (기준 ${need}:1) "${it.txt}"`);
-        });
-        return out;
-      }, { png, items: info.items });
-      low.forEach(x => problems.push(`${i}장 대비 부족: ${x}`));
-      await st.evaluate(n => n.remove());
+      const low = await measure(p, info.items);
+      low.forEach(x => problems.push(`${i}장 대비 부족: ${x.ratio.toFixed(1)}:1 (기준 ${x.need}:1) "${x.txt}"`));
     }
     if (shots) await p.screenshot({ path: path.join(shots, String(i).padStart(2, '0') + '.png') });
   }
@@ -232,17 +261,18 @@ const url = q => pathToFileURL(file).href + q;
       await p.keyboard.press('ArrowRight'); pressed++; await p.waitForTimeout(150);
     }
   }
+  if (print) (await checkPrint(p, N)).forEach(x => problems.push(x));
   let mo = null;
   if (motion) {
     mo = await checkMotion(p, N);
     mo.problems.forEach(x => problems.push(x));
   }
   await b.close();
-  console.log(`장 ${N}개 · 오류 ${errs.length}개 · 문제 ${problems.length}개` + (press ? ` · 끝까지 ${pressed}번 누름` : ''));
+  console.log(`장 ${N}개${only ? ` 가운데 ${args[oi + 1]}장만` : ''} · 오류 ${errs.length}개 · 문제 ${problems.length}개` + (press ? ` · 끝까지 ${pressed}번 누름` : ''));
   if (mo) console.log('  움직임: ' + mo.summary);
   errs.forEach(e => console.log('  오류:', e)); problems.forEach(x => console.log('  ' + x));
   // A report only exists after a complete capture and browser close. Exit 1 also
   // covers quality warnings, which are not equivalent to a failed renderer.
-  if (report && shots) fs.writeFileSync(report, JSON.stringify({ slides: N, errors: errs, warnings: problems }));
+  if (report && shots && !only) fs.writeFileSync(report, JSON.stringify({ slides: N, errors: errs, warnings: problems }));
   process.exitCode = errs.length || problems.length ? 1 : 0;
 })().catch(e => { console.error(e); process.exit(2); });

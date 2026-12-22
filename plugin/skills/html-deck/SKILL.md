@@ -79,6 +79,8 @@ python3 "$DECK/scripts/build.py" --list                         # 테마·레이
 ## 4. 점검 (만들 때마다)
 ```bash
 node "$DECK/scripts/check.js" deck.html --press               # 오류 · 넘침 · 외톨이 줄 · 작은 글자 · 대비 부족 · 깨진 그림 · 자리표시 · 빈 화면 · 누른 횟수
+node "$DECK/scripts/check.js" deck.html --print               # 브라우저 인쇄에서 바탕에 묻혀 사라지는 글
+node "$DECK/scripts/check.js" deck.html --only 3,7-9          # 고친 장만 빠르게 다시 점검 (끝나면 --press 로 전체 한 번)
 node "$DECK/scripts/check.js" deck.html --motion-only         # 움직임: 오프닝·장 바꿈·장 안 연출 길이, 넘김 도중 글자 겹침
 python3 "$DECK/scripts/export.py" deck.html --sheet 미리보기.jpg # 모든 장을 한 장에 → Read로 직접 본다
 ```

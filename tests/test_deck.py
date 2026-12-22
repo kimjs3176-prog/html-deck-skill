@@ -398,3 +398,22 @@ def test_font_cache_gives_the_same_font(tmp_path, monkeypatch):
     (tmp_path / 'file').write_text('')
     monkeypatch.setenv('HTML_DECK_CACHE', str(tmp_path / 'file' / 'x'))      # 폴더를 만들 수 없을 때
     assert build.plain_font(src) == src
+
+
+def test_print_check_finds_text_lost_on_paper(tmp_path):
+    """브라우저가 있는 곳에서만: 인쇄 바탕이 빠지면 --print-only 가 잡아낸다."""
+    import shutil
+    if not shutil.which('node') or subprocess.run(['node', '-e', "require('fs').accessSync(require('playwright').chromium.executablePath())"], capture_output=True).returncode:
+        pytest.skip('node·Playwright 없음')
+    src = tmp_path / 'a.yaml'
+    src.write_text('slides:\n  - {layout: section, title: 첫째 장, no: 1}\n', encoding='utf-8')
+    out, *_ = build.build(str(src), str(tmp_path / 'd.html'), 'classic', warn=lambda m: None)
+    check = lambda f: subprocess.run(['node', os.path.join(ROOT, 'scripts', 'check.js'), str(f), '--print-only'], capture_output=True, text=True, timeout=90)
+    good = check(out)
+    assert good.returncode == 0, good.stdout + good.stderr
+    html = open(out, encoding='utf-8').read()
+    assert '[data-mode=print] #flow' in html
+    bad = tmp_path / 'bad.html'
+    bad.write_text(html.replace('[data-mode=print] #flow', '[data-mode=none] #flow'), encoding='utf-8')
+    r = check(bad)
+    assert r.returncode == 1 and '인쇄하면 안 보임' in r.stdout and '첫째' in r.stdout
