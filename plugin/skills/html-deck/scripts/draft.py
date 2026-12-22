@@ -10,7 +10,7 @@
     python3 scripts/draft.py 초안.hwpx -o deck.yaml --theme classic
     python3 scripts/draft.py 초안.docx --outline               # 구조만 보기(무엇을 어느 장으로)
 
-읽는 형식: .md .txt .docx .hwpx (.pdf 는 pdftotext 가 있을 때)
+읽는 형식: .md .txt .docx .hwpx .pptx (.pdf 는 pdftotext 가 있을 때)
 보고서식 머리표도 알아봅니다: Ⅰ. / 1. / 가. (제목) · □ (요점) · ○ ◦ • (항목) · - ㆍ ※ (세부)
 이 결과는 '뼈대'입니다. 제목을 한 줄로 다듬고 ==강조== 를 고르는 일은 사람(또는 Claude)이 합니다.
 """
@@ -163,35 +163,228 @@ def shape(blocks, hashless=True):
 W = '{http://schemas.openxmlformats.org/wordprocessingml/2006/main}'
 
 
-def read_docx(path):
+REL = '{http://schemas.openxmlformats.org/officeDocument/2006/relationships}'
+DML = '{http://schemas.openxmlformats.org/drawingml/2006/main}'
+
+
+def rels_of(z, part):
+    """OOXML 부품의 관계표: id → 가리키는 부품 경로"""
+    d, f = os.path.split(part)
+    try:
+        root = ET.fromstring(z.read(f'{d}/_rels/{f}.rels'))
+    except KeyError:
+        return {}
+    return {r.get('Id'): (r.get('Type', '').rsplit('/', 1)[-1], os.path.normpath(os.path.join(d, r.get('Target', ''))) if not r.get('Target', '').startswith('/') else r.get('Target')[1:])
+            for r in root if r.get('TargetMode') != 'External'}
+
+
+def save_media(z, name, media):
+    """문서 속 그림을 media 폴더로 꺼낸다. 로고·글머리 그림처럼 작은 것과 벡터(emf·wmf)는 뺀다."""
+    if not media or os.path.splitext(name)[1].lower() not in ('.png', '.jpg', '.jpeg', '.gif', '.webp', '.bmp'):
+        return None
+    try:
+        from PIL import Image
+        import io
+        data = z.read(name)
+        with Image.open(io.BytesIO(data)) as im:
+            if min(im.size) < 160:
+                return None
+    except (ImportError, KeyError, OSError, ValueError):
+        return None
+    os.makedirs(media, exist_ok=True)
+    out = os.path.join(os.path.abspath(media), os.path.basename(name))
+    with open(out, 'wb') as f:
+        f.write(data)
+    return out
+
+
+def drop_fallback(root):
+    """같은 글상자를 옛 형식으로 한 번 더 담은 mc:Fallback 을 버린다(글이 두 번 나오지 않게)."""
+    for par in list(root.iter()):
+        for ch in [c for c in par if _local(c.tag) == 'Fallback']:
+            par.remove(ch)
+    return root
+
+
+def read_docx(path, media=None):
     with zipfile.ZipFile(path) as z:
-        root = ET.fromstring(z.read('word/document.xml'))
-    body = root.find(W + 'body')
-    blocks = []
-    for el in body:
-        if el.tag == W + 'p':
-            t = ''.join(x.text or '' for x in el.iter(W + 't')).strip()
-            if not t:
-                continue
-            st = el.find(f'{W}pPr/{W}pStyle')
-            sty = st.get(W + 'val', '') if st is not None else ''
-            m = re.search(r'(?:Heading|제목)\s*(\d)', sty)
-            if m:
-                blocks.append(('h', int(m.group(1)), bare_head(t)))
-            elif sty.lower().startswith('title'):
-                blocks.append(('h', 0, t))
-            elif el.find(f'{W}pPr/{W}numPr') is not None:
-                lvl = el.find(f'{W}pPr/{W}numPr/{W}ilvl')
-                blocks.append(('li', 1 + int(lvl.get(W + 'val', 0)) if lvl is not None else 1, t))
-            else:
-                blocks.append(('raw', 0, t))
-        elif el.tag == W + 'tbl':
-            rows = []
-            for tr in el.iter(W + 'tr'):
-                rows.append([' '.join(''.join(x.text or '' for x in tc.iter(W + 't')).split()) for tc in tr.iter(W + 'tc')])
-            if rows:
-                blocks.append(('table', 0, rows))
+        root = drop_fallback(ET.fromstring(z.read('word/document.xml')))
+        rel = rels_of(z, 'word/document.xml')
+        # 스타일 id 는 언어마다 다르다(한글 워드는 '1' '2' 'a3'). 이름과 개요 수준으로 제목을 알아본다
+        level = {}
+        try:
+            based = {}
+            for st in ET.fromstring(z.read('word/styles.xml')).iter(W + 'style'):
+                sid, nm, ol, bo = st.get(W + 'styleId', ''), st.find(W + 'name'), st.find(f'{W}pPr/{W}outlineLvl'), st.find(W + 'basedOn')
+                nm = (nm.get(W + 'val', '') if nm is not None else '').lower()
+                m = re.fullmatch(r'(?:heading|제목|개요)\s*(\d)', nm)
+                if nm in ('title', '표제'):
+                    level[sid] = 0
+                elif m or ol is not None and int(ol.get(W + 'val', 9)) < 9:
+                    level[sid] = int(m.group(1)) if m else int(ol.get(W + 'val')) + 1
+                elif bo is not None:
+                    based[sid] = bo.get(W + 'val')
+            for sid in based:
+                up, n = based[sid], 0
+                while up in based and n < 9:
+                    up, n = based[up], n + 1
+                if up in level:
+                    level[sid] = level[up]
+        except KeyError:
+            pass
+        body, blocks = root.find(W + 'body'), []
+        # 내용 컨트롤(sdt)로 싼 문단·표도 편다
+        els = [x for el in body for x in ([el] if el.tag != W + 'sdt' else el.find(W + 'sdtContent') if el.find(W + 'sdtContent') is not None else [])]
+        for el in els:
+            if el.tag == W + 'p':
+                t = ''.join('\n' if x.tag in (W + 'br', W + 'cr') else ' ' if x.tag == W + 'tab' else x.text or '' for x in el.iter() if x.tag in (W + 't', W + 'br', W + 'cr', W + 'tab')).strip()
+                for bl in el.iter(DML + 'blip'):
+                    f = save_media(z, rel.get(bl.get(REL + 'embed'), ('', ''))[1], media)
+                    if f:
+                        d = next((x for x in el.iter() if _local(x.tag) == 'docPr'), None)
+                        alt = d.get('descr', '') if d is not None else ''
+                        blocks.append(('img', 0, ('' if re.search(r'자동 생성|AI-generated|\.(png|jpe?g)$', alt) else alt.split('\n')[0], f)))
+                if not t:
+                    continue
+                st, own = el.find(f'{W}pPr/{W}pStyle'), el.find(f'{W}pPr/{W}outlineLvl')
+                sty = st.get(W + 'val', '') if st is not None else ''
+                m = re.search(r'(?:Heading|제목)\s*(\d)', sty)
+                lv = int(own.get(W + 'val', 9)) + 1 if own is not None and int(own.get(W + 'val', 9)) < 9 else level.get(sty, int(m.group(1)) if m else 0 if sty.lower().startswith('title') else None)
+                if lv is not None:
+                    blocks.append(('h', lv, bare_head(' '.join(t.split())) if lv else ' '.join(t.split())))
+                elif el.find(f'{W}pPr/{W}numPr') is not None:
+                    lvl = el.find(f'{W}pPr/{W}numPr/{W}ilvl')
+                    blocks.append(('li', 1 + int(lvl.get(W + 'val', 0)) if lvl is not None else 1, ' '.join(t.split())))
+                else:
+                    blocks += [('raw', 0, x.strip()) for x in t.split('\n') if x.strip()]
+            elif el.tag == W + 'tbl':
+                rows = []
+                for tr in el.findall(W + 'tr'):
+                    cells = []
+                    for tc in tr.findall(W + 'tc'):
+                        vm, gs = tc.find(f'{W}tcPr/{W}vMerge'), tc.find(f'{W}tcPr/{W}gridSpan')
+                        t = ' '.join(' '.join(''.join(x.text or '' for x in p.iter(W + 't')) for p in tc.iter(W + 'p')).split())
+                        if vm is not None and vm.get(W + 'val', 'continue') == 'continue' and rows and len(rows[-1]) > len(cells):
+                            t = rows[-1][len(cells)]            # 세로로 합친 칸은 위의 글을 이어받는다
+                        cells += [t] + [''] * (int(gs.get(W + 'val', 1)) - 1 if gs is not None else 0)
+                    rows.append(cells)
+                blocks += table_or_text(rows)
     return finish(blocks)
+
+
+def table_or_text(rows):
+    """칸이 하나뿐인 표(글을 감싼 네모 상자)는 글로 푼다."""
+    rows = [r for r in rows if any(c.strip() for c in r)]
+    if not rows:
+        return []
+    if max(len(r) for r in rows) == 1:
+        return [('raw', 0, r[0]) for r in rows]
+    n = max(len(r) for r in rows)
+    return [('table', 0, [r + [''] * (n - len(r)) for r in rows])]
+
+
+PML = '{http://schemas.openxmlformats.org/presentationml/2006/main}'
+
+
+def read_pptx(path, media=None):
+    """기존 파워포인트 → 장마다 한 단위. 제목·글머리·표·차트 값·그림·발표자 노트를 옮긴다(꾸밈은 버림)."""
+    blocks = []
+    with zipfile.ZipFile(path) as z:
+        rel = rels_of(z, 'ppt/presentation.xml')
+        order = [rel[s.get(REL + 'id')][1] for s in ET.fromstring(z.read('ppt/presentation.xml')).iter(PML + 'sldId') if s.get(REL + 'id') in rel]
+        seen = {}
+        for part in order:
+            for t, f in rels_of(z, part).values():
+                if t == 'image':
+                    seen[f] = seen.get(f, 0) + 1
+        for no, part in enumerate(order):
+            root, r = drop_fallback(ET.fromstring(z.read(part))), rels_of(z, part)
+            if root.get('show') == '0':          # 숨긴 장
+                continue
+            title, out = '', []
+            para = lambda p: ' '.join(''.join('\n' if x.tag == DML + 'br' else x.text or '' for x in p.iter() if x.tag in (DML + 't', DML + 'br')).split())   # noqa: E731
+            for sp in (x for x in root.iter() if x.tag in (PML + 'sp', PML + 'graphicFrame', PML + 'pic')):
+                ph = next((x for x in sp.iter(PML + 'ph')), None)
+                kind = ph.get('type', 'body') if ph is not None else ''
+                off = next(sp.iter(DML + 'off'), None)
+                at = (int(off.get('y', 0)) // 400000, int(off.get('x', 0))) if off is not None else (0, 0) if ph is not None else (99, 0)
+                if kind in ('sldNum', 'dt', 'ftr', 'hdr'):
+                    continue
+                if sp.tag == PML + 'pic':
+                    f = next((r.get(b.get(REL + 'embed'), ('', ''))[1] for b in sp.iter(DML + 'blip')), '')
+                    f = save_media(z, f, media) if seen.get(f, 0) < 3 else None        # 여러 장에 되풀이되는 그림은 로고·바탕
+                    out += [(at, [('img', 0, ('', f))])] if f else []
+                    continue
+                if sp.tag == PML + 'graphicFrame':
+                    rows = [[' '.join(filter(None, map(para, tc.iter(DML + 'p')))) for tc in tr.findall(DML + 'tc')] for tr in sp.iter(DML + 'tr')]
+                    ch = next((x.get(REL + 'id') for x in sp.iter() if _local(x.tag) == 'chart' and x.get(REL + 'id')), None)
+                    if ch in r:
+                        rows = chart_rows(ET.fromstring(z.read(r[ch][1])))
+                    out += [(at, table_or_text(rows))] if rows else []
+                    continue
+                ps = [(int((p.find(DML + 'pPr').get('lvl', 0)) if p.find(DML + 'pPr') is not None else 0), para(p)) for p in sp.iter(DML + 'p')]
+                ps = [(l, t) for l, t in ps if t]
+                if not ps:
+                    continue
+                if kind in ('title', 'ctrTitle') and not title:
+                    title = ' '.join(t for _, t in ps)
+                elif kind == 'subTitle':
+                    out.append((at, [('p', 0, t) for _, t in ps]))
+                elif len(ps) == 1 and (ph is None or re.search(r'[.다요]$', ps[0][1])):
+                    out.append((at, [('p', 0, ps[0][1])]))
+                else:
+                    out.append((at, [classify_line(t) if re.match(r'^[□○◦•\-]\s*\S', t) else ('li', 1 + (l > 0), t) for l, t in ps]))
+            bs = [b for _, x in sorted(out, key=lambda x: x[0]) for b in x if b]
+            bs = [('li', 1, b[2]) if b[0] == 'li' and b[1] == 0 else b for b in bs]
+            if not title:                         # 제목 자리표시자를 안 쓴 장: 맨 위의 짧은 글
+                k = next((k for k, b in enumerate(bs) if b[0] == 'p' and len(b[2]) <= 40), None)
+                title = bs.pop(k)[2] if k is not None else ''
+            memo = next((f for t, f in r.values() if t == 'notesSlide'), None)
+            note = ''
+            if memo:
+                for sp in ET.fromstring(z.read(memo)).iter(PML + 'sp'):
+                    if any(x.get('type') == 'body' for x in sp.iter(PML + 'ph')):
+                        note = '\n'.join(filter(None, map(para, sp.iter(DML + 'p'))))
+            if no == 0 and title:
+                sub = ' · '.join(b[2] for b in bs if b[0] in ('p', 'li'))
+                blocks += [('h', 0, title)] + ([('sub', 0, sub)] if sub else []) + ([('note', 0, note)] if note else [])
+                continue
+            if title or bs:
+                texts = [b for b in bs if b[0] == 'p']
+                if len(texts) >= 3 and len(texts) == len(bs):      # 글상자만 여럿 늘어놓은 장 → 항목
+                    bs = [('li', 1, b[2]) for b in texts]
+                blocks += [('li', 0, title)] + bs + ([('note', 0, note)] if note else [])
+    return [b for b in blocks if b]
+
+
+def chart_rows(root):
+    """파워포인트 차트 → [[항목, 갈래…], …] 표"""
+    val = lambda el: [(int(p.get('idx', 0)), next((v.text or '' for v in p if _local(v.tag) == 'v'), '')) for p in el.iter() if _local(p.tag) == 'pt'] if el is not None else []   # noqa: E731
+    sub = lambda el, n: next((x for x in el if _local(x.tag) == n), None)   # noqa: E731
+    cats, cols = {}, []
+    for se in (x for x in root.iter() if _local(x.tag) == 'ser'):
+        cats.update(val(sub(se, 'cat')))
+        cols.append((' '.join(v for _, v in val(sub(se, 'tx'))) or '값', dict(val(sub(se, 'val')))))
+    if not cats or not cols:
+        return []
+    def tidy(v):
+        try:
+            return f'{float(v):.10g}'
+        except ValueError:
+            return v
+    return [['항목'] + [n for n, _ in cols]] + [[cats[i]] + [tidy(c.get(i, '')) for _, c in cols] for i in sorted(cats)]
+
+
+def read_text(path):
+    """글 파일: UTF-8 이 아니면 UTF-16(메모장), CP949(옛 윈도우·한글 저장)로 읽는다."""
+    with open(path, 'rb') as f:
+        data = f.read()
+    for enc in (['utf-16'] if data[:2] in (b'\xff\xfe', b'\xfe\xff') else []) + ['utf-8-sig', 'cp949']:
+        try:
+            return data.decode(enc)
+        except UnicodeDecodeError:
+            continue
+    sys.exit(f'글로 읽을 수 없는 파일입니다: {os.path.basename(path)} — .txt(UTF-8) .docx .hwpx .pptx 로 저장해 주세요.')
 
 
 def finish(blocks):
@@ -201,13 +394,25 @@ def finish(blocks):
     return shape([b for b in out if b])
 
 
-def read_hwpx(path):
+def read_hwpx(path, media=None):
     with zipfile.ZipFile(path) as z:
-        secs = sorted(n for n in z.namelist() if re.match(r'Contents/section\d+\.xml', n))
+        names = z.namelist()
+        secs = sorted((n for n in names if re.match(r'Contents/section\d+\.xml', n)), key=lambda n: int(re.search(r'\d+', n).group()))
+        level, bins = {}, {}
+        for n in names:                       # '개요 1' 스타일을 쓴 문단은 제목
+            if n == 'Contents/header.xml':
+                for st in ET.fromstring(z.read(n)).iter():
+                    m = re.fullmatch(r'(?:개요|제목|outline|heading)\s*(\d{1,2})', (st.get('name') or st.get('engName') or '').strip(), re.I) if _local(st.tag) == 'style' else None
+                    if m:
+                        level[st.get('id')] = int(m.group(1))
+            elif n == 'Contents/content.hpf':
+                for it in ET.fromstring(z.read(n)).iter():
+                    if _local(it.tag) == 'item' and (it.get('media-type') or '').startswith('image'):
+                        h = it.get('href') or ''
+                        bins[it.get('id')] = h if h in names else 'Contents/' + h
         blocks = []
         for n in secs:
-            root = ET.fromstring(z.read(n))
-            walk_hwpx(root, blocks, in_table=False)
+            walk_hwpx(ET.fromstring(z.read(n)), blocks, level, lambda ref: save_media(z, bins.get(ref, ''), media))
     return finish(blocks)
 
 
@@ -215,51 +420,73 @@ def _local(tag):
     return tag.rsplit('}', 1)[-1]
 
 
-def walk_hwpx(el, blocks, in_table):
+def walk_hwpx(el, blocks, level, picture):
     for ch in el:
         tag = _local(ch.tag)
         if tag == 'tbl':
-            rows = []
-            for tr in (x for x in ch.iter() if _local(x.tag) == 'tr'):
-                cells = []
-                for tc in (x for x in tr if _local(x.tag) == 'tc'):
-                    cells.append(' '.join(''.join(t.text or '' for t in tc.iter() if _local(t.tag) == 't').split()))
-                rows.append(cells)
-            if rows:
-                blocks.append(('table', 0, rows))
-        elif tag == 'p' and not in_table:
-            # 문단 안에 표가 들어 있으면 표는 따로, 글은 글대로
-            inner_tbl = [x for x in ch.iter() if _local(x.tag) == 'tbl']
-            texts = [t.text or '' for t in ch.iter() if _local(t.tag) == 't' and not any(t in list(tb.iter()) for tb in inner_tbl)]
-            t = ''.join(texts).strip()
+            blocks += table_or_text(hwpx_rows(ch))
+        elif tag == 'p':
+            # 문단 안의 표·그림은 따로, 글은 글대로
+            inner = [x for x in ch.iter() if _local(x.tag) in ('tbl', 'pic')]
+            hidden = {id(t) for tb in inner for t in tb.iter()}
+            t = ''.join(x.text or '' for x in ch.iter() if _local(x.tag) == 't' and id(x) not in hidden).strip()
             if t:
-                blocks.append(('raw', 0, t))
-            for tb in inner_tbl:
-                walk_hwpx(_wrap(tb), blocks, False)
+                lv = level.get(ch.get('styleIDRef'))
+                blocks.append(('h', lv, bare_head(t)) if lv and len(t) <= 60 else ('raw', 0, t))
+            tables = [x for x in inner if _local(x.tag) == 'tbl']
+            nested = {id(x) for tb in tables for x in tb.iter() if x is not tb}
+            for x in inner:
+                if id(x) in nested:
+                    continue
+                if _local(x.tag) == 'tbl':
+                    blocks += table_or_text(hwpx_rows(x))
+                else:
+                    f = next((picture(i.get('binaryItemIDRef')) for i in x.iter() if i.get('binaryItemIDRef')), None)
+                    blocks += [('img', 0, ('', f))] if f else []
         else:
-            walk_hwpx(ch, blocks, in_table)
+            walk_hwpx(ch, blocks, level, picture)
 
 
-def _wrap(tb):
-    w = ET.Element('wrap')
-    w.append(tb)
-    return w
+def hwpx_rows(tbl):
+    """합친 칸은 펴서: 세로로 합친 칸은 아래 줄에도 같은 글, 가로로 합친 칸은 빈칸."""
+    grid = {}
+    for r, tr in enumerate(x for x in tbl if _local(x.tag) == 'tr'):
+        for k, tc in enumerate(x for x in tr if _local(x.tag) == 'tc'):
+            at = next((x for x in tc if _local(x.tag) == 'cellAddr'), None)
+            sp = next((x for x in tc if _local(x.tag) == 'cellSpan'), None)
+            y, x0 = (int(at.get('rowAddr', r)), int(at.get('colAddr', k))) if at is not None else (r, k)
+            t = ' '.join(' '.join(''.join(x.text or '' for x in p.iter() if _local(x.tag) == 't') for p in tc.iter() if _local(p.tag) == 'p').split()) or \
+                ' '.join(''.join(x.text or '' for x in tc.iter() if _local(x.tag) == 't').split())
+            for d in range(int(sp.get('rowSpan', 1)) if sp is not None else 1):
+                grid[y + d, x0] = t
+    if not grid:
+        return []
+    return [[grid.get((y, x), '') for x in range(max(k[1] for k in grid) + 1)] for y in range(max(k[0] for k in grid) + 1)]
 
 
-def read_any(path):
+def read_any(path, media=None):
+    """media: 문서 속 그림을 꺼내 둘 폴더(없으면 그림은 건너뜀)"""
     ext = os.path.splitext(path)[1].lower()
+    if not os.path.isfile(path):
+        sys.exit(f'초안 파일이 없습니다: {path}')
+    old = {'.hwp': '한글에서 [다른 이름으로 저장] → .hwpx', '.doc': '워드에서 [다른 이름으로 저장] → .docx', '.ppt': '파워포인트에서 [다른 이름으로 저장] → .pptx'}
+    if ext in old:
+        sys.exit(f'옛 형식({ext})은 읽지 못합니다. {old[ext]} 로 저장해 주세요. PDF 로 저장하셔도 됩니다.')
+    if ext in ('.docx', '.hwpx', '.pptx') and not zipfile.is_zipfile(path):
+        sys.exit(f'{os.path.basename(path)} 을(를) 열 수 없습니다. 암호가 걸렸거나 손상된 파일입니다. 암호를 풀어 다시 저장해 주세요.')
+    if ext == '.pptx':
+        return read_pptx(path, media)
     if ext == '.docx':
-        return read_docx(path)
+        return read_docx(path, media)
     if ext == '.hwpx':
-        return read_hwpx(path)
+        return read_hwpx(path, media)
     if ext == '.pdf':
         try:
             text = subprocess.run(['pdftotext', '-layout', path, '-'], capture_output=True, text=True, check=True).stdout
         except (OSError, subprocess.CalledProcessError):
             sys.exit('PDF 를 읽으려면 pdftotext(poppler) 가 필요합니다. 글을 .txt 로 옮겨 주셔도 됩니다.')
         return read_md(text)
-    with open(path, encoding='utf-8-sig') as f:
-        return read_md(f.read())
+    return read_md(read_text(path))
 
 
 # ---------------------------------------------------------------- 2. 블록 → 단위(장 후보)
@@ -267,7 +494,7 @@ CLOSING = re.compile(r'^\s*[-–—]*\s*(감사합니다|고맙습니다|끝|이
 
 
 def new_unit(head=''):
-    return {'head': head, 'items': [], 'paras': [], 'tables': [], 'quotes': [], 'imgs': []}
+    return {'head': head, 'items': [], 'paras': [], 'tables': [], 'quotes': [], 'imgs': [], 'memo': ''}
 
 
 def has_body(u):
@@ -341,6 +568,8 @@ def units_of(blocks):
             cur['quotes'].append(val)
         elif kind == 'img':
             cur['imgs'].append(val)
+        elif kind == 'note':
+            cur['memo'] = val
     for p in parts:
         p['units'] = tidy_units(p['units'])
     return title, [p for p in parts if p['units'] or p['name']]
@@ -636,6 +865,8 @@ def plan_unit(u, part):
     texts = [i['text'] for i in items]
     alltext = ' '.join([head_] + texts + u['paras'] + sum([i['sub'] for i in items], []))
     notes = '\n'.join(filter(None, [head_] + [('· ' + i['text'] + ''.join('\n  - ' + x for x in i['sub'])) for i in items] + u['paras'] + u['quotes'] + [a for a, _ in u['imgs'] if a] + [' | '.join(r) for t in u['tables'] for r in t if any(c.strip() for c in r)]))
+    if u.get('memo'):                       # 발표자 노트가 따로 있던 자료(pptx)는 그 노트를 앞에
+        notes = u['memo'] + '\n\n' + notes
     base = {'kicker': short(part, 20)} if part and part != head_ else {}
     title = short(head_ or (texts[0] if texts else (u['paras'][0] if u['paras'] else '')), 36)
     if len(texts) == 1 and head_ == part and not u['tables']:      # 부 아래 항목 하나뿐이면 그 항목이 제목
@@ -643,6 +874,8 @@ def plan_unit(u, part):
 
     if u.get('page'):
         title = f'{title} ({u["page"]})'
+    if re.fullmatch(r'목\s*차|차\s*례|순\s*서|contents|agenda|index', head_.strip(), re.I) and 2 <= len(texts or u['paras']) <= 8:
+        return 'agenda', dict(layout='agenda', title=title, items=[short(bare_head(t), 24) for t in texts or u['paras']], notes=notes), '목차 → agenda'
     # 표 → 숫자 표면 차트, 아니면 표
     if u['tables'] and not title:
         title = '개요' if u['tables'][0][0] == ['구분', '내용'] else '표'
@@ -692,7 +925,7 @@ def plan_unit(u, part):
     # 그림
     if u['imgs'] and not items:
         pics = u['imgs'][:4]
-        return 'photos', dict(base, layout='photos', title=title or part or clip(pics[0][0], 30) or '사진', photos=[{k: v for k, v in {'src': f, 'caption': clip(a, 30)}.items() if v} for a, f in pics],
+        return 'photos', dict(base, layout='photos', title=(head_ or part or clip(pics[0][0], 30) or '사진'), photos=[{k: v for k, v in {'src': f, 'caption': clip(a, 30)}.items() if v} for a, f in pics],
                               note=clip(u['paras'][0], 60) if u['paras'] else '', notes=notes), '그림 → photos'
 
     # 할 일 (담당: 누구, 언제까지) → 표
@@ -858,16 +1091,18 @@ def plan_unit(u, part):
 
 
 def make_deck(blocks, theme='stage', src=''):
+    cover = {k: next((b[2] for b in blocks[1:3] if b[0] == k), '') for k in ('sub', 'note')}      # pptx 표지의 부제와 노트
+    blocks = [b for i, b in enumerate(blocks) if not (0 < i < 3 and b[0] in cover)]
     title, parts = units_of(blocks)
     slides, why = [], []
     title = title or (parts[0]['name'] if parts else '발표')
-    hello = ''
+    hello = cover['note']
     if len(parts) > 1 and not parts[0]['name']:      # 첫 제목 앞의 인사말은 한 장이 아니라 표지 메모로
         us = parts[0]['units']
         if us and all(not (u['items'] or u['tables'] or u['imgs'] or u['quotes']) for u in us) and re.match(r'안녕하|반갑습니다|바쁘신', ' '.join(us[0]['paras'])):
             hello = '\n'.join(p for u in us for p in u['paras'])
             parts = parts[1:]
-    slides.append({'layout': 'cover', 'kicker': '', 'title': short(title, 40), 'notes': hello})
+    slides.append({'layout': 'cover', 'kicker': '', 'title': short(title, 40), 'lead': clip(cover['sub'], 60), 'notes': hello})
     why.append('문서 제목 → cover')
     named = [p for p in parts if p['name']]
     # 맨 끝의 짧은 '문의' 부는 따로 한 장이 아니라 마무리 장의 연락처로
@@ -903,6 +1138,8 @@ def make_deck(blocks, theme='stage', src=''):
         slides.append({'layout': 'ending', 'title': '감사합니다', 'lead': contact})
         why.append('마무리 → ending')
     for s in slides:
+        if s.get('kicker') and s.get('kicker') == s.get('title'):
+            s.pop('kicker')
         for k in ('kicker', 'lead', 'notes'):
             if s.get(k) == '':
                 s.pop(k)
@@ -942,7 +1179,7 @@ def dump_yaml(deck, why, src):
 
 def main():
     ap = argparse.ArgumentParser(description='초안 문서 → 발표 원고(YAML) 뼈대')
-    ap.add_argument('src', help='초안 (.md .txt .docx .hwpx .pdf)')
+    ap.add_argument('src', help='초안 (.md .txt .docx .hwpx .pptx .pdf)')
     ap.add_argument('-o', '--out', help='원고 YAML 저장 경로 (없으면 화면에)')
     ap.add_argument('--theme', default=None)
     ap.add_argument('--tailor', action='store_true', help='초안의 성격·분량을 진단해 맞춤 템플릿(<원고>.template.yaml)을 만들고 원고가 그것을 쓰게 함 (scripts/tailor.py)')
@@ -952,7 +1189,8 @@ def main():
     a.theme = a.theme or 'stage'
     if yaml is None:
         sys.exit('pyyaml 이 필요합니다: pip install pyyaml')
-    blocks = read_any(a.src)
+    media = os.path.splitext(os.path.abspath(a.out))[0] + '-그림' if a.out else None
+    blocks = read_any(a.src, media)
     if not blocks:
         sys.exit('글을 찾지 못했습니다')
     here, there = os.path.dirname(os.path.abspath(a.src)), os.path.dirname(os.path.abspath(a.out or 'x'))

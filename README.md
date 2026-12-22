@@ -20,7 +20,7 @@
 마우스를 올리면 항목이 떠오르고 나머지는 물러나며, 원고에 적어 둔 풀이(`more:`)가 말풍선으로 뜹니다.
 마우스를 잡지 않아도 **자동 커서**가 장마다 강조 항목(`hot`)과 풀이가 있는 항목을 차례로 짚어 줍니다 — 리모컨만으로 발표해도 같은 연출이 납니다.
 
-> **English** — A Claude Code plugin that turns a draft report (.md .txt .docx .hwpx .pdf) or a short YAML talk script into one offline HTML presentation.
+> **English** — A Claude Code plugin that turns a draft report (.md .txt .docx .hwpx .pptx .pdf) or a short YAML talk script into one offline HTML presentation.
 > Twelve themes (classic report, policy briefing, architectural grid, data dashboard, Keynote-style, product-launch style, interactive glass, zoom canvas, editorial, 3D stage, 3D tree, particles) sharing one signature motion — a single continuous line that threads every slide — plus hover interactions, twenty layouts including
 > seven infographic types, built with GSAP, Motion, OGL, Rough Notation, Lenis, PixiJS, Anime.js, Lottie, ECharts, D3, Three.js and Tailwind/DaisyUI.
 
@@ -67,7 +67,7 @@ PDF·PPTX·미리보기에는 이번 실행에서 완전히 캡처한 장만 사
 **맞춤 템플릿** — `scripts/tailor.py`는 초안의 성격(보고·제안·정책·성과·기술 공개·데이터·교육·강연·시연·디자인)과 분량(글자 수·요점·숫자·표)을 진단해, 12개 테마 중 하나를 바탕으로 강조색(바탕 대비 3:1 이상 자동 보정)·연출 속도·오버 단계·분량 기준을 맞춘 `*.template.yaml`을 만듭니다. 새 테마가 아니라 바탕 테마의 기준(시그니처 한 줄·한 장 한 누름·점검)을 그대로 물려받습니다.
 
 `scripts/draft.py`는 초안을 읽어 장 단위로 나누고, 내용의 생김새를 보고 레이아웃을 고릅니다.
-- **읽는 형식:** `.md` `.txt` `.docx` `.hwpx` `.pdf`(pdftotext가 있을 때)
+- **읽는 형식:** `.md` `.txt` `.docx` `.hwpx` `.pptx`(기존 파워포인트) `.pdf`(pdftotext가 있을 때)
 - **알아보는 보고서 머리표:**
   - 제목: `Ⅰ.` `1.` `가.`
   - 장 하나가 되는 요점: `□`

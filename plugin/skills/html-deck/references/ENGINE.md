@@ -9,7 +9,7 @@ themes/<이름>/bg.js     배경·테마 훅: window.DeckBG = { init(), go(i, N,
 themes/<이름>/theme.json 이름·설명·캔버스 마크업·같이 넣을 파일
 vendor/                 GSAP 3.13(SplitText·ScrollTrigger) · Lenis · PixiJS 8 · OGL 1 · Motion 11 · Rough Notation · Anime.js 3 · Lottie · ECharts 5 · D3 7 · Pretendard
 scripts/build.py        원고 → HTML (레이아웃 함수 L_<이름>, 인포그래픽 ig_<종류>)
-scripts/draft.py        초안(.md .txt .docx .hwpx .pdf) → 뼈대 원고 (구조 나누기 + 레이아웃 고르기)
+scripts/draft.py        초안(.md .txt .docx .hwpx .pptx .pdf) → 뼈대 원고 (구조 나누기 + 레이아웃 고르기)
 scripts/check.js        Playwright 점검   scripts/export.py  PNG·PDF·미리보기
 ```
 

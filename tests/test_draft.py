@@ -186,3 +186,83 @@ def test_split_head_never_cuts_inside_a_word():
 def test_category_table_marks_the_largest_not_the_last(tmp_path):
     c = pick(slides('# 표\n## 예산\n| 항목 | 금액(백만원) |\n|---|---|\n| 시설 개선비 | 45 |\n| 인력 운영비 | 96 |\n| 통학 | 38 |\n', tmp_path), 'chart')
     assert c['chart']['highlight'] == 1
+
+
+HWPX = {
+    'Contents/header.xml': '<h xmlns:hh="x"><hh:style id="3" type="PARA" name="개요 1"/><hh:style id="0" type="PARA" name="바탕글"/></h>',
+    'Contents/content.hpf': '<p xmlns:o="x"><o:item id="image1" href="BinData/image1.png" media-type="image/png"/></p>',
+    'Contents/section0.xml': '<s xmlns:hp="x"><hp:p><hp:run><hp:tbl><hp:tr><hp:tc><hp:p><hp:t>사업 계획</hp:t></hp:p></hp:tc></hp:tr></hp:tbl></hp:run></hp:p>'
+                             '<hp:p styleIDRef="3"><hp:run><hp:t>1. 개요</hp:t></hp:run></hp:p>'
+                             '<hp:p styleIDRef="0"><hp:run><hp:tbl><hp:tr><hp:tc><hp:cellAddr colAddr="0" rowAddr="0"/><hp:p><hp:t>구분</hp:t></hp:p></hp:tc><hp:tc><hp:cellAddr colAddr="1" rowAddr="0"/><hp:p><hp:t>항목</hp:t></hp:p></hp:tc></hp:tr>'
+                             '<hp:tr><hp:tc><hp:cellAddr colAddr="0" rowAddr="1"/><hp:cellSpan colSpan="1" rowSpan="2"/><hp:p><hp:t>시설</hp:t></hp:p></hp:tc><hp:tc><hp:cellAddr colAddr="1" rowAddr="1"/><hp:p><hp:t>창</hp:t></hp:p></hp:tc></hp:tr>'
+                             '<hp:tr><hp:tc><hp:cellAddr colAddr="1" rowAddr="2"/><hp:p><hp:t>문</hp:t></hp:p></hp:tc></hp:tr></hp:tbl></hp:run></hp:p>'
+                             '<hp:p styleIDRef="3"><hp:run><hp:t>2. 화면</hp:t></hp:run></hp:p><hp:p><hp:run><hp:pic><hp:img binaryItemIDRef="image1"/></hp:pic></hp:run></hp:p></s>',
+}
+
+
+def test_hwpx_styles_merged_cells_boxes_and_pictures(tmp_path):
+    import io
+    import zipfile
+    from PIL import Image
+    buf = io.BytesIO()
+    Image.new('RGB', (300, 200), 'green').save(buf, 'PNG')
+    with zipfile.ZipFile(tmp_path / 'd.hwpx', 'w') as z:
+        for k, v in HWPX.items():
+            z.writestr(k, v)
+        z.writestr('BinData/image1.png', buf.getvalue())
+    bs = draft.read_any(str(tmp_path / 'd.hwpx'), str(tmp_path / 'm'))
+    assert bs[0] == ('p', 0, '사업 계획') and bs[1] == ('h', 1, '개요') and bs[3] == ('h', 1, '화면')
+    assert bs[2][2] == [['구분', '항목'], ['시설', '창'], ['시설', '문']]
+    assert os.path.isfile(bs[4][2][1])
+
+
+def test_powerpoint_slides_keep_titles_charts_and_notes(tmp_path):
+    pptx = pytest.importorskip('pptx')
+    from pptx.chart.data import CategoryChartData
+    from pptx.enum.chart import XL_CHART_TYPE
+    P = pptx.Presentation()
+    a = P.slides.add_slide(P.slide_layouts[0])
+    a.shapes.title.text, a.placeholders[1].text = '사업 보고', '기획팀'
+    a.notes_slide.notes_text_frame.text = '인사 먼저'
+    b = P.slides.add_slide(P.slide_layouts[1])
+    b.shapes.title.text, b.placeholders[1].text = '추진 배경', '신청이 늘어남\n창구가 한 곳뿐임'
+    b.notes_slide.notes_text_frame.text = '사례를 말한다'
+    c = P.slides.add_slide(P.slide_layouts[5])
+    c.shapes.title.text = '연도별 실적'
+    d = CategoryChartData()
+    d.categories = ['2024', '2025', '2026']
+    d.add_series('건수', (120, 180, 260))
+    c.shapes.add_chart(XL_CHART_TYPE.COLUMN_CLUSTERED, 0, 0, 5000000, 3000000, d)
+    P.slides.add_slide(P.slide_layouts[0]).shapes.title.text = '감사합니다'
+    P.save(tmp_path / 'o.pptx')
+    ss = draft.make_deck(draft.read_any(str(tmp_path / 'o.pptx')), 'classic')[0]['slides']
+    assert [s['layout'] for s in ss] == ['cover', 'cards', 'chart', 'ending']
+    assert ss[0]['lead'] == '기획팀' and ss[0]['notes'] == '인사 먼저' and ss[1]['notes'].startswith('사례를 말한다')
+    assert ss[2]['chart']['series'][0]['data'] == [120, 180, 260]
+
+
+def test_word_style_names_not_ids(tmp_path):
+    docx = pytest.importorskip('docx')
+    from docx.oxml.ns import qn
+    d = docx.Document()
+    for st in d.styles:
+        if st.name.startswith('Heading '):
+            st.element.set(qn('w:styleId'), st.name[-1])
+    for t, sid in (('1. 개요', '1'), ('본문입니다.', None), ('2. 방법', '1'), ('방법입니다.', None)):
+        p = d.add_paragraph(t)
+        if sid:
+            e = p._p.get_or_add_pPr().makeelement(qn('w:pStyle'), {qn('w:val'): sid})
+            p._p.pPr.insert(0, e)
+    d.save(tmp_path / 'o.docx')
+    assert [b for b in draft.read_any(str(tmp_path / 'o.docx')) if b[0] == 'h'] == [('h', 1, '개요'), ('h', 1, '방법')]
+
+
+def test_encodings_and_clear_refusals(tmp_path):
+    (tmp_path / 'k.txt').write_bytes('회의 메모\n\n문의가 늘었습니다.\n'.encode('cp949'))
+    (tmp_path / 'u.txt').write_bytes('회의 메모\n\n문의가 늘었습니다.\n'.encode('utf-16'))
+    assert draft.read_any(str(tmp_path / 'k.txt')) == draft.read_any(str(tmp_path / 'u.txt'))
+    (tmp_path / 'a.hwp').write_bytes(b'\xd0\xcf\x11\xe0')
+    (tmp_path / 'b.docx').write_bytes(b'locked')
+    for f, say in (('a.hwp', 'hwpx'), ('b.docx', '암호'), ('none.md', '없습니다')):
+        with pytest.raises(SystemExit, match=say):
+            draft.read_any(str(tmp_path / f))

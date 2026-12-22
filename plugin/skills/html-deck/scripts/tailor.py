@@ -235,7 +235,7 @@ def report(p, tpl):
 
 def main():
     ap = argparse.ArgumentParser(description='초안 진단 → 맞춤 템플릿', formatter_class=argparse.RawDescriptionHelpFormatter, epilog=__doc__)
-    ap.add_argument('src', help='초안 (.md .txt .docx .hwpx .pdf)')
+    ap.add_argument('src', help='초안 (.md .txt .docx .hwpx .pptx .pdf)')
     ap.add_argument('-o', '--out', help='맞춤 템플릿 저장 경로 (.template.yaml)')
     ap.add_argument('--base', choices=THEMES, help='바탕 테마를 직접 정함')
     ap.add_argument('--accent', help='강조색을 직접 정함 (#RRGGBB)')
