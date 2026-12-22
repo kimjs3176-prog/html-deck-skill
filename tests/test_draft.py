@@ -742,3 +742,17 @@ def test_interview_speech_and_profile(tmp_path):
     ss = slides('# 소개\n## 경력\n- 2021 ~ 현재: 연구소 팀장\n- 2018 ~ 2021: 분석가\n- 2016 ~ 2018: 조교\n## 평점\n★★★★☆ 4.6 / 5.0 (후기 312개)\n## 연락\nhello@example.com\n', tmp_path)
     assert [i['when'] for i in pick(ss, 'steps')['items']] == ['2021~현재', '2018~2021', '2016~2018']
     assert pick(ss, 'big')['value'] == '4.6' and pick(ss, 'big')['title'] == '평점' and ss[-1]['layout'] == 'ending' and 'hello@' in str(ss[-1])
+
+
+def test_running_text_with_years_months_and_pairs(tmp_path):
+    ss = slides('# 씨앗 도서관\n## 숫자로 보면\n씨앗 214종 · 회원 380명 · 반납률 71%\n## 인기\n1위 토종 상추 (빌린 횟수 92회)\n2위 조선오이 (77회)\n3위 앉은뱅이밀 (51회)\n4위 쥐눈이콩 (48회)\n'
+                '## 지난 날\n2020년에 문을 열었다. 2021년 첫 씨앗 나눔 잔치를 열었다. 2024년 이웃 마을 두 곳에 분관이 생겼다.\n## 월별 문의\n1월 310건, 2월 520건, 3월 380건\n'
+                '## 왜 늘었나\n1. 회사 변경 — 2월에 바꾼 뒤 지연이 잦았다\n2. 번호 누락 — 문자 오류로 12%가 받지 못했다\n3. 명절 물량 — 평소의 1.8배로 늘었다\n## 걱정\n- 소음 → 방음벽으로 막는다\n- 한파 → 보일러를 예비로 남긴다\n\n☎ 관리실 02-000-0000\n', tmp_path)[2:]
+    a, b, c, d, e, f, end = ss
+    assert [(i['value'], i['unit'], i['label']) for i in a['items']] == [('214', '종', '씨앗'), ('380', '명', '회원'), ('71', '%', '반납률')]
+    assert b['chart']['labels'][0] == '1위 토종 상추' and b['note'] == '값: 빌린 횟수'
+    assert [(i['when'], i['title']) for i in c['items']] == [('2020', '문을 열었다'), ('2021', '첫 씨앗 나눔 잔치를 열었다'), ('2024', '이웃 마을 두 곳에 분관이 생겼다')]
+    assert d['chart']['labels'] == ['1월', '2월', '3월'] and d['chart']['series'][0]['data'] == [310, 520, 380]
+    assert e['layout'] == 'cards' and len(e['cards']) == 3
+    assert [(x['title'], x['text']) for x in f['cards']] == [('소음', '→ 방음벽으로 막는다'), ('한파', '→ 보일러를 예비로 남긴다')]
+    assert end['layout'] == 'ending' and '02-000-0000' in str(end)

@@ -271,6 +271,11 @@ def shape(blocks, hashless=True):
             b, said = ('li', 2, b[2]), 2
         elif b[0] != 'gap' or said == 2:
             said = 0
+        if b[0] == 'p' and len(b[2]) > 40:         # '2020년에 문을 열었다. 2021년 … . 2023년 …' 한 문단으로 쓴 연혁
+            years = re.split(r'(?<=[^\d\s][.!?])\s+', b[2])
+            if len(years) >= 3 and all(re.match(r'(?:19|20)\d{2}\s*년', x) and len(x) <= 80 for x in years):
+                out += [('li', 1, x.rstrip('.')) for x in years]
+                continue
         if b[0] == 'p' and len(re.findall(NTH, b[2])) >= 2:      # 한 문단 안의 '첫째, … 둘째, …'
             pre, *each = [x.strip() for x in re.split(r'(?=' + NTH + ')', b[2])]
             if pre and len(pre) <= 34:
@@ -1192,7 +1197,7 @@ def when_of(t):
         return tidy(m.group(1)), t[m.end():].strip()
     m = YEAR.match(t)
     if m and t[m.end():].strip(' .:)-~') and not re.match(r'[\s.]*[~∼]', t[m.end():]):
-        return m.group(1) + ('.' + m.group(2) if m.group(2) else ''), t[m.end():].strip(' .:)-')
+        return m.group(1) + ('.' + m.group(2) if m.group(2) else ''), re.sub(r'^(?:에는|에|부터는?|까지)\s+', '', t[m.end():].strip(' .:)-'))
     m = WHEN_TAIL.search(t) or WHEN_DASH.search(t)
     if m and t[:m.start()].strip():
         return tidy(m.group(1)), t[:m.start()].strip()
@@ -1220,7 +1225,7 @@ def value_rows(texts, head=''):
             return '', [(m.group(1).strip(), m.group(2)) for m in bare], own.group(1)
     if not 4 <= len(got) <= 10 or not all(got) or len({m.group(3) for m in got}) != 1 or got[0].group(3) in ('일', '월', '년', '분기') or len({m.group(1) for m in got}) != len(got):
         return None
-    return '', [(m.group(1).strip(), m.group(2)) for m in got], re.sub(r'\s', '', got[0].group(3))
+    return '', [(re.sub(r'\s*[(（][^()（）]*$', '', m.group(1)).strip() or m.group(1).strip(), m.group(2)) for m in got], re.sub(r'\s', '', got[0].group(3))
 
 
 TIMED = re.compile(r"^(?:(?:19|20)\d{2}(?!\d).*|'\d{2}.*|\D{0,3}\d+\s*(?:월|분기|주차|차|일|호|회차?).*|[상하]반기)$")
@@ -1263,6 +1268,12 @@ def year_series(texts):
     """'2023년 32호, 2024년 58호, 2025년 85호' → ([연도], [값], 단위). 한 줄에 있든 항목마다 하나씩 있든."""
     pat = re.compile(r'((?:19|20)\d{2})\s*년?\s*(?:에는|에|은|는|[:：(])?\s*(\d[\d,]*(?:\.\d+)?)\s*' + UNIT + r'(?![A-Za-z])\s*[)）]?')
     got = [pat.findall(t) for t in texts]
+    if not any(got):                      # '1월 310건, 2월 520건, 3월 380건' · '1분기 …'
+        for w in ('월', '분기', '주차'):
+            pat = re.compile(r'(?<![\d.])(\d{1,2})\s*' + w + r'\s*(?:에는|에|은|는|[:：(])?\s*(\d[\d,]*(?:\.\d+)?)\s*' + UNIT + r'(?![A-Za-z])\s*[)）]?')
+            got = [[(f'{int(a):02d}{w}', b, c) for a, b, c in pat.findall(t)] for t in texts]
+            if any(got):
+                break
     flat = [g for gs in got for g in gs]
     units = {re.sub(r'\s', '', g[2]) for g in flat}
     years = [g[0] for g in flat]
@@ -1270,7 +1281,7 @@ def year_series(texts):
         return None
     if len(texts) > 1 and any(len(g) != 1 or len(pat.sub('', t).strip(' .,·')) > 6 for g, t in zip(got, texts)):
         return None                       # 항목에 숫자 말고 할 말이 더 있으면 차트로 줄이지 않는다
-    return years, [number(g[1]) for g in flat], units.pop()
+    return [y.lstrip('0') for y in years], [number(g[1]) for g in flat], units.pop()
 
 
 SHARE = re.compile(r'\s*([^,·/%]*?[^\s,·/%\d][^,·/%]*?)\s*[:：]?\s*(\d{1,3}(?:\.\d+)?)\s*%\s*(?:[,·/]|$)')
@@ -1405,6 +1416,9 @@ def plan_unit(u, part):
     if len(texts) == 1 and head_ == part and not u['tables']:      # 부 아래 항목 하나뿐이면 그 항목이 제목
         title, base = headline(texts[0]), {'kicker': short(part, 26)} if part else {}
 
+    if not head_ and u['tables'] and u['paras'] and re.match(r'^[가-힣 ]{2,8}\s*[:：]\s*\S', u['paras'][0]):      # '참석: 기획팀, …' 은 표의 제목이 아니다
+        names = [r[0].strip() for r in u['tables'][0][1:]]
+        title = '부서별 내용' if names and all(re.search(r'(?:팀|부|과|실|센터)$', n) for n in names) else '주요 내용'
     if not head_ and len(texts) > 1 and title == headline(texts[0]):      # 제목 없는 목록: 첫 항목을 제목으로 되풀이하지 않는다
         title = '주요 내용'
     if u.get('page'):
@@ -1539,7 +1553,7 @@ def plan_unit(u, part):
         t_ = short(re.sub(r'\s*[(（]\s*' + re.escape(nv[2]) + r'\s*[)）]\s*$', '', head_ if head_ and head_ != part else nv[0] or part), 36)
         return 'chart', dict({'kicker': short(part, 26)} if part and not part.startswith(t_) else {}, layout='chart', title=t_,
                              chart={'type': 'hbar', 'labels': [n for n, _ in nv[1]], 'unit': nv[2], 'series': [{'name': clip(nv[0], 14) or t_, 'data': [number(v) for _, v in nv[1]]}],
-                                    'highlight': max(range(len(nv[1])), key=lambda k: number(nv[1][k][1]))}, notes=notes), '이름 붙은 값 → 차트'
+                                    'highlight': max(range(len(nv[1])), key=lambda k: number(nv[1][k][1]))}, **({'note': f'값: {what.group(1).strip()}'} if (what := re.search(r'[(（]\s*([^\d()（）]{2,14}?)\s*\d[^()（）]*[)）]\s*$', texts[0] if texts else '')) else {}), notes=notes), '이름 붙은 값 → 차트'
 
     # '기존 온실 412만원, 실증 온실 301만원' → 두 막대
     if head_ and len(texts) == 1 and not items[0]['sub'] and not u['tables'] and not u['paras']:
@@ -1654,7 +1668,7 @@ def plan_unit(u, part):
             if ORDER.match(i['text']) and len(first) <= 34:         # 문장으로 쓴 차례: 첫 문장이 제목, 나머지가 설명
                 st_title, st_tail = first.rstrip('.'), more_[0] if more_ else ''
             else:
-                st_title, st_tail = _split_head(rest, 16)
+                st_title, st_tail = (rest.rstrip('.'), '') if len(rest) <= 24 and SENT.search(rest) and len(texts) <= 5 and not re.search(r'\s[-—–]\s|[:：(,]', rest) else _split_head(rest, 16)      # 짧은 한 문장은 자르지 않는다
             st_tail = st_tail or (i['sub'][0] if i['sub'] else '')
             st.append({'when': when, 'title': st_title, 'text': clip(st_tail, 40) if st_tail else None})
         st[-1]['hot'] = True
@@ -1694,7 +1708,7 @@ def plan_unit(u, part):
         return 'table', dict(base, layout='table', title=title, columns=['번호', '문헌'], rows=[[str(k + 1), clip(t, 90)] for k, t in enumerate(texts)], notes=notes), '참고 문헌 → 표(table)'
 
     if not texts and len(u['paras']) == 1 and not u['tables']:      # '재구독률 87%, 고객 획득 비용 1만 2,000원, …' 한 줄
-        bits = [b.strip(' .') for b in re.split(r',\s+', u['paras'][0])]
+        bits = [b.strip(' .') for b in re.split(r',\s+|\s+[·ㆍ|/]\s+', u['paras'][0])]
         if 3 <= len(bits) <= 4 and all(len(nums_in(b)) == 1 and len(b) <= 24 and re.search(re.escape(nums_in(b)[0][1]) + '$', b) for b in bits):
             return 'stats', dict(base if head_ else {}, layout='stats', title=headline(head_ or part), items=[number_item(b, nums_in(b)[0]) for b in bits], notes=notes), f'늘어놓은 숫자 {len(bits)}개 → stats'
     # '필요 자금 3억원: 개발 1억 2,000만원, 마케팅 1억원, 운영 8,000만원' → 총액은 제목, 내역은 숫자
@@ -1740,7 +1754,8 @@ def plan_unit(u, part):
         return 'infographic', dict(base, layout='infographic', type='rings', title=title,
                                    items=[number_item(t, n, False) for t, n in pcts], notes=notes), '백분율 여러 개 → 인포그래픽 rings'
     people = re.search(r'^팀$|팀\s*(?:소개|구성)|팀원|운영진|창업자|구성원|(?:강사|발표자|연사)\s*소개|만든 사람', head_)
-    telling = re.search(r'결론|시사점|제언|반성|문제점|한계|교훈', head_) and sum(bool(re.search(r'(?:[다요함됨임]|시작|필요|의존)\.?$', t)) for t in texts) * 2 > len(texts)      # 수가 아니라 하고 싶은 말
+    reasons = len(numbered) < len(texts) and all(re.match(r'^[^—–]{2,18}\s[—–-]\s\S.{7,}', t) for t in texts)      # '추적 번호 누락 — …' 처럼 이름과 까닭을 적은 목록은 수만 남기지 않는다
+    telling = reasons or re.search(r'결론|시사점|제언|반성|문제점|한계|교훈', head_) and sum(bool(re.search(r'(?:[다요함됨임]|시작|필요|의존)\.?$', t)) for t in texts) * 2 > len(texts)      # 수가 아니라 하고 싶은 말
     bound = any(n[1] not in ('%', '퍼센트', '배') and re.search(re.escape(n[0]) + r'\s*' + re.escape(n[1]) + r'\s*(?:이내|이하|이상|미만|초과)\s+[가-힣]', t) for t, n in numbered)      # '일주일에 3시간 이상 가능한 분' 은 수를 떼면 말이 안 된다
     career = people or telling or bound or all(n[1] in ('년', '개월') for _, n in numbered) and all(re.match(r'^[^:：]{2,14}[:：]', t) for t in texts)      # '대표 홍길동: … 7년' 은 사람 소개
     if 2 <= len(numbered) <= 4 and len(numbered) >= len(texts) - 1 and big_ones and not career:
@@ -1782,6 +1797,11 @@ def plan_unit(u, part):
         return 'plan', dict(base, layout='plan', title=title,
                             items=[{'no': f'{k + 1:02d}', 'title': short(i['text'], 18), **({'points': [short(x, 26) for x in i['sub'][:3]]} if i['sub'] else {})} for k, i in enumerate(items)],
                             notes=notes), '계획·과제 묶음 → plan'
+
+    # '소음 → 방음벽으로 막는다' · '산책 → 박물관 관람' → 앞은 제목, 뒤는 설명
+    turn = [re.fullmatch(r'([^→➔⇒]{2,26}?)\s*(?:→|➔|⇒|->)\s*([^→➔⇒]{2,70})', t) for t in texts]
+    if 2 <= len(items) <= 6 and all(turn) and not any(i['sub'] or CHANGE.search(i['text']) for i in items):
+        return 'cards', dict(base, layout='cards', title=title, cards=[{'icon': guess_icon(i['text']), 'title': m.group(1), 'text': '→ ' + m.group(2)} for m, i in zip(turn, items)], **({'note': clip(u['paras'][0], 60)} if u['paras'] else {}), notes=notes), '이럴 때 → 이렇게 → cards'
 
     # 항목 목록 → 카드 / 너무 많으면 목차형
     if 2 <= len(items) <= 6:
@@ -1886,7 +1906,7 @@ def mail_talk(blocks):
     return left, '\n'.join(blocks[i][2] for i in hi), '\n'.join(blocks[i][2] for i in lo), nxt
 
 
-CONTACT = re.compile(r'^(?:문의(?:처|\s*사항)?|연락처?|신청\s*문의|담당(?:자|\s*부서)?)\s*[:：]\s*\S')
+CONTACT = re.compile(r'^(?:문의(?:처|\s*사항)?|연락처?|신청\s*문의|담당(?:자|\s*부서)?)\s*[:：]\s*\S|^[☎☏📞✆]\s*\S')
 
 
 def make_deck(blocks, theme='stage', src=''):
