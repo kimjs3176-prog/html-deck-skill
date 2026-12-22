@@ -713,3 +713,12 @@ def test_english_units_formula_and_sum_drafts():
     assert a['kicker'] == '광합성이란?' and a['title'].startswith('이산화탄소') and a['lead'].startswith('빛으로')
     assert b['title'] == '나이대별 만족도' and b['chart']['unit'] == '점' and b['chart']['series'][0]['data'] == [65, 70, 74]
     assert c['title'] == '필요 자금 3억원' and [i['label'] for i in c['items']] == ['개발', '마케팅', '운영']
+
+
+def test_bare_lines_with_years_or_values_become_one_slide():
+    deck, _ = draft.make_deck(draft.read_md('# 마을 이야기\n\n## 걸어온 길\n1926년 첫 정착민이 들어왔다\n1953년 마을 회관을 다시 지었다\n1974년 전기가 들어왔다\n\n'
+                                            '## 조사\n나이대별 만족도(점)\n20대 65\n30대 70\n40대 74\n50대 이상 79\n\n## Q. 상태는 어디서 보나요?\nA: 내 신청에서 봅니다. 단계가 바뀌면 알려 드립니다.\n'))
+    a, b, c = deck['slides'][2:-1]
+    assert a['layout'] == 'steps' and len(a['items']) == 3
+    assert b['title'] == '나이대별 만족도' and b['chart']['series'][0]['data'] == [65, 70, 74, 79]
+    assert c['title'] == '내 신청에서 봅니다'

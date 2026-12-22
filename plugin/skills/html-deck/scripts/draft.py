@@ -229,6 +229,21 @@ def shape(blocks, hashless=True):
             for i in run:
                 blocks[i] = ('li', 1, blocks[i][2])
         k = max(j, k + 1)
+    # 글머리표 없이 이어 쓴 '1953년 …' 줄들, '20대 65' 줄들도 목록. 바로 위 짧은 줄은 그 목록의 제목
+    dated = lambda t: len(t) <= 80 and bool(YEAR.match(t) and re.match(r'\D', t[YEAR.match(t).end():].strip() or '0') or WHEN.match(t))   # noqa: E731
+    valued = lambda t: bool(re.fullmatch(r'[^\s\d.,][^:：.,]{0,16}?\s\d[\d,.]*\s?' + UNIT + r'?|\d0대(?:\s?이상)?\s\d[\d,.]*\s?' + UNIT + '?', t))   # noqa: E731
+    for test in (dated, valued):
+        k = 0
+        while k < len(blocks):
+            j = k
+            while j < len(blocks) and blocks[j][0] == 'p' and test(blocks[j][2]):
+                j += 1
+            if j - k >= 3 and (j == len(blocks) or blocks[j][0] != 'p'):
+                blocks[k:j] = [('li', 1, b[2]) for b in blocks[k:j]]
+                t = blocks[k - 1][2] if k > 1 and blocks[k - 1][0] == 'p' and blocks[k - 2][0] in ('gap', 'h', 'n') else ''
+                if t and len(t) <= 24 and not SENT.search(t) and not re.search(r'[.,:：]$', t) and not hashless:
+                    blocks[k - 1] = ('h', 1 + max([b[1] for b in blocks[:k] if b[0] == 'h'][-1:] or [1]), t)
+            k = max(j, k + 1)
     if hashless and not any(b[0] == 'li' and b[1] == 0 or b[0] == 'h' and b[1] != 2 for b in blocks):
         for k in range(1, len(blocks) - 1):
             t = blocks[k][2]
@@ -1753,6 +1768,8 @@ def plan_unit(u, part):
         return 'big', dict(layout='big', kicker=str(head_ or part), title=u['quotes'][0], lead=clip(u['paras'][0], 110), notes=notes), '풀이와 식 → 한 문장 장(big)'
     if u['quotes']:
         return 'quote', dict(layout='quote', text=short(u['quotes'][0], 60), notes=notes), '인용 → quote'
+    if QA.match(part) and len(u['paras']) == 1 and QA.match(u['paras'][0]):      # '## Q. …' 아래의 'A: …'
+        u = dict(u, paras=[QA.match(u['paras'][0]).group(3)])
     if u['paras'] and not head_:       # 제목 없는 글: 첫 문장이 제목, 다음 문장이 설명
         first, *rest = re.split(r'(?<=[^\d\s][.!?])\s+', u['paras'][0], maxsplit=1)
         if len(first) > roomy(first, 44) and part:                # 첫 문장이 길면 자르지 않고 부 이름을 제목으로
