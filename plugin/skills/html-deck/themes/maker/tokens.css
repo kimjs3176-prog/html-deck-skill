@@ -1,0 +1,61 @@
+:root{--body:#E4E6EA;--bg:#FAFAF8;--ink:#1C2026;--ink2:#474E59;--mute:#646C78;--line:rgba(28,32,38,.11);--line2:rgba(28,32,38,.24);--card:#fff;--card-line:rgba(28,32,38,.16);--card-shadow:0 10px 24px -16px rgba(28,32,38,.32);--chip:#F0F1F3;--on-ac:#fff;--dim-bg:none;--dim-op:0;--menu-bg:rgba(255,255,255,.97);--sbar:#fff;--photo-shadow:0 24px 50px -28px rgba(28,32,38,.45);--title-font:Pretendard;--title-weight:800;--radius:10px;--ac1:#D42B5C;--ac2:#2467E0;--ac3:#B36B00;--grad:linear-gradient(90deg,#D42B5C,#E2557C);--glow:rgba(212,43,92,.08);--glow2:rgba(212,43,92,.35);--ink-strong:#12151A;--hero-radius:10px;--hv-shadow:rgba(212,43,92,.28);--spot:rgba(212,43,92,.05);--sig:#D42B5C;--sig-base:rgba(28,32,38,.13);--up:#2467E0;--down:#D42B5C}
+/* 작업판: 모눈 점 · 구분 장을 덮는 색 면 · 표지에 그리는 도형 */
+#mk{z-index:0;background:var(--bg)}
+#mk .dots{position:absolute;inset:0;background:radial-gradient(circle,rgba(28,32,38,.17) 1.6px,transparent 2px) 0 0/40px 40px}
+#mk .sheet{position:absolute;left:0;top:0;width:100%;height:100%;background:var(--ac1);opacity:0}
+#mk .art{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .3s}
+#mk .art .a1{fill:var(--ac2)}
+#mk .art .a2{fill:color-mix(in srgb,var(--ac1) 16%,#fff);stroke:var(--ac1);stroke-width:6}
+#mk .art .a3{fill:none;stroke:var(--ink);stroke-width:16;stroke-linecap:round}
+html[data-theme=maker]:is([data-layout=cover],[data-layout=ending]) #mk:not(.ring) .art{opacity:1}
+html[data-theme=maker]:is([data-mode=scroll],[data-mode=print]) #mk :is(.art,.sheet){display:none}
+/* 앞 층: 눈금자 · 선택 테두리 · 글자 커서 · 마우스 커서 · 자판 */
+#mkf{position:absolute;inset:0;z-index:18;pointer-events:none;overflow:hidden}
+#mkf .ru{position:absolute;background-color:rgba(255,255,255,.75)}
+#mkf .ru.x{left:0;right:0;top:0;height:26px;border-bottom:1px solid var(--line);background-image:repeating-linear-gradient(90deg,var(--line2) 0 1px,transparent 1px 20px);background-size:100% 8px;background-position:0 100%;background-repeat:no-repeat}
+#mkf .ru.y{left:0;top:0;bottom:0;width:26px;border-right:1px solid var(--line);background-image:repeating-linear-gradient(180deg,var(--line2) 0 1px,transparent 1px 20px);background-size:8px 100%;background-position:100% 0;background-repeat:no-repeat}
+#mkf .ru i{position:absolute;left:0;top:0;background:var(--ac1);opacity:0}
+#mkf .ru.x i{width:3px;height:26px}#mkf .ru.y i{width:26px;height:3px}
+#mkf .fr{position:absolute;left:0;top:0;border:2px solid var(--ac2);box-sizing:border-box;opacity:0}
+#mkf .fr.fill{background:color-mix(in srgb,var(--ac2) 9%,transparent)}
+#mkf .fr b{position:absolute;width:12px;height:12px;margin:-7px;background:#fff;border:2px solid var(--ac2);box-sizing:border-box}
+#mkf .fr b:nth-child(1){left:0;top:0}#mkf .fr b:nth-child(2){left:100%;top:0}#mkf .fr b:nth-child(3){left:0;top:100%}#mkf .fr b:nth-child(4){left:100%;top:100%}
+#mkf .ca{position:absolute;left:0;top:0;width:4px;background:var(--ac1);opacity:0}
+#mkf .cu{position:absolute;left:0;top:0;width:46px;height:56px;opacity:0;overflow:visible;filter:drop-shadow(0 5px 6px rgba(0,0,0,.28))}
+#mkf .cu path{fill:var(--ink);stroke:#fff;stroke-width:3;stroke-linejoin:round}
+#mkf .cu circle{fill:none;stroke:var(--ac1);stroke-width:4;opacity:0}
+#mkf .kb{position:absolute;left:50%;bottom:-6px;width:470px;margin-left:-235px;padding:12px 12px 16px;box-sizing:border-box;background:#fff;border:1px solid var(--line2);border-radius:14px 14px 0 0;box-shadow:0 -8px 30px -12px rgba(28,32,38,.3);display:grid;grid-template-columns:repeat(24,1fr);gap:5px;transform:translateY(130%);transition:transform .28s cubic-bezier(.2,.8,.2,1)}
+#mkf .kb.on{transform:none}
+#mkf .kb i{grid-column:span 2;height:17px;border-radius:4px;background:#ECEEF1;box-shadow:0 2px 0 #CDD1D7}
+#mkf .kb i.sp{grid-column:7/span 12}
+#mkf .kb i.dn{background:var(--ac1);box-shadow:none;transform:translateY(2px)}
+html.presenter #mkf,html[data-mode=scroll] #mkf,html[data-mode=print] #mkf{display:none}
+html[data-theme=maker][data-layout=section] #mkf .ru{background-color:rgba(255,255,255,.9)}
+html[data-theme=maker][data-layout=section] #mkf .ca{background:var(--on-ac)}
+html[data-theme=maker][data-layout=section] #mkf .fr{border-color:var(--on-ac)}
+/* 글자 */
+html[data-theme=maker] .hl{background:none;-webkit-text-fill-color:var(--ac1);color:var(--ac1)}
+html[data-theme=maker] .kicker{font-size:23px;letter-spacing:.01em;color:var(--ac1);width:fit-content}
+html[data-theme=maker] .kicker::before{width:14px;height:14px;border-radius:0}
+html[data-theme=maker] .title{letter-spacing:-.04em}
+html[data-theme=maker] .title.xl{font-size:112px;line-height:1.14}
+html[data-theme=maker] .L-big .big .v{font-size:340px}
+html[data-theme=maker] .L-big .big .v.m{font-size:240px}
+html[data-theme=maker] .L-big .big .v.s{font-size:160px}
+html[data-theme=maker] :is(.card.deck,.numi){background:var(--card);border:2px solid var(--card-line);box-shadow:var(--card-shadow)}
+html[data-theme=maker] .card.deck::before{display:none}
+html[data-theme=maker] .card.deck.hot{border-color:var(--ac1)}
+html[data-theme=maker] .numi{border-radius:var(--radius);padding:36px 38px 38px}
+html[data-theme=maker] .numi .v{font-size:116px}
+html[data-theme=maker] .numi .v.m{font-size:86px}
+html[data-theme=maker] .numi .v.s{font-size:60px}
+html[data-theme=maker] .tbl .th .td{background:#E9EBEE;color:var(--ink)}
+html[data-theme=maker] .tbl .th .td.hc{background:var(--ac1);color:var(--on-ac)}
+html[data-theme=maker] .tline .dot{border-radius:3px}
+/* 구분 장: 커서가 화면 전체에 색 면을 끌어 그림 */
+html[data-theme=maker] .L-section{color:var(--on-ac)}
+html[data-theme=maker] .L-section :is(.title,.kicker,.no,.lead,.hl){color:var(--on-ac);-webkit-text-fill-color:var(--on-ac);background:none}
+html[data-theme=maker] .L-section .no{font-size:240px;line-height:1}
+html[data-theme=maker]:is([data-mode=scroll],[data-mode=print]) .L-section{background:var(--ac1)!important}
+html[data-theme=maker][data-layout=section] #sig{--sig:var(--on-ac);--sig-base:color-mix(in srgb,var(--on-ac) 35%,transparent);--glow:transparent;--glow2:transparent}
+html[data-theme=maker][data-layout=section] :is(#pg,#pg b,#brand){color:var(--on-ac)}

@@ -173,7 +173,8 @@
         hide();
         inst = anime({ targets: paths, strokeDashoffset: 0, easing: 'easeInOutCubic', duration: 1300, delay: anime.stagger(90), complete: done });
       }, null, t);
-      tl.eventCallback('onReverseComplete', () => { if (inst) { inst.pause(); hide(); } });
+      const prevRev = tl.eventCallback('onReverseComplete');
+      tl.eventCallback('onReverseComplete', () => { if (prevRev) prevRev(); if (inst) { inst.pause(); hide(); } });
       hide();
       el._finish = () => { if (inst) inst.pause(); done(); };
       return tl.to({}, { duration: MO.long + paths.length * .09 }, t);
@@ -399,7 +400,7 @@
   /* ---------- 장과 장 잇기 ----------
      앞 장의 말(목차 항목·카드 제목·이름표·숫자)이 다음 장의 제목이나 큰 숫자로 그대로 나오면,
      사라졌다 다시 나오지 않고 그 자리에서 날아가 새 자리에 앉는다. 원고에 쓸 것은 없고 글이 같으면 자동.
-     앞으로 넘길 때만. 줌 계열은 카메라가 두 장을 잇고 있어 하지 않는다. 원고의 link: false 로 끔. */
+     앞으로 넘길 때만. 줌 계열은 카메라가 두 장을 잇고 있어 하지 않는다. 제 방식이 따로 있는 테마는 DeckBG.link = false. 원고의 link: false 로 끔. */
   const LINK_FROM = '.title, h3, .k, .v, .rv, .when', LINK_TO = ':scope > .title, .big .v';
   let unlink = null;
   const wordOf = el => {
@@ -445,7 +446,7 @@
   }
   function link(T, a, b, tl, tin) {
     if (unlink) unlink();
-    if (CFG.link === false || BG.persist || MODE !== 'present') return;
+    if (CFG.link === false || BG.link === false || BG.persist || MODE !== 'present') return;
     const src = $$(LINK_FROM, a).filter(el => !el.closest('.more')), used = new Set(), pairs = [];
     $$(LINK_TO, b).forEach(to => {
       const own = to.closest('[data-step]');
@@ -535,7 +536,6 @@
     else slides.forEach((s, j) => { if (j !== n) s.classList.remove('on'); });
     const B = slides[n];
     const tl = build(n); tl.pause(0);
-    $$('[data-a]', B).forEach(el => el._finish && 0);
     let travel = 0;
     try { travel = paced(() => BG.go(n, N, dir, instant || RM)) || 0; } catch (e) { console.warn(e); }
     document.documentElement.dataset.slide = n + 1;
@@ -612,7 +612,17 @@
     $$('#menu li').forEach((li, j) => li.classList.toggle('cur', j === cur));
   }
   if (menu) {
-    menu.innerHTML = '<h4>빠른 이동 <kbd class="kbd kbd-sm">M</kbd></h4><ol>' + slides.map((s, j) => `<li data-n="${j}"><b>${String(j + 1).padStart(2, '0')}</b>${s.dataset.title || ''}</li>`).join('') + '</ol>';
+    const h4 = document.createElement('h4');
+    const kbd = document.createElement('kbd'); kbd.className = 'kbd kbd-sm'; kbd.textContent = 'M';
+    h4.append('빠른 이동 ', kbd);
+    const ol = document.createElement('ol');
+    slides.forEach((s, j) => {
+      const li = document.createElement('li'), b = document.createElement('b');
+      li.dataset.n = j; b.textContent = String(j + 1).padStart(2, '0');
+      li.append(b, s.dataset.title || '');
+      ol.appendChild(li);
+    });
+    menu.replaceChildren(h4, ol);
     menu.addEventListener('click', e => { const li = e.target.closest('li'); if (li) { menu.classList.remove('on'); jump(+li.dataset.n); } e.stopPropagation(); });
   }
   addEventListener('keydown', e => {
@@ -675,7 +685,8 @@
   /* ---------- 시작 ---------- */
   function startPresent() {
     try { BG.init && BG.init({ N, slides, stage }); } catch (e) { console.warn('bg init', e); }
-    const s0 = QS.get('s') ? Math.max(0, Math.min(N - 1, +QS.get('s') - 1)) : 0;
+    const rawS = Number(QS.get('s'));
+    const s0 = QS.get('s') && Number.isFinite(rawS) ? Math.max(0, Math.min(N - 1, Math.trunc(rawS) - 1)) : 0;
     if (QS.has('still')) { cur = -1; enter(s0, 1, true); return; }
     if (s0 > 0) { cur = -1; enter(s0, 1, true); /* 바로 시작한 장도 연출 재생 */ const tl = build(s0); tl.pause(0); playStep(0); }
     else enter(0, 1);
@@ -684,7 +695,7 @@
   function startScroll() {
     try { BG.init && BG.init({ N, slides, stage, scroll: true }); } catch (e) { console.warn(e); }
     let lastBG = -1;
-    function setBG(j, d) { if (j === lastBG) return; lastBG = j; cur = j; try { BG.go(j, N, d, lastBG < 0); } catch (e) {} ui(); }
+    function setBG(j, d) { if (j === lastBG) return; const first = lastBG < 0; lastBG = j; cur = j; try { BG.go(j, N, d, first); } catch (e) {} ui(); }
     /* 확대·축소한 흐름의 실제 높이만큼 문서 높이를 잡음 */
     const flow = document.getElementById('flow');
     const size = () => { const k = Math.min(1, innerWidth / 1920); document.body.style.height = (1080 * N * k) + 'px'; if (flow) flow.style.height = 1080 * N + 'px'; };
@@ -706,7 +717,10 @@
       gsap.ticker.add(t => lenis.raf(t * 1000)); gsap.ticker.lagSmoothing(0);
       Deck.lenis = lenis;
     }
-    if (MODE === 'print') { charts && slides.forEach(s => $$('[data-a=chart]', s).forEach(el => charts.play(el))); $$('[data-a=graph]').forEach(el => graphs.play(el)); }
+    if (MODE === 'print') {
+      charts && slides.forEach(s => $$('[data-a=chart]', s).forEach(el => { if (!charts.inst.has(el)) charts.play(el); }));
+      $$('[data-a=graph]').forEach(el => { if (!el.firstChild) graphs.play(el); });
+    }
   }
   function boot() {
     if (PRES) return;

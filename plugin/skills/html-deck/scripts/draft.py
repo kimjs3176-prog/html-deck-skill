@@ -87,8 +87,8 @@ W = '{http://schemas.openxmlformats.org/wordprocessingml/2006/main}'
 
 
 def read_docx(path):
-    z = zipfile.ZipFile(path)
-    root = ET.fromstring(z.read('word/document.xml'))
+    with zipfile.ZipFile(path) as z:
+        root = ET.fromstring(z.read('word/document.xml'))
     body = root.find(W + 'body')
     blocks = []
     for el in body:
@@ -125,12 +125,12 @@ def finish(blocks):
 
 
 def read_hwpx(path):
-    z = zipfile.ZipFile(path)
-    secs = sorted(n for n in z.namelist() if re.match(r'Contents/section\d+\.xml', n))
-    blocks = []
-    for n in secs:
-        root = ET.fromstring(z.read(n))
-        walk_hwpx(root, blocks, in_table=False)
+    with zipfile.ZipFile(path) as z:
+        secs = sorted(n for n in z.namelist() if re.match(r'Contents/section\d+\.xml', n))
+        blocks = []
+        for n in secs:
+            root = ET.fromstring(z.read(n))
+            walk_hwpx(root, blocks, in_table=False)
     return finish(blocks)
 
 
@@ -244,16 +244,22 @@ def guess_icon(t):
     return 'star'
 
 
+def _split_head(t, n):
+    """문장을 제목(최대 n자)과 나머지 설명으로 어긋남 없이 나눈다."""
+    norm = re.sub(r'\s+', ' ', str(t)).strip()
+    if len(norm) <= n:
+        return norm, ''
+    for sep in (' - ', ': ', '(', ', ', ' → ', '으로 ', '하여 ', '하고 '):
+        k = norm.find(sep)
+        if 6 <= k <= n:
+            return norm[:k].strip(), norm[k + len(sep):].strip(' ,.')
+    head = norm[:n - 1].rstrip()
+    return head + '…', norm[len(head):].strip(' ,.')
+
+
 def short(t, n=34):
     """한 장에 들어갈 길이로: 첫 마디까지, 그래도 길면 자르고 …"""
-    t = re.sub(r'\s+', ' ', str(t)).strip()
-    if len(t) <= n:
-        return t
-    for sep in (' - ', ': ', '(', ', ', ' → ', '으로 ', '하여 ', '하고 '):
-        k = t.find(sep)
-        if 6 <= k <= n:
-            return t[:k].strip()
-    return t[:n - 1].rstrip() + '…'
+    return _split_head(t, n)[0]
 
 
 def nums_in(t):
@@ -294,26 +300,27 @@ def plan_unit(u, part):
     # 표 → 숫자 표면 차트, 아니면 표
     if u['tables']:
         rows = [r for r in u['tables'][0] if any(c.strip() for c in r)]
-        hdr, body = rows[0], rows[1:]
-        ncol = len(hdr)
-        body = [r + [''] * (ncol - len(r)) if len(r) < ncol else r[:ncol] for r in body]
-        numeric = [j for j in range(1, ncol) if body and all(re.fullmatch(r'[\d,]+(\.\d+)?', (r[j] or '').replace('%', '').strip()) for r in body)]
-        if body and numeric and len(numeric) == ncol - 1 and 2 <= len(body) <= 10 and len(numeric) <= 3:
-            yearish = all(re.fullmatch(r"(19|20)\d{2}.*|'\d{2}.*", r[0].strip()) for r in body)
-            ch = {'type': 'line' if yearish and len(body) >= 5 else 'bar', 'labels': [r[0] for r in body],
-                  'series': [{'name': hdr[j], 'data': [number(r[j]) for r in body]} for j in numeric]}
-            units = {column_unit(hdr[j], [r[j] for r in body]) for j in numeric}
-            if len(units) == 1 and units != {''}:      # 열마다 단위가 다르면 붙이지 않고 열 이름에 남긴다
-                ch['unit'] = units.pop()
-                for se in ch['series']:
-                    se['name'] = re.sub(r'\s*[(（][^()（）]*[)）]\s*$', '', se['name']) or se['name']
-            if len(numeric) == 1:
-                ch['highlight'] = len(body) - 1
-            return 'chart', dict(base, layout='chart', title=title, chart=ch, notes=notes), '숫자만 있는 표 → 차트'
-        if 2 <= ncol <= 6 and 1 <= len(body) <= 8:
-            return 'table', dict(base, layout='table', title=title, columns=hdr, rows=[[short(c, 16) for c in r] for r in body], notes=notes), '표 → 표(table)'
-        notes += '\n(표가 커서 일부만 옮김 — 나눠 담기를 검토)'
-        return 'table', dict(base, layout='table', title=title, columns=hdr[:6], rows=[[short(c, 16) for c in r[:6]] for r in body[:8]], notes=notes), '큰 표 → 앞부분만 table'
+        if len(rows) >= 2 and len(rows[0]) >= 2:
+            hdr, body = rows[0], rows[1:]
+            ncol = len(hdr)
+            body = [r + [''] * (ncol - len(r)) if len(r) < ncol else r[:ncol] for r in body]
+            numeric = [j for j in range(1, ncol) if body and all(re.fullmatch(r'[\d,]+(\.\d+)?', (r[j] or '').replace('%', '').strip()) for r in body)]
+            if body and numeric and len(numeric) == ncol - 1 and 2 <= len(body) <= 10 and len(numeric) <= 3:
+                yearish = all(re.fullmatch(r"(19|20)\d{2}.*|'\d{2}.*", r[0].strip()) for r in body)
+                ch = {'type': 'line' if yearish and len(body) >= 5 else 'bar', 'labels': [r[0] for r in body],
+                      'series': [{'name': hdr[j], 'data': [number(r[j]) for r in body]} for j in numeric]}
+                units = {column_unit(hdr[j], [r[j] for r in body]) for j in numeric}
+                if len(units) == 1 and units != {''}:      # 열마다 단위가 다르면 붙이지 않고 열 이름에 남긴다
+                    ch['unit'] = units.pop()
+                    for se in ch['series']:
+                        se['name'] = re.sub(r'\s*[(（][^()（）]*[)）]\s*$', '', se['name']) or se['name']
+                if len(numeric) == 1:
+                    ch['highlight'] = len(body) - 1
+                return 'chart', dict(base, layout='chart', title=title, chart=ch, notes=notes), '숫자만 있는 표 → 차트'
+            if 2 <= ncol <= 6 and 1 <= len(body) <= 8:
+                return 'table', dict(base, layout='table', title=title, columns=hdr, rows=[[short(c, 16) for c in r] for r in body], notes=notes), '표 → 표(table)'
+            notes += '\n(표가 커서 일부만 옮김 — 나눠 담기를 검토)'
+            return 'table', dict(base, layout='table', title=title, columns=hdr[:6], rows=[[short(c, 16) for c in r[:6]] for r in body[:8]], notes=notes), '큰 표 → 앞부분만 table'
 
     # 'N명 중 M명' → 픽토그램
     m = re.search(r'(\d+)\s*(명|개|곳|가구|농가|기업)\s*중\s*(\d+)\s*\2?', alltext)
@@ -340,7 +347,8 @@ def plan_unit(u, part):
         for t, y in zip(texts, yrs):
             when = (y.group(1) + ('.' + y.group(2) if y.group(2) else '')) if y else ''
             rest = YEAR.sub('', t).strip(' .:)-')
-            st.append({'when': when, 'title': short(rest, 16), 'text': short(rest[len(short(rest, 16)):].strip(' ,.'), 28) or None})
+            st_title, st_tail = _split_head(rest, 16)
+            st.append({'when': when, 'title': st_title, 'text': short(st_tail, 28) if st_tail else None})
         st[-1]['hot'] = True
         return 'steps', dict(base, layout='steps', title=title, items=[{k: v for k, v in x.items() if v} for x in st], notes=notes), '연도 목록 → steps'
 
@@ -371,7 +379,7 @@ def plan_unit(u, part):
         cs = []
         for k, i in enumerate(items):
             t = i['text']
-            ttl, rest = (t.split(':', 1) + [''])[:2] if ':' in t[:20] else (short(t, 14), t[len(short(t, 14)):])
+            ttl, rest = (t.split(':', 1) + [''])[:2] if ':' in t[:20] else _split_head(t, 14)
             cs.append({'no': f'{k + 1:02d}', 'icon': guess_icon(t), 'title': short(ttl, 16),
                        'text': short((rest.strip(' ,.…') or (i['sub'][0] if i['sub'] else '')), 34) or None})
         return 'cards', dict(base, layout='cards', title=title, cards=[{k: v for k, v in c.items() if v} for c in cs], notes=notes), f'항목 {len(items)}개 → cards'
@@ -395,9 +403,11 @@ def make_deck(blocks, theme='stage', src=''):
     if len(named) >= 3:
         slides.append({'layout': 'agenda', 'title': '목차', 'items': [short(p['name'], 24) for p in named[:8]]})
         why.append(f'큰 제목 {len(named)}개 → agenda(목차)')
-    for k, p in enumerate(parts):
+    sec_no = 0
+    for p in parts:
         if p['name'] and len(named) >= 3:
-            slides.append({'layout': 'section', 'no': f'{k + 1:02d}', 'title': short(p['name'], 30)})
+            sec_no += 1
+            slides.append({'layout': 'section', 'no': f'{sec_no:02d}', 'title': short(p['name'], 30)})
             why.append('큰 제목 → section')
         for u in p['units']:
             if not (u['head'] or u['items'] or u['paras'] or u['tables'] or u['quotes']):
@@ -477,6 +487,7 @@ def main():
     if tpl:
         tpath = os.path.splitext(a.out)[0] + '.template.yaml' if a.out else None
         if tpath:
+            os.makedirs(os.path.dirname(os.path.abspath(tpath)), exist_ok=True)
             with open(tpath, 'w', encoding='utf-8') as f:
                 f.write(tailor.dump(tpl, a.src))
             deck = dict([('title', deck['title']), ('template', os.path.basename(tpath))] + [(k, v) for k, v in deck.items() if k != 'title'])
@@ -488,6 +499,7 @@ def main():
         return
     text = dump_yaml(deck, why, a.src)
     if a.out:
+        os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
         with open(a.out, 'w', encoding='utf-8') as f:
             f.write(text)
         print(f'뼈대 원고: {a.out} — {len(deck["slides"])}장 (레이아웃: ' + ', '.join(sorted({s["layout"] for s in deck["slides"]})) + ')')
