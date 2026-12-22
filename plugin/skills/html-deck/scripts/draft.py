@@ -460,7 +460,9 @@ def modern(path, to):
     import subprocess
     import tempfile
     exe = shutil.which('soffice') or shutil.which('libreoffice')
-    if not exe:
+    with open(path, 'rb') as f:
+        real = f.read(8) == b'\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1'      # 이름만 .xls 인 파일을 글자로 읽어 버리지 않게
+    if not exe or not real:
         return None
     d = tempfile.TemporaryDirectory(prefix='olddoc_')
     src = os.path.join(d.name, 'old' + os.path.splitext(path)[1].lower())
