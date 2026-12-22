@@ -11,7 +11,6 @@ html[data-theme=field] .badge.deck{font-family:var(--mono);background:rgba(94,24
 html[data-theme=field] .card.deck{background:var(--card);border:1px solid var(--card-line);backdrop-filter:blur(14px) saturate(1.2)}
 html[data-theme=field] .card.deck.hot{border-color:#5EF2A8;background:linear-gradient(180deg,rgba(94,242,168,.16),var(--card) 70%)}
 html[data-theme=field] .card.deck .no,html[data-theme=field] .compare .lbl,html[data-theme=field] .tline .when{font-family:var(--mono);letter-spacing:.08em;color:#5EF2A8}
-html[data-theme=field] .numi .v{font-variant-numeric:tabular-nums}
 html[data-theme=field] .numi .k{font-family:var(--mono);letter-spacing:.06em}
 html[data-theme=field] .L-section .no{background:none;-webkit-text-fill-color:transparent;color:transparent;-webkit-text-stroke:2px #5EF2A8}
 html[data-theme=field] .tbl .th .td{background:rgba(94,242,168,.12);color:#5EF2A8;font-family:var(--mono);letter-spacing:.06em}
@@ -25,7 +24,7 @@ html[data-theme=field] .title.xl{font-size:118px;letter-spacing:-.055em;line-hei
 html[data-theme=field] .lead{font-size:30px;font-weight:450;color:var(--mute);letter-spacing:-.02em}
 html[data-theme=field] .lead b,html[data-theme=field] .lead strong{color:var(--ink)}
 html[data-theme=field][data-layout=cover] .hl,html[data-theme=field][data-layout=ending] .hl{font-family:var(--disp);font-weight:800;letter-spacing:-.04em}
-html[data-theme=field] .numi .v,html[data-theme=field] .big .v,html[data-theme=field] .spec .sv,html[data-theme=field] .L-big .num{font-family:var(--disp);font-weight:700;letter-spacing:-.045em}
+html[data-theme=field] .numi .v,html[data-theme=field] .big .v,html[data-theme=field] .spec .sv,html[data-theme=field] .L-big .num{font-family:var(--disp);font-weight:700;letter-spacing:-.015em}
 html[data-theme=field] .L-section .no{font-family:var(--disp);font-size:190px;font-weight:800;letter-spacing:-.06em;line-height:.8}
 html[data-theme=field] .L-ending .title{font-size:150px;letter-spacing:-.06em;line-height:.98}
 html[data-theme=field] #bar{top:0;bottom:auto;height:3px;background:transparent}

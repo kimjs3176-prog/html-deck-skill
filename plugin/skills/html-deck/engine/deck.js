@@ -107,7 +107,21 @@
     count: (tl, el, t) => {
       const to = +el.dataset.to, o = { v: 0 };
       tl.fromTo(el, { autoAlpha: 0, y: 20 }, { autoAlpha: 1, y: 0, duration: MO.fast, ease: MO.enter }, t);
-      return tl.to(o, { v: to, duration: MO.long, ease: MO.enter, onUpdate: () => { el.textContent = fmt(o.v, el); }, onStart: () => { el.textContent = fmt(0, el); } }, t);
+      /* 세는 동안은 모든 숫자를 같은 폭으로 두고 끝값의 자리를 미리 비워 단위가 흔들리지 않게,
+         다 세면 1 처럼 좁은 숫자의 벌어진 틈을 부드럽게 좁힌다 */
+      let wide = 0, tight = 0;
+      const dur = MO.long, free = () => { el.style.display = el.style.minWidth = el.style.fontVariantNumeric = ''; };
+      tl.to(o, { v: to, duration: dur, ease: MO.enter, onUpdate: () => { el.textContent = fmt(o.v, el); },
+        onStart: () => {
+          el.textContent = fmt(to, el);
+          tight = el.offsetWidth;
+          el.style.fontVariantNumeric = 'tabular-nums';
+          wide = el.offsetWidth;
+          if (wide) { el.style.display = 'inline-block'; el.style.minWidth = wide + 'px'; }
+          el.textContent = fmt(0, el);
+        } }, t);
+      return tl.to({ k: 0 }, { k: 1, duration: MO.fast, ease: MO.settle, onStart: () => { el.style.fontVariantNumeric = ''; },
+        onUpdate: function () { if (wide) el.style.minWidth = wide + (tight - wide) * this.ratio + 'px'; }, onComplete: free }, t + dur);
     },
     /* 막대 채우기 */
     bar: (tl, el, t) => { tl.set(el, { autoAlpha: 1 }, t); return tl.fromTo(el, { scaleX: 0, transformOrigin: '0 50%' }, { scaleX: +(el.dataset.v || 1), duration: MO.slow, ease: MO.enter }, t); },
