@@ -11,7 +11,7 @@ vendor/                 GSAP 3.13(SplitText·ScrollTrigger) · Lenis · PixiJS 8
 scripts/build.py        원고 → HTML (레이아웃 함수 L_<이름>, 인포그래픽 ig_<종류>)
 scripts/draft.py        초안(.md .txt .docx .hwpx .pptx .pdf) → 뼈대 원고 (구조 나누기 + 레이아웃 고르기)
 scripts/facts.py        장에 쓴 숫자를 원문과 맞춰 봄
-scripts/check.js        Playwright 점검   scripts/export.py  PNG·PDF·PPTX·미리보기 (textmap.js 글의 자리 읽기 · pdftext.py 글이 든 PDF)   scripts/readpdf.py PDF 초안 읽기(글자 자리·꾸밈·표 선)
+scripts/check.js        Playwright 점검   scripts/export.py  PNG·PDF·PPTX·미리보기 (textmap.js 글의 자리 읽기 · pdftext.py 글이 든 PDF)   scripts/readpdf.py PDF 초안 읽기(글자 자리·꾸밈·표 선)   readsheet.py 엑셀·csv 초안 읽기
 ```
 
 ## 느린 PC

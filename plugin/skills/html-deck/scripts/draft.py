@@ -10,7 +10,7 @@
     python3 scripts/draft.py 초안.hwpx -o deck.yaml --theme classic
     python3 scripts/draft.py 초안.docx --outline               # 구조만 보기(무엇을 어느 장으로)
 
-읽는 형식: .md .txt .docx .hwpx .pptx (.pdf 는 pdftotext 가 있을 때)
+읽는 형식: .md .txt .docx .hwpx .pptx .xlsx .csv (.pdf 는 pdftotext 가 있을 때)
 보고서식 머리표도 알아봅니다: Ⅰ. / 1. / 가. (제목) · □ (요점) · ○ ◦ • (항목) · - ㆍ ※ (세부)
 이 결과는 '뼈대'입니다. 제목을 한 줄로 다듬고 ==강조== 를 고르는 일은 사람(또는 Claude)이 합니다.
 """
@@ -484,10 +484,10 @@ def read_any(path, media=None):
     ext = os.path.splitext(path)[1].lower()
     if not os.path.isfile(path):
         sys.exit(f'초안 파일이 없습니다: {path}')
-    old = {'.hwp': '한글에서 [다른 이름으로 저장] → .hwpx', '.doc': '워드에서 [다른 이름으로 저장] → .docx', '.ppt': '파워포인트에서 [다른 이름으로 저장] → .pptx'}
+    old = {'.hwp': '한글에서 [다른 이름으로 저장] → .hwpx', '.doc': '워드에서 [다른 이름으로 저장] → .docx', '.ppt': '파워포인트에서 [다른 이름으로 저장] → .pptx', '.xls': '엑셀에서 [다른 이름으로 저장] → .xlsx'}
     if ext in old:
         sys.exit(f'옛 형식({ext})은 읽지 못합니다. {old[ext]} 로 저장해 주세요. PDF 로 저장하셔도 됩니다.')
-    if ext in ('.docx', '.hwpx', '.pptx') and not zipfile.is_zipfile(path):
+    if ext in ('.docx', '.hwpx', '.pptx', '.xlsx', '.xlsm') and not zipfile.is_zipfile(path):
         sys.exit(f'{os.path.basename(path)} 을(를) 열 수 없습니다. 암호가 걸렸거나 손상된 파일입니다. 암호를 풀어 다시 저장해 주세요.')
     if ext == '.pptx':
         return read_pptx(path, media)
@@ -495,6 +495,9 @@ def read_any(path, media=None):
         return read_docx(path, media)
     if ext == '.hwpx':
         return read_hwpx(path, media)
+    if ext in ('.xlsx', '.xlsm', '.csv', '.tsv'):
+        import readsheet
+        return shape(readsheet.blocks_of(readsheet.read_csv(read_text(path), path) if ext in ('.csv', '.tsv') else readsheet.read_xlsx(path)))
     if ext == '.pdf':
         from readpdf import blocks_of
         return finish([('h', b[1], bare_head(b[2])) if b[0] == 'h' and b[1] else b for b in blocks_of(path)])
@@ -622,7 +625,7 @@ def split_rows(tbl):
     """8줄이 넘는 표는 머리 줄을 되풀이해 여러 장으로 나눈다(숫자만 있는 10줄 이하 표는 차트가 되므로 그대로)."""
     rows = [r for r in tbl if any(c.strip() for c in r)]
     n = len(rows) - 1
-    if n <= 8 or n <= 10 and len(rows[0]) <= 4 and all(re.fullmatch(r'[\d,.\s%]+', c or 'x') for r in rows[1:] for c in r[1:]):
+    if n <= 8 or n <= (13 if all(TIMED.match(r[0].strip()) or TOTAL.match(r[0].strip()) for r in rows[1:]) else 10) and len(rows[0]) <= 5 and all(re.fullmatch(r'[\d,.\s%]+', c or 'x') for r in rows[1:] for c in r[1:]):
         return [tbl]
     k = -(-n // 7)
     step = -(-n // k)
@@ -883,6 +886,37 @@ def value_rows(texts):
     return '', [(m.group(1).strip(), m.group(2)) for m in got], re.sub(r'\s', '', got[0].group(3))
 
 
+TIMED = re.compile(r"^(?:(?:19|20)\d{2}(?!\d).*|'\d{2}.*|\D{0,3}\d+\s*(?:월|분기|주차|차|일|호|회차?).*|[상하]반기)$")
+TOTAL = re.compile(r'^(?:합\s*계|총\s*계|소\s*계|계|총합|전체|total)$', re.I)
+
+
+def drop_totals(hdr, body):
+    """차트에 함께 그리면 다른 막대를 눌러 버리는 합계 줄·칸을 뺀다(정말 나머지의 합일 때만) → (머리, 줄, 합계를 적은 한 줄)"""
+    name = lambda t: re.sub(r'\s*[(（][^()（）]*[)）]\s*$', '', t).strip()   # noqa: E731
+    same = lambda a, b: abs(a - b) <= max(abs(a), abs(b)) * .005 + 1e-9   # noqa: E731
+    said, n = [], len(hdr)
+    if len(body) >= 3 and TOTAL.match(name(body[-1][0])) and '%' not in ''.join(body[-1]) and all(same(sum(number(r[j]) for r in body[:-1]), number(body[-1][j])) for j in range(1, n)):
+        t, body = body[-1], body[:-1]
+        said = [(f'{name(hdr[j])} ' if n > 2 else '') + t[j].strip() + (column_unit(hdr[j], [t[j]]) if '%' not in t[j] else '') for j in range(1, n)]
+    k = next((j for j in range(1, n) if TOTAL.match(name(hdr[j]))), None)
+    if k and n >= 4 and len(body) >= 2 and all(same(sum(number(r[j]) for j in range(1, n) if j != k), number(r[k])) for r in body):
+        if not said and len(body) <= 4:
+            said = [f'{r[0].strip()} {r[k].strip()}{column_unit(hdr[k], [r[k]])}' for r in body]
+        elif said:
+            said.append(said.pop(k - 1).replace(name(hdr[k]), '모두', 1))
+        hdr, body = hdr[:k] + hdr[k + 1:], [r[:k] + r[k + 1:] for r in body]
+    return hdr, body, '합계: ' + ' · '.join(said) if said else ''
+
+
+def turn_time(hdr, body):
+    """때가 가로로 놓인 표(구분 | 2024년 | 2025년 | …)는 돌려서 때를 가로축에. 줄이 셋 이하이고 단위가 같을 때만."""
+    if not 3 <= len(hdr) - 1 <= 12 or len(body) > 3 or not all(TIMED.match(h.strip()) for h in hdr[1:]) or all(TIMED.match(r[0].strip()) for r in body):
+        return hdr, body
+    if len({column_unit(r[0], r[1:]) for r in body}) != 1:
+        return hdr, body
+    return [hdr[0]] + [r[0] for r in body], [[re.sub(r'\s*[(（][^()（）]*[)）]\s*$', '', h)] + [r[j] for r in body] for j, h in enumerate(hdr[1:], 1)]
+
+
 def year_series(texts):
     """'2023년 32호, 2024년 58호, 2025년 85호' → ([연도], [값], 단위). 한 줄에 있든 항목마다 하나씩 있든."""
     pat = re.compile(r'((?:19|20)\d{2})\s*년?\s*(?:에는|에|은|는|[:：(])?\s*(\d[\d,]*(?:\.\d+)?)\s*' + UNIT + r'(?![A-Za-z])\s*[)）]?')
@@ -1057,9 +1091,15 @@ def plan_unit(u, part):
                     ru = mark_runs(m_)
                     rows_.append(dict({'name': clip(r_[0], 16)}, **({'from': ru[0][0], 'to': ru[0][1]} if len(ru) == 1 else {'bars': ru}), **({'text': clip(r_[-1], 18)} if tail_ and r_[-1].strip(' -') else {})))
                 return 'infographic', dict(base, layout='infographic', type='gantt', title=title, cols=[h.strip() + unit_ for h in tcols], rows=rows_, notes=notes), '기간에 표시한 일정표 → 인포그래픽 gantt'
-            if body and numeric and len(numeric) == ncol - 1 and 2 <= len(body) <= 10 and len(numeric) <= 3:
+            sums = None
+            if body and numeric and len(numeric) == ncol - 1:
+                hdr, body, sums = drop_totals(hdr, body)
+                hdr, body = turn_time(hdr, body)
+                ncol, numeric = len(hdr), list(range(1, len(hdr)))
+            if body and numeric and len(numeric) == ncol - 1 and 2 <= len(body) <= (12 if all(TIMED.match(r[0].strip()) for r in body) else 10) and len(numeric) <= 3:
                 yearish = all(re.fullmatch(r"(19|20)\d{2}.*|'\d{2}.*", r[0].strip()) for r in body)
-                ch = {'type': 'line' if yearish and len(body) >= 5 else 'bar', 'labels': [r[0] for r in body],
+                timed = yearish or all(TIMED.match(r[0].strip()) for r in body)
+                ch = {'type': 'line' if yearish and len(body) >= 5 or timed and len(body) >= 7 else 'bar', 'labels': [r[0] for r in body],
                       'series': [{'name': hdr[j], 'data': [number(r[j]) for r in body]} for j in numeric]}
                 units = {column_unit(hdr[j], [r[j] for r in body]) for j in numeric}
                 if len(units) == 1 and units != {''}:      # 열마다 단위가 다르면 붙이지 않고 열 이름에 남긴다
@@ -1068,11 +1108,12 @@ def plan_unit(u, part):
                         se['name'] = re.sub(r'\s*[(（][^()（）]*[)）]\s*$', '', se['name']) or se['name']
                 if len(numeric) == 1:
                     vals = [number(r[numeric[0]]) for r in body]
-                    timed = yearish or all(re.fullmatch(r'\D{0,3}\d+\s*(월|분기|주차|차|일|호|회차?).*|[상하]반기', r[0].strip()) for r in body)
                     ch['highlight'] = len(body) - 1 if timed else vals.index(max(vals))      # 때의 흐름은 마지막, 항목끼리는 가장 큰 것
                     if not timed and len(body) >= 5 and max(len(r[0]) for r in body) > 6:
                         ch['type'] = 'hbar'                                                  # 긴 이름은 가로 막대라야 한 줄로 읽힌다
-                return 'chart', dict(base, layout='chart', title=title, chart=ch, notes=notes), '숫자만 있는 표 → 차트'
+                    if not timed and 3 <= len(body) <= 6 and ch.get('unit') == '%' and 99 <= sum(vals) <= 101 and min(vals) > 0:
+                        ch['type'] = 'donut'                                                 # 다 더해 100% 인 몫
+                return 'chart', dict(base, layout='chart', title=title, chart=ch, **({'note': sums} if sums else {}), notes=notes), '숫자만 있는 표 → 차트'
             hdr[0] = hdr[0].strip() or '구분'
             after = next((j for j, h in enumerate(hdr, 1) if j > 1 and re.search(r'도입 후|개선|이후|변경 후|신규|제안', h)), 0)
             if after and ncol <= 4:
