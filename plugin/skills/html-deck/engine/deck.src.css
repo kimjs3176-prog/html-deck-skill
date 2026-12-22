@@ -39,6 +39,12 @@ html[data-mode=print] #flow .slide { background: var(--bg); }
 #hud { position: absolute; inset: 0; z-index: 20; pointer-events: none; }
 #pg { position: absolute; right: 64px; bottom: 44px; font-size: 18px; font-weight: 600; letter-spacing: .08em; color: var(--mute); font-variant-numeric: tabular-nums; }
 #pg b { color: var(--ink); }
+html[data-mode=present] #pg { pointer-events: auto; cursor: pointer; }
+html[data-mode=present] #pg::after { content: ""; position: absolute; inset: -30px -50px -40px; }
+html.touch #menu ol { columns: 2; }
+html.touch #menu { overflow: auto; }
+html.touch #menu li { font-size: 30px; padding: 16px 18px; }
+#turn { position: fixed; left: 50%; bottom: max(28px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 60; padding: 12px 20px; border-radius: 99px; border: 1px solid var(--line2); background: var(--menu-bg); color: var(--ink); font: 700 14px/1.4 Pretendard, sans-serif; white-space: nowrap; }
 #brand { position: absolute; left: 64px; bottom: 44px; font-size: 17px; font-weight: 700; letter-spacing: .06em; color: var(--mute); }
 #bar { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: var(--line); }
 #bar i { display: block; height: 100%; background: var(--grad); transform-origin: 0 50%; transform: scaleX(0); transition: transform .8s cubic-bezier(.2, .8, .2, 1); }

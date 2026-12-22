@@ -698,8 +698,34 @@
   });
   addEventListener('click', e => {
     if (MODE !== 'present' || PRES || e.target.closest('#menu,#hud a,button')) return;
+    if (e.target.closest('#pg') && menu) { menu.classList.toggle('on'); return; }      // 쪽 번호를 누르면 빠른 이동(키보드 없는 기기)
+    if (menu && menu.classList.contains('on')) { menu.classList.remove('on'); return; }
     e.clientX < innerWidth * .25 ? prev() : next();
   });
+
+  /* ---------- 손가락: 옆으로 밀어 넘기기 ---------- */
+  if (MODE === 'present' && !PRES && 'ontouchstart' in window) {
+    document.documentElement.classList.add('touch');
+    let t0 = null;
+    const zoomed = () => window.visualViewport && visualViewport.scale > 1.05;      // 두 손가락으로 키워 보는 중에는 넘기지 않음
+    addEventListener('touchstart', e => { t0 = e.touches.length === 1 && !zoomed() && !e.target.closest('#menu,.bld.is3d') ? e.touches[0] : null; }, { passive: true });
+    addEventListener('touchend', e => {
+      if (!t0 || e.touches.length) return;
+      const t = e.changedTouches[0], dx = t.clientX - t0.clientX, dy = t.clientY - t0.clientY; t0 = null;
+      if (Math.abs(dx) > 44 && Math.abs(dx) > Math.abs(dy) * 1.4) dx < 0 ? next() : prev();
+    }, { passive: true });
+    /* 세로로 든 휴대전화: 장이 작게 보이므로 돌려 보라고 한 번 알림 */
+    if (!QS.has('still') && innerHeight > innerWidth && innerWidth < 900) {
+      const tip = document.createElement('button'); tip.id = 'turn'; tip.type = 'button'; tip.textContent = '가로로 돌리면 크게 보입니다 · 옆으로 밀어 넘기기';
+      const off = () => tip.remove();
+      tip.onclick = () => {
+        off();
+        const el = document.documentElement;
+        if (el.requestFullscreen) el.requestFullscreen().then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape')).catch(() => {});
+      };
+      document.body.append(tip); setTimeout(off, 7000); addEventListener('orientationchange', off, { once: true });
+    }
+  }
 
   /* ---------- 차트 (ECharts) ---------- */
   const charts = {

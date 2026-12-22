@@ -1295,7 +1295,7 @@ def build(deck_path, out_path=None, theme=None, warn=print, minimal_font=True, t
     tpl_attr = (' data-template="%s" data-density="%s"' % (attr(str(tpl.get('name', ''))), tpl.get('density', 'normal'))) if tpl else ''
     doc = f'''<!doctype html>
 <html lang="ko" data-theme="{theme}" data-dark="{T.get('dark', 1)}"{tpl_attr}>
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,viewport-fit=cover">
 <title>{title}</title>
 <meta name="generator" content="html-deck-skill">
 <style>{css}</style>
