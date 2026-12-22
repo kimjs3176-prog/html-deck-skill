@@ -432,7 +432,8 @@
     let t = .15;
     tl.addLabel('L0', 0);
     for (let k = 0; k <= steps; k++) {
-      if (k > 0) { t = tl.duration() + (AUTO ? HOLD : .05); tl.addLabel('S' + k, t - .01); }
+      /* 제목 → 본문은 거의 붙여서(제목은 이미 자리를 잡았으므로 빈 화면으로 기다리지 않게), 그다음 단계부터 hold 만큼 쉼 */
+      if (k > 0) { t = tl.duration() + (AUTO ? (k === 1 ? HOLD * .2 : HOLD) : .05); tl.addLabel('S' + k, t - .01); }
       const group = els.filter(e => +(e.dataset.step || 0) === k);
       let at = t;
       group.forEach((el, j) => {

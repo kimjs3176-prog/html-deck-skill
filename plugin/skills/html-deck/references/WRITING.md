@@ -6,7 +6,7 @@ theme: classic                        # classic · briefing · grid · data · k
 footer: 소속 · 이름                    # 화면 왼쪽 아래 작은 글씨 (선택)
 steps: auto                           # auto: 한 장에 한 번 누름 / click: 장 안 단계마다 누름
 speed: 1.1                            # 연출 속도 (1 = 기본, 클수록 빠름)
-hold: 0.7                             # auto에서 장 안 단계 사이 쉬는 초
+hold: 0.7                             # auto에서 장 안 단계 사이 쉬는 초 (제목 → 본문은 이 값의 1/5)
 accent: "#FF7A00"                     # (선택) 강조색 하나 → 테마 색 묶음(ac1·ac2·ac3·그라디언트·빛)을 바탕 대비에 맞춰 만듦
 template: deck.template.yaml          # (선택) 맞춤 템플릿(scripts/tailor.py) — 바탕 테마·색·속도·오버 단계. 여기 쓴 값이 이김
 intro: true                           # launch 테마 표지의 '빛이 열리는' 인트로 (false면 생략)
