@@ -40,6 +40,10 @@ html[data-theme=briefing] {
   --cmp-panel: #fffcf4; --cmp-head: #f1ecdf; --cmp-base: #a3977d;
   --cmp-radius: 8px; --cmp-bar: 9px;
 }
+html[data-theme=breeze] {
+  --cmp-panel: #fff; --cmp-head: var(--soft); --cmp-base: #a5b0bb;
+  --cmp-radius: 32px; --cmp-bar: 12px; --cmp-shadow: var(--card-shadow);
+}
 html[data-theme=editorial] {
   --cmp-panel: #fffdf7; --cmp-head: transparent; --cmp-base: #a19a8a;
   --cmp-radius: 0px; --cmp-bar: 5px; --cmp-axis: 0px;

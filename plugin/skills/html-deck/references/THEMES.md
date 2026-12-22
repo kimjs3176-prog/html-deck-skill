@@ -55,7 +55,7 @@
 | 단계 | 내용 | 쓰는 테마 |
 |---|---|---|
 | `light` | 올린 항목이 떠오르고 같은 줄 나머지는 물러남 · `more:` 풀이 말풍선 · 표·목차·막대 줄 강조 · 차트 풀이 | classic · briefing · editorial · zoom · voyage |
-| `full` | light + 카드 3D 기울기와 빛 반사 · 커서 조명 · 배경 시차 · 큰 글씨 시차 · 배경이 커서에 반응(`pointer`) | keynote · launch · glass · grid · data · stage · tree · treelite · field · orbit · basic |
+| `full` | light + 카드 3D 기울기와 빛 반사 · 커서 조명 · 배경 시차 · 큰 글씨 시차 · 배경이 커서에 반응(`pointer`) | keynote · launch · glass · grid · data · stage · tree · treelite · field · orbit · breeze · basic |
 
 - 원고 맨 위 `hover: off | light | full` 로 덮어쓸 수 있다.
 - **자동 커서**(`cursor: auto`, 기본): 마우스 없이도 장마다 핵심 항목을 짚는 커서. 시그니처 선의 머리 점과 같은 모양·색(`--sig`)이라 테마가 따로 만들지 않는다. 테마의 `pointer()`·기울기·조명이 실제 마우스와 똑같이 반응해야 한다.
@@ -78,5 +78,5 @@
 `tokens`에는 색·모양 토큰(`--ac1 --ac2 --ac3 --grad --glow --glow2 --hv-shadow --spot --sig --sig-base --ink … --radius`)만 쓸 수 있고, 빌드가 그 밖의 토큰·외부 주소를 막는다.
 
 ### 비교 보드와 데이터 장
-- 16개 테마의 `versus`는 한 행에서 같은 항목의 좌우 값만 비교합니다. 수치와 단위는 원고대로 보이고, 음수·범위·문자 등 0부터 시작하는 길이로 오해할 수 있는 값은 막대 없이 표시합니다. 어느 쪽이 우수한지는 자동으로 추정하지 않습니다.
+- 17개 테마의 `versus`는 한 행에서 같은 항목의 좌우 값만 비교합니다. 수치와 단위는 원고대로 보이고, 음수·범위·문자 등 0부터 시작하는 길이로 오해할 수 있는 값은 막대 없이 표시합니다. 어느 쪽이 우수한지는 자동으로 추정하지 않습니다.
 - 각 테마는 `engine/comparison.css`의 개별 재질·선·막대 토큰을 사용합니다. 일반 모드에서 항목별 막대와 숫자가 순서대로 나타나고, 한 장 한 누름은 유지됩니다. Launch는 비교 장에서 빛 고리를 읽는 면 아래로 내립니다.

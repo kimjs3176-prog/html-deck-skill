@@ -47,6 +47,20 @@
     const n = dec ? v.toFixed(dec) : Math.round(v);
     return el.dataset.sep === '0' ? String(n) : Number(n).toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec });
   };
+  /* 그라데이션 글자(background-clip:text)를 글자마다 움직이면 크롬이 글자를 한자리에 겹쳐 그린다.
+     → 배경을 글자마다 제 위치만큼 어긋나게 나눠 입혀, 이어진 한 그라데이션처럼 보이게 한다. */
+  function gradChars(el, chars) {
+    const cs = getComputedStyle(el);
+    if (cs.backgroundImage === 'none' || !/text/.test(cs.webkitBackgroundClip || cs.backgroundClip)) return;
+    const R = el.getBoundingClientRect(), k = R.width / el.offsetWidth || 1, img = cs.backgroundImage;
+    const pos = chars.map(c => { const r = c.getBoundingClientRect(); return [(r.left - R.left) / k, (r.top - R.top) / k]; });
+    chars.forEach((c, j) => Object.assign(c.style, {
+      backgroundImage: img, backgroundRepeat: 'no-repeat', backgroundSize: `${el.offsetWidth}px ${el.offsetHeight}px`,
+      backgroundPosition: `${-pos[j][0]}px ${-pos[j][1]}px`, webkitBackgroundClip: 'text', backgroundClip: 'text',
+      paddingRight: '.08em', marginRight: '-.08em',   // 자간이 좁아 글자 오른쪽이 잘리지 않게
+    }));
+    el.style.backgroundImage = 'none';
+  }
   const A = {
     up: (tl, el, t) => tl.fromTo(el, { autoAlpha: 0, y: 34 }, { autoAlpha: 1, y: 0, duration: MO.base, ease: MO.enter }, t),
     down: (tl, el, t) => tl.fromTo(el, { autoAlpha: 0, y: -24 }, { autoAlpha: 1, y: 0, duration: MO.base, ease: MO.enter }, t),
@@ -82,7 +96,10 @@
     /* 글자 단위 (짧은 큰 글씨) */
     chars: (tl, el, t) => {
       if (!window.SplitText) return A.up(tl, el, t);
-      if (!el._split) el._split = SplitText.create(el, { type: 'words,chars', charsClass: 'sc' });
+      if (!el._split) {
+        el._split = SplitText.create(el, { type: 'words,chars', charsClass: 'sc' });
+        gradChars(el, el._split.chars);
+      }
       tl.set(el, { autoAlpha: 1 }, t);
       return tl.fromTo(el._split.chars, { autoAlpha: 0, y: 40, rotateX: -60 }, { autoAlpha: 1, y: 0, rotateX: 0, duration: MO.base, stagger: .035, ease: MO.enter }, t);
     },

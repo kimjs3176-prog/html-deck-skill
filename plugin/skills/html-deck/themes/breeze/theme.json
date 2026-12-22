@@ -1,0 +1,7 @@
+{
+ "label": "맑은 유리",
+ "dark": 0,
+ "hover": "full",
+ "canvas": "<div id=\"bz\" class=\"bg-layer\"><i class=\"air\"></i><i class=\"dots\"></i><i class=\"night\"></i><i class=\"grain\"></i><b class=\"gno\"></b><div class=\"halo\"><i></i><i></i><i></i></div><div class=\"hero\"><div class=\"doc d1\"><u></u><u></u><u></u></div><div class=\"doc d2\"><u></u><u></u><u></u><u></u></div><div class=\"doc d3\"><svg viewBox=\"0 0 100 100\"><circle cx=\"50\" cy=\"50\" r=\"40\"/><circle cx=\"50\" cy=\"50\" r=\"40\" pathLength=\"100\"/></svg><p><u></u><u></u><u></u></p></div><div class=\"dew\"></div></div><i class=\"top\"></i></div>",
+ "desc": "흰 바탕에 연둣빛·하늘빛이 은은하게 번지고, 반투명한 단원 메뉴 막대와 둥근 흰 카드가 떠 있습니다. 내용 장 오른쪽 위에 옅은 큰 번호, 표지에는 겹친 문서와 물방울, 마무리는 어두운 숲빛으로 바뀝니다. 서비스·제도 소개, 신청 안내, 이용 설명회에 맞습니다."
+}
