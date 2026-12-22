@@ -1,0 +1,86 @@
+# 작성 과정 연출 템플릿 — 슬라이드가 눈앞에서 만들어지는 11장.
+# 마우스 커서가 도형·카드·차트를 끌어서 그리고, 제목과 글은 자판으로 한 글자씩 칩니다.
+# 글과 숫자는 모두 자리 표시입니다. 바꿔 적으면 그리는 자리와 치는 시간은 자동으로 맞춰집니다.
+#   python3 scripts/build.py maker.yaml
+# 연출이 길게 느껴지면 speed 를 1.4 로, 천천히 보이려면 0.9 로 바꾸세요. Shift+→ 는 완성 상태로 건너뜁니다.
+title: 발표 제목
+theme: maker
+footer: 기관 이름 · 부서 이름
+speed: 1.1
+# accent: "#0B7F45"    # 강조색 하나만 바꿔도 전체가 따라옵니다
+slides:
+  # ── 표지: 도형 세 개를 그린 뒤 제목을 침
+  - layout: cover
+    kicker: 과정을 보여 주는 발표
+    title: "발표 제목 첫 줄\n==강조할 두 번째 줄=="
+    who: [기관 이름, 부서 이름]
+    notes: 도형이 그려지는 동안 인사를 하고, 제목이 다 쳐지면 읽습니다.
+
+  - layout: agenda
+    kicker: 만드는 순서
+    title: "오늘 ==함께 채울 것=="
+    items:
+      - {title: 첫째 순서, text: 무엇을 채우는지 한 줄}
+      - {title: 둘째 순서, text: 무엇을 채우는지 한 줄}
+      - {title: 셋째 순서, text: 무엇을 채우는지 한 줄}
+
+  # ── 구분 장: 화면 전체에 색 면을 끌어서 그림
+  - {layout: section, no: "01", title: 첫째 순서 제목, lead: 여기서 만들 것 한 줄}
+
+  # ── 카드 상자를 그리고 안을 채움
+  - layout: cards
+    kicker: 상자를 그리고 채우기
+    title: "핵심을 ==세 칸에== 나눠 적기"
+    cards:
+      - {icon: search, title: 첫째 칸, text: 짧은 설명 한 줄}
+      - {icon: gear, title: 둘째 칸, text: 짧은 설명 한 줄}
+      - {icon: check, title: 셋째 칸, text: 짧은 설명 한 줄, hot: true}
+
+  - layout: infographic
+    type: funnel
+    kicker: 막대를 당겨 그리기
+    title: "단계마다 ==얼마나 남는지=="
+    items:
+      - {value: 100, unit: 건, label: 첫 단계, desc: 설명 한 줄}
+      - {value: 60, unit: 건, label: 둘째 단계, desc: 설명 한 줄}
+      - {value: 30, unit: 건, label: 셋째 단계, desc: 설명 한 줄}
+
+  - layout: chart
+    kicker: 차트 자리 잡기
+    title: "해마다 ==늘어난 실적=="
+    chart:
+      type: bar
+      unit: 건
+      labels: [1년차, 2년차, 3년차, 4년차]
+      series: [{name: 실적, data: [10, 20, 30, 40]}]
+      highlight: 3
+    points: [근거 한 줄, 근거 한 줄]
+
+  - {layout: section, no: "02", title: 둘째 순서 제목, lead: 여기서 만들 것 한 줄}
+
+  - layout: compare
+    kicker: 나란히 놓고 고치기
+    title: "고치기 전과 ==고친 뒤=="
+    before: {label: 전, title: 처음 적은 생각, items: [아쉬운 점 하나, 아쉬운 점 둘]}
+    after: {label: 후, title: 다듬은 생각, items: [나아진 점 하나, 나아진 점 둘]}
+
+  - layout: steps
+    kicker: 선을 긋고 점 찍기
+    title: "완성까지 ==네 단계=="
+    items:
+      - {when: 1단계, title: 모으기, text: 할 일 한 줄}
+      - {when: 2단계, title: 나누기, text: 할 일 한 줄}
+      - {when: 3단계, title: 그리기, text: 할 일 한 줄, hot: true}
+      - {when: 4단계, title: 다듬기, text: 할 일 한 줄}
+
+  - layout: big
+    kicker: 마지막으로 숫자 하나
+    value: 100
+    unit: "%"
+    title: "완성했을 때 ==달라지는 것== 한 줄"
+
+  - layout: ending
+    kicker: 완성
+    title: "마무리 문장 첫 줄\n==강조할 둘째 줄=="
+    lead: 바라는 다음 행동 한 줄
+    thanks: 감사합니다

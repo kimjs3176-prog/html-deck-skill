@@ -1,0 +1,76 @@
+:root{--body:#06070B;--bg:#0B0D14;--ink:#EEF0F5;--ink2:#B4BAC8;--mute:#8E96A8;--line:rgba(238,240,245,.10);--line2:rgba(238,240,245,.22);--card:#141822;--card-line:rgba(238,240,245,.10);--card-shadow:0 36px 70px -24px rgba(0,0,0,.75);--chip:rgba(238,240,245,.07);--on-ac:#0B0D14;--dim-bg:radial-gradient(90% 80% at 50% 50%,rgba(11,13,20,.55),rgba(11,13,20,.2));--dim-op:.6;--menu-bg:rgba(16,19,28,.97);--sbar:#1A1E28;--photo-shadow:0 50px 90px -30px rgba(0,0,0,.85);--title-font:Pretendard;--title-weight:800;--radius:18px;--ac1:#FFB000;--ac2:#6FC7E6;--ac3:#FF7A3D;--grad:linear-gradient(100deg,#FFB000,#FF8A3D);--glow:rgba(255,176,0,.14);--glow2:rgba(255,176,0,.42);--ink-strong:#fff;--hero-radius:18px;--hv-shadow:rgba(255,176,0,.28);--spot:rgba(255,176,0,.07);--glare:rgba(255,255,255,.12);--sig:#FFB000;--sig-base:rgba(238,240,245,.16);--up:#FFB000;--down:#7FB6FF}
+/* 뒤쪽 층: 원근 바닥과 빛 알갱이(canvas) → 흐린 큰 번호 → 조리개 */
+#mo{z-index:0;overflow:hidden;background:radial-gradient(80% 60% at 50% 58%,#171B27,#0B0D14 75%)}
+#mo canvas{position:absolute;inset:0;width:100%;height:100%}
+html.flat #mo canvas{display:none}
+#mo .vig{position:absolute;inset:0;background:radial-gradient(75% 75% at 50% 50%,transparent 55%,rgba(4,5,9,.72))}
+#mo .flood{position:absolute;inset:0;background:var(--ac1);opacity:0;visibility:hidden}
+#mo .gh{position:absolute;right:120px;top:70px;font-size:400px;font-weight:900;line-height:1;letter-spacing:-.05em;color:#1B202C;filter:blur(6px);opacity:0;font-variant-numeric:tabular-nums}
+#mo .lens{position:absolute;left:1210px;top:220px;width:640px;height:640px;opacity:0;overflow:visible}
+#mo .lens .tk line{stroke:rgba(238,240,245,.32);stroke-width:2}
+#mo .lens .tk line.m{stroke:var(--ac1);stroke-width:4}
+#mo .lens .rim{fill:none;stroke:rgba(238,240,245,.28);stroke-width:3}
+#mo .lens .arc{fill:none;stroke:var(--ac1);stroke-width:5;stroke-linecap:round;stroke-dasharray:62 100;transform:rotate(-90deg)}
+#mo .lens .bl rect{fill:#161B26;stroke:#343B4C;stroke-width:2}
+#mo .lens .bl g:nth-child(2n) rect{fill:#1C2230}
+/* 앞쪽 층: 위아래 띠 · 뷰파인더 모서리 · 쓸고 지나가는 색 띠 */
+#mof{position:absolute;inset:0;z-index:19;pointer-events:none;overflow:hidden}
+#mof .bar{position:absolute;left:0;right:0;height:540px;background:#04050A}
+#mof .bar.t{top:-540px}#mof .bar.b{bottom:-540px}
+#mof .cn{position:absolute;inset:34px}
+#mof .cn i{position:absolute;width:30px;height:30px;border:2px solid rgba(238,240,245,.38)}
+#mof .cn i:nth-child(1){left:0;top:0;border-right:0;border-bottom:0}
+#mof .cn i:nth-child(2){right:0;top:0;border-left:0;border-bottom:0}
+#mof .cn i:nth-child(3){left:0;bottom:0;border-right:0;border-top:0}
+#mof .cn i:nth-child(4){right:0;bottom:0;border-left:0;border-top:0}
+#mof .st{position:absolute;left:-2%;width:104%;height:34.4%;visibility:hidden}
+#mof .st:nth-of-type(1){top:-.4%;background:var(--ac1)}
+#mof .st:nth-of-type(2){top:33%;background:#EEF0F5}
+#mof .st:nth-of-type(3){top:66.2%;background:var(--ac3)}
+html.embed #mof,html.presenter #mof,html[data-mode=scroll] #mof,html[data-mode=print] #mof,html[data-mode=scroll] #mo :is(.gh,.lens,.flood){display:none}
+/* 글자 */
+html[data-theme=motion] .kicker{font-size:23px;font-weight:700;letter-spacing:.02em;color:var(--ac1);gap:14px}
+html[data-theme=motion] .kicker::before{width:34px;height:4px;border-radius:0}
+html[data-theme=motion] .title{font-size:72px;line-height:1.18;letter-spacing:-.04em}
+html[data-theme=motion] .title.xl{font-size:124px;line-height:1.1;letter-spacing:-.05em}
+html[data-theme=motion] .title.l{font-size:112px}
+html[data-theme=motion] .title.s{font-size:62px}
+html[data-theme=motion] .hl{background:none;-webkit-text-fill-color:var(--ac1);color:var(--ac1)}
+html[data-theme=motion] .badge.deck.ac{background:var(--ac1);color:var(--on-ac)}
+html[data-theme=motion] .L-section .no{font-size:260px;line-height:.9}
+/* 표지에 고리 글자가 있으면 조리개는 빼고 눈금 고리만 남김 */
+#mo.ring .iris{display:none}
+html[data-theme=motion] .L-cover .orb{right:190px}
+/* 큰 숫자 한 장 = 클로즈업 */
+html[data-theme=motion] .L-big .big{position:relative}
+html[data-theme=motion] .L-big .big .v{font-size:380px}
+html[data-theme=motion] .L-big .big .v.m{font-size:270px}
+html[data-theme=motion] .L-big .big .v.s{font-size:170px}
+html[data-theme=motion] .burst{position:absolute;left:50%;top:50%;width:1500px;height:1500px;margin:-750px 0 0 -750px;overflow:visible;pointer-events:none;z-index:-1;visibility:hidden}
+html[data-theme=motion] .burst line{stroke:var(--ac1);stroke-width:6;stroke-linecap:round}
+html[data-theme=motion] .burst circle{fill:none;stroke:var(--ac1);stroke-width:4}
+/* 카드 */
+html[data-theme=motion] :is(.card.deck,.numi){background:linear-gradient(160deg,#1A1F2B,var(--card) 60%);border:1px solid var(--card-line);box-shadow:var(--card-shadow)}
+html[data-theme=motion] .numi{border-radius:var(--radius);padding:38px 38px 40px}
+html[data-theme=motion] .numi .v{font-size:124px}
+html[data-theme=motion] .numi .v.m{font-size:88px}
+html[data-theme=motion] .numi .v.s{font-size:60px}
+html[data-theme=motion] .card.deck.hot{border-color:color-mix(in srgb,var(--ac1) 55%,transparent)}
+html[data-theme=motion] .card.deck>.tr{position:absolute;inset:0;border-radius:inherit;padding:3px;visibility:hidden;pointer-events:none;background:conic-gradient(from var(--a,0deg),transparent 0 72%,var(--ac1) 96%,#fff 100%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+html[data-theme=motion] .tbl .th .td{background:#1C212D;color:var(--ink)}
+html[data-theme=motion] .tbl .th .td.hc{background:var(--ac1);color:var(--on-ac)}
+html[data-theme=motion] .sbar{color:var(--ink);border:1px solid var(--card-line)}
+html[data-theme=motion] .sbar svg{stroke:var(--ac1)}
+html[data-theme=motion] .sbar .q::after{background:var(--ac1)}
+/* 한 문장(quote): 화면 전체가 강조색 */
+html[data-theme=motion] .L-quote{--ink:var(--on-ac);--ink-strong:var(--on-ac);--ink2:var(--on-ac);--mute:var(--on-ac);color:var(--on-ac)}
+html[data-theme=motion] .L-quote blockquote{font-size:88px;line-height:1.24;letter-spacing:-.045em}
+html[data-theme=motion] .L-quote :is(blockquote::before,.kicker){color:var(--on-ac);opacity:1}
+html[data-theme=motion] .L-quote .hl{-webkit-text-fill-color:var(--on-ac);color:var(--on-ac);box-shadow:inset 0 -.12em 0 var(--on-ac)}
+html[data-theme=motion]:is([data-mode=scroll],[data-mode=print]) .L-quote{background:var(--ac1)!important}
+html[data-theme=motion][data-layout=quote] #dim{opacity:0!important}
+html[data-theme=motion][data-layout=quote] #sig{--sig:var(--on-ac);--sig-base:color-mix(in srgb,var(--on-ac) 30%,transparent);--glow:transparent;--glow2:transparent}
+html[data-theme=motion][data-layout=quote] :is(#pg,#pg b,#brand){color:var(--on-ac)}
+html[data-theme=motion][data-layout=quote] #mof .cn i{border-color:var(--on-ac)}
+html[data-theme=motion] #pg{right:84px;bottom:42px}
+html[data-theme=motion] #brand{left:84px;bottom:42px}
