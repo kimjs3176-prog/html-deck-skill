@@ -1,0 +1,71 @@
+"""PDF 초안 읽기: 제목·목록·표·줄바꿈을 글자 자리와 그은 선으로 되살리는지"""
+import os
+import shutil
+import subprocess
+import sys
+
+import pytest
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'plugin', 'skills', 'html-deck', 'scripts'))
+import draft  # noqa: E402
+import readpdf  # noqa: E402
+
+
+def test_neat_and_join():
+    assert readpdf.neat('작은도서관 14 곳 가운데 5 곳, 21 %') == '작은도서관 14곳 가운데 5곳, 21%'
+    assert readpdf.neat('2027 명단공개 안내') == '2027 명단공개 안내'
+    assert readpdf.join('사실로 조사', '했다.') == '사실로 조사했다.' and readpdf.join('먼저 해', '봅니다.') == '먼저 해 봅니다.'
+
+
+def test_grid_with_merged_cells():
+    # 2열 머리가 합쳐진 3×3 표. 첫 칸은 세로로 합침
+    hs = [(0, 0, 300), (20, 100, 300), (40, 0, 300), (60, 0, 300)]
+    vs = [(0, 0, 60), (100, 0, 60), (200, 20, 60), (300, 0, 60)]
+    w = lambda x, y, t: (x, y, x + 20, y + 10, t)   # noqa: E731
+    tabs, left = readpdf.grids(hs, vs, [w(40, 15, '항목'), w(190, 5, '금액'), w(140, 25, '올해'), w(240, 25, '내년'), w(40, 45, '인건비'), w(140, 45, '12'), w(240, 45, '15'), w(40, 90, '바깥')])
+    assert tabs[0][3] == [['항목', '금액', ''], ['항목', '올해', '내년'], ['인건비', '12', '15']]
+    assert [x[4] for x in left] == ['바깥']
+    assert readpdf.grids([(0, 0, 100), (50, 0, 100)], [(0, 0, 50), (100, 0, 50)], [w(5, 5, '상자')]) == ([], [w(5, 5, '상자')])      # 네모 하나는 표가 아니다
+
+
+@pytest.fixture
+def pdf(tmp_path):
+    if not shutil.which('pdftotext') or not shutil.which('node') or subprocess.run(['node', '-e', "require('fs').accessSync(require('playwright').chromium.executablePath())"], capture_output=True).returncode:
+        pytest.skip('poppler·Playwright 없음')
+
+    def make(body, css='@page{size:A4;margin:20mm}'):
+        src, out = tmp_path / 'a.html', tmp_path / 'a.pdf'
+        src.write_text(f'<meta charset=utf-8><style>{css}body{{font:15px/1.7 sans-serif;word-break:break-all;text-align:justify}}table{{border-collapse:collapse;width:100%}}td,th{{border:1px solid #555;padding:4px}}.b{{font-weight:700;font-size:19px}}</style>{body}', encoding='utf-8')
+        subprocess.run(['node', '-e', "const {chromium}=require('playwright');(async()=>{const b=await chromium.launch(),p=await b.newPage();await p.goto('file://'+process.argv[1]);await p.pdf({path:process.argv[2],preferCSSPageSize:true});await b.close()})()", str(src), str(out)], check=True, timeout=60)
+        return draft.read_any(str(out))
+    return make
+
+
+def test_report_pdf(pdf):
+    long = '마을버스 노선은 2015년에 정한 뒤 한 번도 고치지 않아 새로 들어선 아파트 단지와 학교를 지나지 않고 있음. 지난해 접수된 교통 민원 가운데 512건이 버스 노선과 배차 간격에 관한 것이었음'
+    got = pdf(f'''<h1 style="text-align:center">노선 개편 계획</h1><p>2027. 3. 12.(금) / 교통과</p>
+<table style="width:auto"><tr><td class=b>Ⅰ</td><td class=b>추진 배경</td></tr></table><div>○ {long}</div><div style="margin-left:30px">- 배차 간격 22분</div>
+<div class=b>Ⅱ. 추진 내용</div><table><tr><th rowspan=2>노선</th><th colspan=2>간격(분)</th></tr><tr><th>현재</th><th>개편</th></tr><tr><td>1번</td><td>22</td><td>12</td></tr><tr><td>2번</td><td>25</td><td>15</td></tr></table>
+<div class=b>Ⅲ. 할 일</div><div>1. 설명회</div><div>2. 시범 운행</div>''')
+    assert got[0] == ('h', 0, '노선 개편 계획') and got[1][2] == '2027. 3. 12.(금) / 교통과'
+    assert [b[2] for b in got if b[0] == 'h'][1:] == ['추진 배경', '추진 내용', '할 일']
+    li = [b[1:] for b in got if b[0] == 'li']
+    assert li[0][0] == 1 and li[0][1].replace(' ', '') == long.replace(' ', '')                     # 줄바꿈된 글이 한 항목
+    assert li[1:] == [(2, '배차 간격 22분'), (1, '설명회'), (1, '시범 운행')]
+    assert next(b[2] for b in got if b[0] == 'table') == [['노선', '간격(분)', ''], ['노선', '현재', '개편'], ['1번', '22', '12'], ['2번', '25', '15']]
+
+
+def test_slide_pdf(pdf):
+    page = '<section style="break-after:page"><h1>{}</h1>{}</section>'
+    got = pdf(page.format('사업 보고', '<p>기획팀</p>') + page.format('주요 성과', '<p>• 계약 24건</p><p style="margin-left:40px">• 8건 늘어남</p><p>• 만족도 91점</p>') + page.format('절차', '<div style="display:flex;justify-content:space-around"><b>접수</b><b>검토</b><b>승인</b></div>'),
+              '@page{size:960px 540px;margin:40px}')
+    assert got == [('h', 0, '사업 보고'), ('sub', 0, '기획팀'), ('li', 0, '주요 성과'), ('li', 1, '계약 24건'), ('li', 2, '8건 늘어남'), ('li', 1, '만족도 91점'), ('li', 0, '절차'), ('li', 1, '접수'), ('li', 1, '검토'), ('li', 1, '승인')]
+
+
+def test_bad_pdf_says_why(tmp_path):
+    if not shutil.which('pdftotext'):
+        pytest.skip('poppler 없음')
+    p = tmp_path / 'x.pdf'
+    p.write_bytes(b'not a pdf')
+    with pytest.raises(SystemExit, match='손상'):
+        draft.read_any(str(p))

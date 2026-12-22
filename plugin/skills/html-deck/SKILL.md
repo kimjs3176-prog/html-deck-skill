@@ -38,7 +38,7 @@ python3 "$DECK/scripts/draft.py"  초안.hwpx -o deck.yaml --tailor          # �
 python3 "$DECK/scripts/draft.py" 초안.hwpx --outline              # 어느 내용 → 어느 장(레이아웃)인지 한눈에
 python3 "$DECK/scripts/draft.py" 초안.hwpx -o deck.yaml --theme classic   # 뼈대 원고
 ```
-- 읽는 형식: `.md .txt .docx .hwpx .pptx`(`.pdf`는 pdftotext 있을 때). 옛 `.hwp .doc .ppt`는 새 형식으로 저장해 달라고 안내한다. 기존 PPT를 주면 장마다 제목·글머리·표·차트 값·그림·노트를 옮긴다(꾸밈은 버림).
+- 읽는 형식: `.md .txt .docx .hwpx .pptx`(`.pdf`는 pdftotext 있을 때. 제목·목록·표는 되살리지만 차트 값과 사진은 못 읽으니 원래 파일이 있으면 그것을). 옛 `.hwp .doc .ppt`는 새 형식으로 저장해 달라고 안내한다. 기존 PPT를 주면 장마다 제목·글머리·표·차트 값·그림·노트를 옮긴다(꾸밈은 버림).
   문서 속 그림은 원고 옆 `<원고>-그림/`에 꺼내 `photos` 장으로 넣는다(로고처럼 작거나 되풀이되는 그림은 뺀다). 보고서 머리표 `Ⅰ. / 1. / 가.`(제목) `□`(요점 = 장 하나) `○`(항목) `-`(세부)를 알아본다.
   보도자료·안내문은 '보도자료'나 '입주민 여러분께'가 아니라 진짜 제목을 표지로 하고, 관계자의 말은 `quote` 장으로 옮긴다.
 - 판단 규칙: 큰 제목 3개↑ → 목차(부마다 두 장 이상이면 구분 장도) / 연도 목록 → steps / 기존·개선 → compare / 숫자 2~4개 → stats / 숫자 하나 → big /

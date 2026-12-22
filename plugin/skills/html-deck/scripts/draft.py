@@ -18,7 +18,6 @@ import argparse
 import json
 import os
 import re
-import subprocess
 import sys
 import zipfile
 from xml.etree import ElementTree as ET
@@ -84,8 +83,8 @@ def classify_line(t, report=False, listed=False):
         return ('li', 2 if report else 1 + (ind >= 2), re.sub(r'^[-*+]\s+', '', s))
     if s[0] in '-ㆍ·※∙':
         return ('li', 2, s[1:].strip())
-    if re.match(r'^\d+[.)]\s+', s):
-        return ('li', 1, re.sub(r'^\d+[.)]\s+', '', s))
+    if re.match(r'^\d{1,3}[.)]\s+', s):            # '2027. 3. 12.' 는 날짜
+        return ('li', 1, re.sub(r'^\d{1,3}[.)]\s+', '', s))
     return ('p', 0, s)
 
 
@@ -497,11 +496,8 @@ def read_any(path, media=None):
     if ext == '.hwpx':
         return read_hwpx(path, media)
     if ext == '.pdf':
-        try:
-            text = subprocess.run(['pdftotext', '-layout', path, '-'], capture_output=True, text=True, check=True).stdout
-        except (OSError, subprocess.CalledProcessError):
-            sys.exit('PDF 를 읽으려면 pdftotext(poppler) 가 필요합니다. 글을 .txt 로 옮겨 주셔도 됩니다.')
-        return read_md(text)
+        from readpdf import blocks_of
+        return finish([('h', b[1], bare_head(b[2])) if b[0] == 'h' and b[1] else b for b in blocks_of(path)])
     return read_md(read_text(path))
 
 
