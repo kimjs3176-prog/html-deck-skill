@@ -11,7 +11,7 @@ import sys
 MARK = re.compile(r'^(?:[\uf000-\uf0ff•●○◦▪▸►■□◆◇※∙·ㆍo*–-]|\(?\d{1,2}[.)]|\d{1,2}(?:\.\d{1,2})+\.?|[가-하][.)]|[ⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩ][.]?|[①-⑳])$')
 DOT = re.compile(r'^[\uf000-\uf0ff•●▪▸►∙o*–-]\s+')
 SENT_END = re.compile(r'[.!?다요]$')
-UNITS = r'(?:년|월|일|시|분|초|개|곳|명|건|회|차|번|점|원|억|만|천|백|조|대|동|층|단계|가지|주|배|위|쪽|장|세|인|학년|학기|학급|강|분기|퍼센트|여)'
+UNITS = r'(?:년|월|일|시|분|초|개|곳|명|건|회|차|번|점|원|억|만|천|백|조|대|동|층|단계|가지|주|배|위|쪽|장|세|인|학년|학기|학급|강|분기|퍼센트|여|팀|편|부|도|박)'
 # 줄 첫머리에 홀로 설 수 없는 말 — 낱말 가운데에서 줄이 바뀐 것
 TAIL = re.compile(r'^(?:을|를|은|는|의|에|에는|에도|에서|에서는|으로는|이지만|이며|이고|이라는|이라고|처럼|마다|에게|으로|까지|부터|니다|습니다|합니다|입니다|됩니다|했다|한다|된다|였다|었다|하고|하며|하여|하는|되어|되는)(?=[\s.,!?)]|$)')
 
@@ -63,6 +63,11 @@ class Line:
     def __init__(self, ws, page):
         ws = sorted(ws)
         self.page, self.h, self.ws = page, max(w[3] - w[1] for w in ws), ws
+        wide = [(w[2] - w[0]) / len(w[4]) for w in ws if re.fullmatch('[가-힣]+', w[4])]
+        thick = lambda t: sum(1 if c >= '가' else .3 if c in ' .,:;~()|!' else .57 for c in t)   # noqa: E731
+        thin = [(w[2] - w[0]) / thick(w[4]) for w in ws if len(w[4]) > 1]
+        em = st.median(wide or thin) if wide or thin else self.h / 1.3      # 한글 한 글자의 너비
+        self.h = min(self.h, em * 1.6)            # 브라우저가 만든 PDF 는 글자 높이를 두 배로 적기도 한다
         self.y = st.median((w[1] + w[3]) / 2 for w in ws)
         self.segs = []
         for x0, _, x1, _, t in ws:
@@ -70,13 +75,14 @@ class Line:
                 a, b, s = self.segs[-1]
                 gap = x0 - b
                 if gap <= self.h * (1.05 if self.h < 34 else .42) or len(self.segs) == 1 and MARK.match(s) and gap < self.h * 3:
-                    self.segs[-1] = (a, x1, s + ('' if gap < self.h * .06 else ' ') + t)
+                    self.segs[-1] = (a, x1, s + ('' if stuck(s[-1:] + t[:1], gap / em) else ' ') + t)
                     continue
             self.segs.append((x0, x1, t))
         self.segs = [(a, b, neat(t)) for a, b, t in self.segs]
         self.x0, self.x1 = self.segs[0][0], self.segs[-1][1]
         self.first_w = ws[0][2] - ws[0][0]
         self.size, self.bold, self.color, self.trail = self.h / 1.3, False, '', None
+        self.lead = ''                            # 줄 앞의 굵은 이름 ('가구 수리 낡은 의자를 …')
         self.edge = 0                             # 두 단일 때 그 단의 오른쪽 끝
 
     def dress(self, looks):
@@ -88,15 +94,27 @@ class Line:
         self.size, self.color = top(3) or self.size, top(5)
         self.bold = sum(len(t[6].strip()) for t in mine if t[4]) > full * .6
         self.trail = max(mine, key=lambda t: t[1])[6].endswith(' ')
+        row = [t for t in sorted(mine) if t[6].strip()]
+        k = next((i for i, t in enumerate(row) if not t[4]), len(row))
+        name, text = ' '.join(''.join(t[6] for t in row[:k]).split()), self.text
+        if 0 < k < len(row) and not any(t[4] for t in row[k:]) and 2 <= len(name) <= 16 and not re.search('[:：]', name) and text.startswith(name + ' ') and len(text) - len(name) > 3:
+            self.lead = name
 
     @property
     def text(self):
         return ' '.join(s[2] for s in self.segs)
 
 
+def stuck(pair, gap):
+    """두 낱말 토막이 원래 붙은 글인지. 문서 편집기는 한글과 숫자가 맞닿은 곳에 띄어쓰기보다 좁은 틈(글자 너비의 0.2쯤)을 저절로 넣는다"""
+    if re.match('[A-Za-z0-9][가-힣]', pair):
+        return gap < .24
+    return .195 <= gap <= .235 if re.match('[가-힣][A-Za-z0-9]', pair) else gap < .08
+
+
 def neat(t):
     """한글과 숫자 사이를 벌려 놓는 문서(워드·리브레오피스)의 '14 곳' → '14곳'"""
-    t = re.sub(r'(?<=\d) (?=' + UNITS + r'(?![가-힣]{3}))', '', t)
+    t = re.sub(r'(?<!:\d\d)(?<=\d) (?=' + UNITS + r'(?![가-힣]{3}))', '', t)
     return re.sub(r'(?<=\d) (?=[%℃])', '', t).strip()
 
 
@@ -195,7 +213,7 @@ def grids(hs, vs, words):
         for k, ws in put.items():
             for l in rows_of(ws):
                 t = Line(l, 0).text
-                cells[k] = (cells[k] + t if re.fullmatch('[가-힣]', cells[k]) and re.fullmatch('[가-힣]', t) else join(cells[k], t)) if k in cells else t      # 좁은 칸에서 꺾인 '노/선'
+                cells[k] = (cells[k] + t if re.fullmatch('[가-힣]', cells[k]) and re.fullmatch('[가-힣]', t) else neat(join(cells[k], t))) if k in cells else t      # 좁은 칸에서 꺾인 '노/선'
         rows = [[cells.get(home[r, c], '') if home[r, c][1] == c or home[r, c][0] == r and home[r, c] == (r, c) else '' for c in range(nc)] for r in range(nr)]
         rows = [r for r in rows if any(r)]
         used = [i for i in range(nc) if any(r[i] for r in rows)]
@@ -398,10 +416,10 @@ def blocks_of(path):
     WORDS.clear()
     WORDS.update(w for ls in lines for l in ls for w in re.findall('[가-힣]+', ' '.join(x[4] for x in l.ws[1:-1])))
     wide = sum(w > h * 1.2 for w, h, _ in pages) * 2 > len(pages)
-    return slides(lines, pages) if wide else document(lines)
+    return slides(lines, pages) if wide else document(lines, pages)
 
 
-def document(lines):
+def document(lines, pages=()):
     allof = [l for p in lines for l in p if l.text]
     report = any(re.match('[□○◦]', l.text) for l in allof)      # 보고서식: '-' 는 세부 항목
     if not allof:
@@ -431,7 +449,24 @@ def document(lines):
     titled = len(heads) - (len(first) if alone else 0) >= 2      # 소제목을 꾸밈으로 쓰는 글: 본문의 '1.' 은 번호 목록
     trails = any(l.trail for l in allof if l.x1 > max(x.x1 for x in allof) - l.h * 3)      # 줄 끝의 빈칸까지 적힌 PDF
     right = max(l.x1 for l in allof if len(l.segs) == 1)
+    page = pages[allof[0].page] if pages and allof[0].page < len(pages) else None
+    left = min(l.x0 for l in allof)
+    if page and right < page[0] - left - allof[0].h * 3 and (right - left < (page[0] - left * 2) * .72 or sum(l.x1 > right - l.h * 2 for l in allof) <= max(2, len(allof) * .3)):
+        right = page[0]                           # 오른쪽 끝까지 간 줄이 없는 글: 줄바꿈은 모두 쓴 사람이 한 것
     dots = sorted({round(l.x0) for l in allof if DOT.match(l.text)})
+    # 점이 글자가 아니라 그림인 목록(브라우저의 'PDF로 저장'): 본문보다 들여쓴 줄이 둘 이상 이어지면 목록
+    listed, plain = set(), [l for l in allof if l not in heads]
+    if not dots and heads and plain:
+        edge = min(l.x0 for l in heads)
+        for ls in lines:
+            run = []
+            for l in ls + [None]:
+                if l is not None and l.text and l not in heads and len(l.segs) == 1 and l.h * 1.2 < l.x0 - edge < l.h * 5 and not MARK.match(l.text.split(' ')[0]) and (not run or abs(l.x0 - run[0].x0) < 1.5 and l.y - run[-1].y < l.h * 2.2):
+                    run.append(l)
+                    continue
+                if len(run) > 1 and sum(l_.x1 > right - l_.h * 2.2 for l_ in run[:-1]) * 2 < len(run):
+                    listed.update(id(q) for q in run)
+                run = [l] if l is not None and l.text and l not in heads and len(l.segs) == 1 and l.h * 1.2 < l.x0 - edge < l.h * 5 and not MARK.match(l.text.split(' ')[0]) else []
     out, prev = [], None
     for ls in lines:
         k = 0
@@ -452,7 +487,7 @@ def document(lines):
             same = prev is not None and abs(prev.size - l.size) < l.size * .08 and (prev in heads) == (l in heads)
             near = same and (prev.page == l.page and l.y - prev.y < l.h * 2.3 or prev.page != l.page and not re.search(r'[.!?다]$', prev.text))
             marked = MARK.match(t.split(' ')[0]) and not (t.startswith('다.') and prev is not None and re.search(r'[가-힣]$', prev.text) and prev.x1 > (prev.edge or right) - l.h * 2.2)      # '… 살펴보았 / 다.' 의 '다.' 는 머리표가 아니다
-            if near and not marked and out and prev.x1 > (prev.edge or right) - l.h * 2.2 - (l.first_w if not re.search(r'[.!?]$', prev.text) else 0) and out[-1][0] in ('raw', 'h', 'li'):
+            if near and not marked and not l.lead and out and prev.x1 > (prev.edge or right) - l.h * 2.2 - (l.first_w if not re.search(r'[.!?]$', prev.text) else 0) and out[-1][0] in ('raw', 'h', 'li'):
                 kind, lv, s = out[-1]
                 out[-1] = (kind, lv, s + t if trails and not prev.trail and re.search('[가-힣]$', s) and re.match('[가-힣]', t) else join(s, t))
                 prev = l
@@ -464,8 +499,12 @@ def document(lines):
                 out.append(('h', lv, t))
             elif titled and re.match(r'^\d{1,2}[.)]\s', t):
                 out.append(('li', 1, re.sub(r'^\S+\s+', '', t)))
+            elif id(l) in listed:
+                out.append(('li', 1, t))
             elif DOT.match(t):
                 out.append(('li', 2 if report or l.x0 >= dots[0] + l.h * .8 else 1, DOT.sub('', t)))
+            elif l.lead and len(t) <= 90:
+                out.append(('lead', 0, (f'{l.lead}: {t[len(l.lead):].strip()}', t)))
             else:
                 out.append(('raw', 0, t))
             prev = l

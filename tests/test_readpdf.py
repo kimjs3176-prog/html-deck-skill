@@ -87,3 +87,17 @@ def test_cards_in_slide_pdf(pdf):
     card = lambda n, t, s: f'<div style="width:240px"><div style="font-size:13px">{n}</div><b style="font-size:24px">{t}</b><p style="font-size:14px">{s}</p></div>'   # noqa: E731
     got = pdf('<section style="break-after:page"><h1>보고</h1></section><h1>세 단계</h1><div style="display:flex;gap:40px">' + card('01', '접수', '서류를 받음') + card('02', '심사', '두 번 봄') + card('03', '지급', '한 달 안') + '</div>', '@page{size:960px 540px;margin:40px}')
     assert got[1:] == [('li', 0, '세 단계'), ('li', 1, '접수'), ('li', 2, '서류를 받음'), ('li', 1, '심사'), ('li', 2, '두 번 봄'), ('li', 1, '지급'), ('li', 2, '한 달 안')]
+
+
+def test_browser_pdf_keeps_lists_and_bold_names(pdf):
+    font = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'plugin', 'skills', 'html-deck', 'vendor', 'PretendardVariable.woff2'))
+    b = pdf(f'<style>@font-face{{font-family:P;font-weight:100 900;src:url(file://{font})}}body{{font:12pt P}}</style><h1>목공방 소개</h1>'
+                              '<h2>하는 일</h2><p><b>가구 수리</b> 낡은 의자를 고칩니다</p><p><b>목공 수업</b> 주 2회, 한 반 8명</p>'
+                              '<h2>안내</h2><ul><li>화~일 10:00~17:00</li><li>어른 3,000원</li><li>단체는 하루 전 예약</li></ul>')
+    assert [x[2] for x in b if x[0] == 'p'] == ['가구 수리: 낡은 의자를 고칩니다', '목공 수업: 주 2회, 한 반 8명']
+    assert [x[2] for x in b if x[0] == 'li'] == ['화~일 10:00~17:00', '어른 3,000원', '단체는 하루 전 예약']
+
+
+def test_narrow_gap_between_hangul_and_digits():
+    assert readpdf.stuck('3부', .2) and readpdf.stuck('제2', .2) and not readpdf.stuck('사6', .29) and not readpdf.stuck('년7', .13) and not readpdf.stuck('주목', .2)
+    assert readpdf.neat('11:00 차 빌리기') == '11:00 차 빌리기' and readpdf.neat('14 곳') == '14곳'
