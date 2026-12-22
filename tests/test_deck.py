@@ -423,3 +423,11 @@ def test_tree_still_pictures_have_a_place():
     """느린 PC·?flat 에서 쓰는 장면 그림 칸은 크기가 있어야 보인다 (빈 <i> 는 0×0)"""
     css = open(os.path.join(build.THEMES, 'tree', 'tokens.css'), encoding='utf-8').read()
     assert re.search(r'#bgstill i\{[^}]*position:absolute;inset:0', css)
+
+
+def test_table_aligns_numbers_and_long_text():
+    h = build.L_table({'title': 't', 'columns': ['항목', '금액', '하는 일', '여부'], 'rows': [['가', '18,000', '신청 서식을 만들고 창구를 엽니다', '예'], ['나', '-', '여건을 살핍니다', '아니오']]}, None)
+    assert h.count('class="td n"') == 3 and h.count('class="td l"') == 3 and h.count('class="td"') == 6
+    same = build.L_table({'columns': ['구분', '통상실시', '전용실시'], 'rows': [['기술료', '정액 + 경상', '협의']]}, None)
+    tc = re.search(r'--tc:([^"]+)', same).group(1).split()
+    assert tc[1] == tc[2]

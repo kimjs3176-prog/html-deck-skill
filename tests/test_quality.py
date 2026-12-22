@@ -77,7 +77,7 @@ def test_tailor_matches_theme_json_metadata():
         assert (1 if theme in tailor.DARK else 0) == meta['dark'], theme
 
 
-def test_draft_edge_cases_and_section_numbers(tmp_path):
+def test_draft_edge_cases(tmp_path):
     md = (
         '# 문서 제목\n\n'
         '머리말 본문\n\n'
@@ -87,8 +87,7 @@ def test_draft_edge_cases_and_section_numbers(tmp_path):
         '## 셋째\n\n- 다\n- 라\n'
     )
     deck, _ = draft.make_deck(read(md, tmp_path), 'classic')
-    sec_nos = [s['no'] for s in deck['slides'] if s['layout'] == 'section']
-    assert sec_nos == ['01', '02', '03']
+    assert [s['items'] for s in deck['slides'] if s['layout'] == 'agenda'] == [['첫째', '둘째', '셋째']]
     # 생성된 YAML 이 build.py 에서 오류 없이 빌드되어야 함
     y = tmp_path / 'edge.yaml'
     y.write_text(draft.dump_yaml(deck, [], 'edge.md'), encoding='utf-8')

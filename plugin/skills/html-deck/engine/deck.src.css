@@ -278,6 +278,8 @@ html.nomenu #hud { display: none; }
 .tbl .tr + .tr { border-top: 1px solid var(--line); }
 .tbl .td { padding: 24px 32px; font-size: 28px; line-height: 1.4; color: var(--ink2); display: flex; align-items: center; justify-content: center; text-align: center; }
 .tbl .td:first-child { justify-content: flex-start; text-align: left; font-weight: 700; color: var(--ink); }
+.tbl .td.l { justify-content: flex-start; text-align: left; }
+.tbl .td.n { justify-content: flex-end; text-align: right; font-variant-numeric: tabular-nums; padding-right: 64px; }
 .tbl .th .td { font-size: 24px; font-weight: 800; letter-spacing: .06em; color: var(--mute); padding-top: 22px; padding-bottom: 22px; background: var(--chip); }
 .tbl .td.hc { background: var(--glow); color: var(--ink-strong, var(--ink)); font-weight: 800; }
 .tbl .th .td.hc { background: var(--ac1); color: var(--on-ac); }

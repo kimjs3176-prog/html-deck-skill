@@ -90,7 +90,7 @@ def profile(blocks):
     # 분량 → 밀도
     density = 'airy' if chars < 1500 and len(units) <= 8 else 'dense' if chars > 6000 or len(units) > 22 or tables >= 4 else 'normal'
     # 발표 장 수 기준: 표지·목차·구분·마무리 + 요점 수. 한 장 약 1분
-    frame = 2 + (1 + len(named) if len(named) >= 3 else 0)
+    frame = 2 + (len(named) >= 3) + (len(named) if draft.divided(parts) else 0)
     slides = frame + len(units)
     return {
         'title': title or '', 'chars': chars, 'parts': len(named), 'units': len(units), 'items': items, 'tables': tables,

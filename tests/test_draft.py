@@ -26,7 +26,7 @@ def pick(ss, lay):
 
 def test_numbered_list_is_not_sections(tmp_path):
     ss = slides('# 보고\n## 1. 배경\n- 가\n- 나\n## 2. 내용\n1. 예측 도입 (3월)\n2. 로봇 2대 설치 (5월)\n3. 전환 (7월)\n## 3. 결과\n### 3.1 학교별 결과\n글입니다.\n', tmp_path)
-    assert [s['title'] for s in ss if s['layout'] == 'section'] == ['배경', '내용', '결과']
+    assert pick(ss, 'agenda')['items'] == ['배경', '내용', '결과']
     assert [(i['when'], i['title']) for i in pick(ss, 'steps')['items']] == [('3월', '예측 도입'), ('5월', '로봇 2대 설치'), ('7월', '전환')]
     assert any(s.get('title') == '학교별 결과' for s in ss)
 
@@ -70,7 +70,7 @@ def test_changes_shares_and_mixed_units(tmp_path):
 
 def test_subheads_lone_points_and_every_table(tmp_path):
     ss = slides('계획(안)\n\nⅠ. 개요\n □ 기간: 9개월\n □ 대상: 도서관\nⅡ. 계획\n 1. 시범 운영\n  가. 대상: 3곳\n  나. 시간: 18:00~22:00\n 2. 안전\n  ○ 점검\n  ○ 교육\nⅢ. 효과\n □ 이용 편의\n', tmp_path, 'txt')
-    assert [s['title'] for s in ss if s['layout'] == 'section'] == ['개요', '계획', '효과']
+    assert pick(ss, 'agenda')['items'] == ['개요', '계획', '효과']
     assert [[c['title'] for c in s['cards']] for s in ss if s['layout'] == 'cards'] == [['기간', '대상'], ['대상', '시간'], ['점검', '교육']]
     two = slides('# 표\n## 표 둘\n| 가 | 나 |\n|---|---|\n| 1 | 글 |\n\n글\n\n| 다 | 라 |\n|---|---|\n| 2 | 글 |\n', tmp_path)
     assert sum(s['layout'] == 'table' for s in two) == 2
@@ -102,3 +102,40 @@ def test_compare_never_loses_long_text(tmp_path):
     long = '손으로 적은 점검표를 모아 다시 입력하느라 하루가 걸리고 빠뜨리는 일이 잦음'
     c = pick(slides(f'# 개선\n## 바뀌는 점\n- 기존: {long}\n- 개선: 휴대전화로 바로 입력\n', tmp_path), 'compare')
     assert c['before']['items'] == [long] and 'items' not in c['after']
+
+
+def test_section_slides_only_when_parts_hold_several_slides(tmp_path):
+    one = slides('# 보고\n## 가나\n- 하나\n- 둘\n## 다라\n- 셋\n- 넷\n## 마바\n- 다섯\n- 여섯\n', tmp_path)
+    assert [s['layout'] for s in one] == ['cover', 'agenda', 'cards', 'cards', 'cards', 'ending']      # 같은 제목이 두 장 이어지지 않게
+    two = slides('# 보고\n' + ''.join(f'## {h}\n### {h} 하나\n- 가\n- 나\n### {h} 둘\n- 다\n- 라\n' for h in ('배경', '내용', '결과')), tmp_path)
+    assert [(s['no'], s['title']) for s in two if s['layout'] == 'section'] == [('01', '배경'), ('02', '내용'), ('03', '결과')]
+
+
+def test_table_cells_and_rows_survive(tmp_path):
+    ss = slides('# 보고\n## 개요\n| 구분 | 내용 |\n|---|---|\n| 사업비 | 48억원(국비 24, 지방비 14, 자부담 10) |\n| 지원 | 제어기, 양액기, 보온커튼 |\n', tmp_path)
+    t = pick(ss, 'table')
+    assert t['rows'] == [['사업비', '48억원(국비 24, 지방비 14, 자부담 10)'], ['지원', '제어기, 양액기, 보온커튼']]
+    assert '지원 | 제어기, 양액기, 보온커튼' in t['notes']
+    ss = slides('# 보고\n## 목록\n| 이름 | 설명 |\n|---|---|\n' + ''.join(f'| 항목{i} | 설명{i} |\n' for i in range(17)), tmp_path)
+    ts = [s for s in ss if s['layout'] == 'table']
+    assert [s['title'] for s in ts] == ['목록 (1/3)', '목록 (2/3)', '목록 (3/3)'] and [r[0] for s in ts for r in s['rows']] == [f'항목{i}' for i in range(17)]
+
+
+def test_plain_text_heads_faq_and_ordered_days(tmp_path):
+    ss = slides('새 직원 안내\n\n첫 주에 할 일\n첫째 날에는 사원증을 받습니다. 반나절이면 나옵니다.\n둘째 날에는 보안 교육을 듣습니다.\n\n'
+                '자주 묻는 질문\nQ. 휴가는 언제부터 쓰나요?\nA. 한 달 뒤부터 월 1일씩 생깁니다.\nQ. 재택이 되나요?\nA. 수습 뒤 주 2회까지 됩니다.\n', tmp_path, 'txt')
+    assert [s['layout'] for s in ss] == ['cover', 'steps', 'cards', 'ending']
+    assert [(i['when'], i['title'], i.get('text')) for i in ss[1]['items']] == [('첫째 날', '사원증을 받습니다', '반나절이면 나옵니다.'), ('둘째 날', '보안 교육을 듣습니다', None)]
+    assert ss[2]['title'] == '자주 묻는 질문' and ss[2]['cards'][0] == {'icon': 'chat', 'title': '휴가는 언제부터 쓰나요?', 'text': '한 달 뒤부터 월 1일씩 생깁니다.'}
+
+
+def test_yearly_values_and_contact(tmp_path):
+    ss = slides('# 보고\n## 실적\n2023년 32호, 2024년 58호, 2025년 85호로 늘었다.\n## 할 일\n- 가\n- 나\n## 문의\n운영팀 / 내선 1234\n', tmp_path)
+    c = pick(ss, 'chart')
+    assert c['title'] == '실적' and c['chart']['labels'] == ['2023', '2024', '2025'] and c['chart']['series'][0]['data'] == [32, 58, 85] and c['chart']['unit'] == '호'
+    assert ss[-1]['layout'] == 'ending' and ss[-1]['lead'] == '운영팀 / 내선 1234'
+
+
+def test_month_range_and_share_label():
+    assert draft.when_of('7~10월: 설치 및 시운전') == ('7~10월', '설치 및 시운전')
+    assert draft.label_without('난방비가 경영비의 38%를 차지함', ('38', '%')) == '경영비 중 난방비'

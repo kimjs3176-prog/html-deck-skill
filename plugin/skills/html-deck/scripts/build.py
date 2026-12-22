@@ -306,15 +306,28 @@ def L_table(s, c):
     def row(cells, cls, a):
         out = ''
         for j, v in enumerate(cells, 1):
-            out += f'<div class="td{" hc" if j == hc else ""}">{cell(v)}</div>'
+            out += f'<div class="td{" hc" if j == hc else ""}{align[j - 1]}">{cell(v)}</div>'
         return f'<div class="tr {cls}"{a}>{out}</div>'
+    plain = [[re.sub(r'[=*]{2}', '', str('' if x is None else x)).strip() for x in (r if isinstance(r, (list, tuple)) else [r])] for r in rows]
+    # 정렬: 숫자 열은 자릿수가 맞게 오른쪽, 긴 글이 든 열은 왼쪽, 짧은 낱말·○× 는 가운데
+    align = ['']
+    for j in range(1, len(cols)):
+        v = [r[j] for r in plain if j < len(r) and r[j] not in ('', '-', '—', '–')]
+        num = v and all(re.fullmatch(r'[-+−△▲▼]?\s*[\d,]+(?:\.\d+)?\s*[^\d\s,]{0,4}', x) for x in v)
+        align.append(' n' if num else ' l' if v and (len(cols) == 2 or max(map(len, v)) > 12) else '')
     body = row([str(x) for x in cols], 'th', A('fade', 1))
     for i, r in enumerate(rows, 1):
         r = list(r) if isinstance(r, (list, tuple)) else [r]
         if len(r) != len(cols):
             raise DeckError(f'table: {i}번째 줄 칸 수({len(r)})가 columns({len(cols)})와 다릅니다')
         body += row(r, 'tb', A('up', 1, None, .09))
-    tc = ' '.join(['1.25fr'] + ['1fr'] * (len(cols) - 1))
+    # 열 폭은 칸 글 길이에 맞춘다(짧은 구분 열은 좁게, 설명 열은 넓게). 비슷하면 고르게
+    wide = [max(len(x) for x in [str(cols[j])] + [r[j] for r in plain]) for j in range(len(cols))]
+    fr = [max(5, min(26, w)) ** .75 for w in wide]
+    if max(fr[1:]) < min(fr[1:]) * 1.8:      # 견주는 열끼리는 같은 폭으로
+        fr[1:] = [sum(fr[1:]) / len(fr[1:])] * len(fr[1:])
+    fr[0] = max(fr[0], sum(fr) / len(fr) * .8)
+    tc = ' '.join(f'{f / min(fr):.2f}fr' for f in fr)
     return head(s) + bd(f'<div class="tbl" style="--tc:{tc}">{body}</div>') + note(s, 2)
 
 
