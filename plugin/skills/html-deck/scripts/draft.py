@@ -175,6 +175,7 @@ def read_md(text):
 
 CITE = re.compile(r'^["“](.{4,}?)["”]\s*[—–-]+\s*(\S.{1,29})$')      # "…" — 말한 사람
 SENT = re.compile(r'(?:[.!?…:,]|다|요|함|음|임|됨)$')
+NTH = r'(?<![^\s.!?])(?:첫|둘|셋|넷|다섯|여섯)째(?:[,.:]|는|로)\s'      # 문단 안의 차례
 QA = re.compile(r'^(?:([Qq]|질문|문)|([Aa]|답변|답))\s*\d{0,2}\s*[.:：)]\s*(\S.*)$')
 
 
@@ -259,10 +260,27 @@ def shape(blocks, hashless=True):
                 blocks[k] = ('h', 2, t)
     out = []
     asks = sum(1 for b in blocks if b[0] == 'h' and (QA.match(b[2]) or [0, 0])[1]) >= 2      # '## Q. …' 로 쓴 질문들
+    said = 0                                      # 질문 바로 아래의 글은 'A.' 가 없어도 그 답이다 (0 아님 · 1 답을 기다림 · 2 답을 받는 중)
     for b in blocks:
         m = QA.match(b[2]) if b[0] in ('p', 'li') or b[0] == 'h' and asks else None
         if m and m.group(1):
-            b = ('li', 1, 'Q. ' + m.group(3))
+            if not said and any(x[0] in ('li', 'table') for x in out[-1:]) and not str(out[-1][2]).startswith('Q. ') and out[-1][:2] != ('li', 2):      # 앞 목록(일시·장소)과 섞이지 않게
+                out.append(('h', min(4, 1 + max([x[1] for x in out if x[0] == 'h'][-1:] or [1])), '묻고 답하기'))
+            b, said = ('li', 1, 'Q. ' + m.group(3)), 1
+        elif not m and said and b[0] in ('p', 'quote'):
+            b, said = ('li', 2, b[2]), 2
+        elif b[0] != 'gap' or said == 2:
+            said = 0
+        if b[0] == 'p' and len(re.findall(NTH, b[2])) >= 2:      # 한 문단 안의 '첫째, … 둘째, …'
+            pre, *each = [x.strip() for x in re.split(r'(?=' + NTH + ')', b[2])]
+            if pre and len(pre) <= 34:
+                out.append(('li', 0, pre.rstrip('.')))
+            elif pre:
+                out.append(('p', 0, pre))
+            out += [('li', 1, x) for x in each]
+            continue
+        if m and m.group(1):
+            pass
         elif m and any(x[0] == 'li' and x[2].startswith('Q. ') for x in out[-3:]):
             b = ('li', 2, m.group(3))
         if b[0] != 'gap':
@@ -1169,6 +1187,9 @@ def when_of(t):
     m = re.match(r'^((?:오전|오후|저녁|밤)?\s*\d{1,2}:\d{2}(?:\s*[~∼–-]\s*\d{1,2}:\d{2})?)\s+(?=[^\d\s~∼–-])', t)      # '10:00 개막식'
     if m:
         return tidy(m.group(1)), t[m.end():].strip()
+    m = re.match(r'^((?:19|20)\d{2}(?:\.\s?\d{1,2})?\.?\s*[~∼–-]\s*(?:현재|지금|(?:19|20)\d{2}(?:\.\s?\d{1,2})?\.?)?)\s*(?:[:：)]\s*|\s)(?=[^\d\s~∼–-])', t)      # '2021 ~ 현재: 연구소'
+    if m:
+        return tidy(m.group(1)), t[m.end():].strip()
     m = YEAR.match(t)
     if m and t[m.end():].strip(' .:)-~') and not re.match(r'[\s.]*[~∼]', t[m.end():]):
         return m.group(1) + ('.' + m.group(2) if m.group(2) else ''), t[m.end():].strip(' .:)-')
@@ -1390,6 +1411,10 @@ def plan_unit(u, part):
         title = f'{title} ({u["page"]})'
     if re.fullmatch(r'목\s*차|차\s*례|순\s*서|contents|agenda|index', head_.strip(), re.I) and 2 <= len(texts or u['paras']) <= 8:
         return 'agenda', dict(layout='agenda', title=title, items=[short(bare_head(t), 24) for t in texts or u['paras']], notes=notes), '목차 → agenda'
+    star = re.search(r'(\d(?:\.\d+)?)\s*(?:점)?\s*/\s*(5|10|100)(?:\.0)?\s*(?:점)?', alltext) if len(items) + len(u['paras']) == 1 and not (u['tables'] or u['imgs'] or u['quotes']) and re.search(r'★|별점|평점|만족도', alltext) else None
+    if star and len(alltext) <= 80:      # '★★★★☆ 4.6 / 5.0 (후기 312개)'
+        rest = re.sub(r'[★☆⭐]+', '', (texts + u['paras'])[0]).replace(star.group(0), '').strip(' ()（）,·-')
+        return 'big', dict(layout='big', title=headline(head_ or part or title), value=star.group(1), unit='/ ' + star.group(2), **({'lead': rest} if rest else {}), notes=notes), '별점 → big'
     # 표 → 숫자 표면 차트, 아니면 표
     below = clip(u['paras'][0], 90) if u['tables'] and u['paras'] else ''
     if below and len(below) <= 14 and not re.search(r'(?:[.!?…:,다]|[세에해어아]요)$', below) and not re.search(r'\d', below):      # '조사 개요' 는 표 아래 글이 아니라 표의 이름
@@ -1842,6 +1867,10 @@ BYE = re.compile(r'(?:연락|문의|회신|말씀|답장)\S*\s*(?:해\s*)?(?:주
 def mail_talk(blocks):
     """편지로 보낸 글의 인사말과 맺음말은 장이 아니라 표지·마무리 메모로 → (블록, 인사말, 맺음말, 다음 모임)"""
     if not any(b[0] in ('h', 'n') for b in blocks[1:]):
+        ps = blocks                               # 제목 없이 쓴 말하기 대본: 첫인사와 끝인사
+        if len(ps) >= 5 and ps[0][0] == ps[1][0] == 'p' and len(ps[0][2]) <= 40 and GREET.match(ps[1][2]) and len(ps[1][2]) <= 120:
+            end = ps[-1][2] if ps[-1][0] == 'p' and re.search(r'(?:감사합니다|고맙습니다)[.!]?$', ps[-1][2]) and len(ps[-1][2]) <= 60 else ''
+            return [ps[0]] + ps[2:-1 if end else None], ps[1][2], end, ''
         return blocks, '', '', ''
     top = next((i for i, b in enumerate(blocks) if i and b[0] == 'h'), 0)
     hi = [i for i, b in enumerate(blocks[:top]) if i and b[0] == 'p' and GREET.match(b[2]) and len(b[2]) <= 80 and any(x[0] in ('table', 'li') for x in blocks[:top])]
@@ -1857,7 +1886,7 @@ def mail_talk(blocks):
     return left, '\n'.join(blocks[i][2] for i in hi), '\n'.join(blocks[i][2] for i in lo), nxt
 
 
-CONTACT = re.compile(r'^(?:문의(?:처|\s*사항)?|연락처|신청\s*문의|담당(?:자|\s*부서)?)\s*[:：]\s*\S')
+CONTACT = re.compile(r'^(?:문의(?:처|\s*사항)?|연락처?|신청\s*문의|담당(?:자|\s*부서)?)\s*[:：]\s*\S')
 
 
 def make_deck(blocks, theme='stage', src=''):
@@ -1894,7 +1923,7 @@ def make_deck(blocks, theme='stage', src=''):
     contact = nxt
     if len(parts) > 1 and not parts[-1]['units'] and CONTACT.match(parts[-1]['name']):      # '6. 문의: 운영팀 02-…' 한 줄로 끝난 글
         contact, parts, named = '\n'.join(filter(None, [nxt, parts[-1]['name']])), parts[:-1], [p for p in named if p is not parts[-1]]
-    if len(parts) > 1 and re.fullmatch(r'문의(?:처|\s*사항)?|연락처|담당(?:자|\s*부서)?', parts[-1]['name'].strip()) and len(parts[-1]['units']) == 1:
+    if len(parts) > 1 and re.fullmatch(r'문의(?:처|\s*사항)?|연락처?|담당(?:자|\s*부서)?', parts[-1]['name'].strip()) and len(parts[-1]['units']) == 1:
         u = parts[-1]['units'][0]
         bits = u['paras'] + [i['text'] for i in u['items']]
         if bits and len(bits) <= 3 and not u['tables'] and sum(map(len, bits)) <= 90:

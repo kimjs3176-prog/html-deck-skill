@@ -42,6 +42,7 @@
 | 연도·시기별 경과 | `steps` |
 | 기존 → 개선(글) | `compare` |
 | 연도별·항목별 수치 표 | `chart` (마지막 막대 `highlight`) |
+| 구성·몫이 어떻게 바뀌었나(다 더해 100%, 또는 합계가 있는 갈래) | `chart` 의 `stack: true` |
 | 항목×기준 비교표, ✓/— 표 | `table` (`highlight`로 추천 열 강조, `true`/`false`는 ✓/—) |
 | 제품·결과물 사진 + 사양 | `spotlight` |
 | 이유·특징 3~6개 | `cards` |

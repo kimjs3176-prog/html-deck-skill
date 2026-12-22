@@ -730,3 +730,15 @@ def test_shares_become_stacked_bars_and_units_leave_the_heading(tmp_path):
     assert a['chart']['stack'] and [s['name'] for s in a['chart']['series']] == ['직접', '위탁']
     assert b['title'] == '나이대별 이용' and b['chart']['unit'] == '%' and b['chart']['stack'] and len(b['chart']['series']) == 4 and 'note' not in b
     assert c['title'] == '만족도' and c['chart']['unit'] == '점' and 'stack' not in c['chart']
+
+
+def test_interview_speech_and_profile(tmp_path):
+    a, b = slides('# 온실 관리인 인터뷰\n- 일시: 2025. 4. 12.\n- 장소: 제2온실\n- 만난 사람: 관리인\n\n**Q1. 하루는 어떻게 시작하나요?**\n온도부터 봅니다.\n\n**Q2. 무엇이 달라졌나요?**\n물 주는 시간이 줄었습니다.\n\n**Q3. 한마디**\n"직접 만져 보세요."\n', tmp_path)[1:-1]
+    assert a['layout'] == 'table' and len(a['rows']) == 3                        # 질문이 앞 목록에 섞이지 않는다
+    assert b['title'] == '묻고 답하기' and [(c['title'], c['text']) for c in b['cards']][0] == ('하루는 어떻게 시작하나요?', '온도부터 봅니다.') and len(b['cards']) == 3
+    ss = slides('개관식 발표 대본\n\n안녕하세요. 사회를 맡은 지기입니다.\n\n그 뒤로 3년 동안 모금을 했습니다. 많은 분이 참여했습니다.\n\n앞으로 세 가지를 하려고 합니다. 첫째, 읽기 모임을 엽니다. 둘째, 글쓰기 교실을 엽니다. 셋째, 책을 바꿔 봅니다.\n\n끝까지 들어 주셔서 고맙습니다.\n', tmp_path, 'txt')
+    assert len(ss) == 4 and '안녕하세요' in ss[0]['notes'] and '끝까지' in ss[-1]['notes']
+    assert ss[2]['title'] == '앞으로 세 가지를 하려고 합니다' and [i['when'] for i in ss[2]['items']] == ['첫째', '둘째', '셋째']
+    ss = slides('# 소개\n## 경력\n- 2021 ~ 현재: 연구소 팀장\n- 2018 ~ 2021: 분석가\n- 2016 ~ 2018: 조교\n## 평점\n★★★★☆ 4.6 / 5.0 (후기 312개)\n## 연락\nhello@example.com\n', tmp_path)
+    assert [i['when'] for i in pick(ss, 'steps')['items']] == ['2021~현재', '2018~2021', '2016~2018']
+    assert pick(ss, 'big')['value'] == '4.6' and pick(ss, 'big')['title'] == '평점' and ss[-1]['layout'] == 'ending' and 'hello@' in str(ss[-1])

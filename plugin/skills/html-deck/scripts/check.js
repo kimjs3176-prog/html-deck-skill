@@ -82,10 +82,14 @@ async function measure(p, items) {
           if (!pts.length) return;
           pts.sort((p1, p2) => L(p1) - L(p2));
           const bg = pts[pts.length >> 1], a = c[3] * it.op;
-          const fg = [0, 1, 2].map(j => c[j] * a + bg[j] * (1 - a));
-          const l1 = L(fg), l2 = L(bg), ratio = (Math.max(l1, l2) + .05) / (Math.min(l1, l2) + .05);
+          const rate = q => { const l1 = L([0, 1, 2].map(j => c[j] * a + q[j] * (1 - a))), l2 = L(q); return (Math.max(l1, l2) + .05) / (Math.min(l1, l2) + .05); };
+          const ratio = rate(bg);
           const need = it.fs >= 24 || (it.fs >= 19 && it.fw >= 700) ? 3 : 4.5;
           if (ratio < need) out.push({ ratio, need, txt: it.txt });
+          else {                       /* 가운데 값은 괜찮아도 글 한쪽이 밝은 그림 위에 걸친 때 */
+            const worst = pts.map(rate).sort((p1, p2) => p1 - p2)[Math.min(3, pts.length - 1)];
+            if (worst < need * .9) out.push({ ratio: worst, need, txt: it.txt, part: 1 });
+          }
         });
         return out;
       }, { png, items });
@@ -102,7 +106,7 @@ async function checkPrint(p, N) {
     await p.evaluate(i => document.querySelectorAll('#flow .slide').forEach((s, j) => { s.style.display = j === i - 1 ? '' : 'none'; s.classList.toggle('pcur', j === i - 1); }), i);
     const info = await p.evaluate(gather, '#flow .slide.pcur');
     if (!info.items.length) { problems.push(`${i}장 인쇄: 보이는 글이 없음`); continue; }
-    (await measure(p, info.items)).filter(x => x.ratio < 1.6).forEach(x => problems.push(`${i}장 인쇄하면 안 보임: ${x.ratio.toFixed(1)}:1 "${x.txt}"`));
+    (await measure(p, info.items)).filter(x => x.ratio < 1.6 && !x.part).forEach(x => problems.push(`${i}장 인쇄하면 안 보임: ${x.ratio.toFixed(1)}:1 "${x.txt}"`));
   }
   await p.emulateMedia({ media: null });
   return problems;
@@ -330,7 +334,7 @@ const url = q => pathToFileURL(file).href + q;
       let low = await measure(p, info.items);
       /* 글이 아직 나타나는 중(반투명)이거나 화면이 움직이는 중이었을 수 있다: 걸린 글이 있으면 조금 뒤 다시 재서 그때도 모자란 것만 */
       for (let again = 0; low.length && again < 2; again++) { await p.waitForTimeout(700); low = await measure(p, (await p.evaluate(gather, '.slide.on')).items); }
-      low.forEach(x => problems.push(`${i}장 대비 부족: ${x.ratio.toFixed(1)}:1 (기준 ${x.need}:1) "${x.txt}"`));
+      low.forEach(x => problems.push(`${i}장 ${x.part ? '한쪽 ' : ''}대비 부족: ${x.ratio.toFixed(1)}:1 (기준 ${x.need}:1) "${x.txt}"`));
     }
     if (shots) await p.screenshot({ path: path.join(shots, String(i).padStart(2, '0') + '.png') });
     if (textmap) {
