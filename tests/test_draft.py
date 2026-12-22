@@ -482,3 +482,60 @@ def test_survey_manual_and_plan_drafts():
     assert [(i['when'], i['title']) for i in s[3]['items']] == [('2월', '모집'), ('4월~10월', '지원'), ('11월', '평가')]
     assert {i['unit'] for i in s[4]['items']} == {'원'} and s[4]['items'][2]['value'] == '8,000만'
     assert s[5]['items'][1]['desc'] == '12% → 35%'
+
+
+def test_mail_minutes_and_incident_report():
+    deck, _ = draft.make_deck(draft.read_md("""[회의록] 봄 축제 준비 회의
+일시: 2027년 3월 4일
+장소: 3층
+참석: 6명
+
+안녕하세요. 어제 나눈 이야기를 정리해서 보내드립니다.
+
+1) 프로그램
+개막 공연은 오후 6시에 시작하고 공연팀은 세 팀으로 줄입니다.
+체험 부스는 지난해 20곳에서 35곳으로 늘립니다.
+
+2) 홍보
+- 포스터 시안은 3월 12일까지 받기로 함
+- SNS 광고비는 300만원 → 500만원으로 증액
+
+다음 회의: 3월 11일(목) 오후 2시
+
+궁금한 점은 편하게 연락 주세요. 감사합니다.
+"""))
+    s = deck['slides']
+    assert s[0]['kicker'] == '회의록' and s[0]['title'] == '봄 축제 준비 회의' and s[0]['notes'].startswith('안녕하세요')
+    assert '안녕' not in str(s[1:]) and s[-1]['lead'] == '다음 회의: 3월 11일(목) 오후 2시' and '감사합니다' in s[-1]['notes']
+    cards = [c['title'] for x in s if x['layout'] == 'cards' for c in x['cards']]
+    assert '체험 부스는 지난해 20곳에서 35곳으로 늘립니다' in cards and 'SNS 광고비는 300만원 → 500만원으로 증액' in cards      # 바뀐 수를 두 동강 내지 않는다
+    deck, _ = draft.make_deck(draft.read_md("""---
+title: 장애 보고
+date: 2027-02-15
+---
+## 경과
+| 시각 | 일 |
+|---|---|
+| 21:03 | 경보 |
+| 21:26 | 원인 확인: 연결 고갈 |
+| 21:47 | 복구 |
+## 바꾼 것
+| 기존 | 개선 |
+|---|---|
+| 상한 50 고정 | 자동으로 늘어남 |
+| 시험 없음 | 행사 전 시험 |
+## 재발 방지
+1. 연결을 자동으로 늘리기 — 2월 말
+2. 부하 시험을 의무로 — 3월
+```python
+print(1)
+```
+## 버틴 시간
+손님이 하루 두 명으로 줄었습니다. 석 달 만에 구독자가 300명을 넘었습니다.
+"""))
+    s = deck['slides']
+    assert s[0]['title'] == '장애 보고' and 'print' not in str(deck) and '```' not in str(deck)
+    assert [(i['when'], i['title']) for i in s[2]['items']] == [('21:03', '경보'), ('21:26', '원인 확인: 연결 고갈'), ('21:47', '복구')]
+    assert s[3]['layout'] == 'compare' and s[3]['after'] == {'label': '개선', 'items': ['자동으로 늘어남', '행사 전 시험']}
+    assert [i['when'] for i in s[4]['items']] == ['2월 말', '3월']
+    assert (s[5]['value'], s[5]['title']) == ('300', '석 달 만에 구독자가 300명을 넘었습니다')

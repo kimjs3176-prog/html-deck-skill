@@ -88,7 +88,22 @@ def classify_line(t, report=False, listed=False):
     return ('p', 0, s)
 
 
+def clean_md(text):
+    """맨 앞의 설정(--- title: … ---)에서 제목만 살리고, ``` 로 묶은 코드와 HTML 주석은 뺀다."""
+    m = re.match(r'\s*---\s*\n((?:[\w-]+\s*:.*\n|[ \t]+.*\n|-\s.*\n)+)---\s*\n', text)
+    if m:
+        t = re.search(r'^title\s*:\s*["\']?(.+?)["\']?\s*$', m.group(1), re.M)
+        text = text[m.end():]
+        if t and not re.match(r'\s*#\s', text):
+            text = f'# {t.group(1)}\n\n{text}'
+    text, n = re.subn(r'^[ \t]*(```|~~~).*?^[ \t]*\1[ \t]*$', '', text, flags=re.M | re.S)
+    if n:
+        print(f'주의: 코드 묶음 {n}개는 옮기지 않았습니다. 화면에 보여야 하면 그림으로 넣어 주세요.', file=sys.stderr)
+    return re.sub(r'<!--.*?-->', '', text, flags=re.S)
+
+
 def read_md(text):
+    text = clean_md(text)
     blocks, rows = [], []
     # 보고서식(□ ○ 를 쓰는 글)이면 '-' 는 세부 항목
     report = bool(re.search(r'^\s*[□○◦]', text, re.M) or re.search(r'^\s*[■◆]', text, re.M) and re.search(r'^\s*\d{1,2}[.)]\s', text, re.M))
@@ -724,8 +739,10 @@ NUM = re.compile(r'(?<![\w.,])(\d[\d,]*(?:\.\d+)?)\s*' + UNIT + r'(?![A-Za-z])')
 MONEY = re.compile(r'(?<![\w.,])(\d[\d,.]*\s*조(?:\s*\d[\d,]*\s*[천백]?\s*억)?|\d[\d,.]*\s*[천백]?\s*억(?:\s*\d[\d,]*\s*[천백]?\s*만)?)\s*(원|달러|유로|엔)')
 YEAR = re.compile(r'^\s*[\'’]?((?:19|20)\d{2})(?:\s*[년.]\s*(\d{1,2})(?![\d분])\s*월?)?\s*년?(?!\d)')
 PERIOD = r'(?:\d{1,2}\s*[~∼–-]\s*\d{1,2}\s*월|\d{1,2}\s*월(?:\s*[~∼–-]\s*\d{1,2}\s*월)?(?:\s*(?:초|중순|말))?|[1-4]\s*분기|[상하]반기|\d{1,2}\s*(?:주차|일차|차시|단계|개월\s*차|차\s*년도|년\s*차))'
+CLOCK = r'(?:오전|오후)?\s*\d{1,2}:\d{2}(?:\s*[~∼–-]\s*\d{1,2}:\d{2})?|(?:오전|오후)?\s*\d{1,2}\s*시(?:\s*(?:\d{1,2}\s*분|반))?|(?:(?:19|20)\d{2}\s*[년.]\s*)?' + PERIOD + r'|(?:\d{1,2}\s*월\s*)?\d{1,2}\s*일(?:\s*\(.\))?|(?:19|20)\d{2}\s*년?|\d{1,2}[./]\s?\d{1,2}\.?(?:\s*\(.\))?'
 WHEN = re.compile(r'^\s*(?:((?:[\'’]?(?:19|20)|[\'’‘])\d{2})\s*[년.]?\s*)?(' + PERIOD + r')(?![가-힣])\s*[:：.)\]-]?\s*')
 WHEN_TAIL = re.compile(r'\s*[(（]\s*((?:(?:19|20)\d{2}\s*[년.]?\s*)?' + PERIOD + r'|(?:19|20)\d{2}\s*년?)\s*[)）]\s*$')
+WHEN_DASH = re.compile(r'\s+[—–-]\s+((?:(?:19|20)\d{2}\s*[년.]?\s*)?' + PERIOD + r')\s*(?:까지)?\.?$')
 ICON_WORDS = [('search', '검색 찾 탐색 조회'), ('doc', '문서 서류 보고 계약 신청'), ('link', '연계 연결 협력 네트워크'),
               ('users', '사람 고객 참여 인력 직원 농가 기업'), ('chart', '성과 실적 매출 증가 지표 통계'), ('bolt', '속도 신속 단축 즉시'),
               ('leaf', '친환경 탄소 녹색 환경 작물 농업'), ('rocket', '확산 출시 사업화 창업 성장'), ('shield', '안전 보안 품질 인증'),
@@ -747,7 +764,7 @@ def _split_head(t, n):
     norm = re.sub(r'\s+', ' ', str(t)).strip()
     if len(norm) <= n:
         return norm, ''
-    for sep in (' - ', ' — ', ' – ', ': ', '(', ', ', ' → ', '으로 ', '하여 ', '하고 '):
+    for sep in (' - ', ' — ', ' – ', ': ', '(', ', ', ' → ' if not re.search(r'\d\S*\s*→\s*\d', norm) else '\0', '으로 ', '하여 ', '하고 '):
         k = norm.find(sep)
         if 6 <= k <= n:
             if sep == '(':
@@ -864,7 +881,7 @@ def when_of(t):
     m = YEAR.match(t)
     if m and t[m.end():].strip(' .:)-~') and not re.match(r'[\s.]*[~∼]', t[m.end():]):
         return m.group(1) + ('.' + m.group(2) if m.group(2) else ''), t[m.end():].strip(' .:)-')
-    m = WHEN_TAIL.search(t)
+    m = WHEN_TAIL.search(t) or WHEN_DASH.search(t)
     if m and t[:m.start()].strip():
         return tidy(m.group(1)), t[:m.start()].strip()
     m = re.match(r'^([^:：]{1,20}?)\s*[:：]\s*(\S.*)$', t)      # '모집: 2월' '지원: 4월 ~ 10월'
@@ -1114,6 +1131,12 @@ def plan_unit(u, part):
                     if not timed and 3 <= len(body) <= 6 and ch.get('unit') == '%' and 99 <= sum(vals) <= 101 and min(vals) > 0:
                         ch['type'] = 'donut'                                                 # 다 더해 100% 인 몫
                 return 'chart', dict(base, layout='chart', title=title, chart=ch, **({'note': sums} if sums else {}), notes=notes), '숫자만 있는 표 → 차트'
+            if ncol == 2 and 3 <= len(body) <= 6 and all(re.fullmatch(CLOCK, r[0].strip()) for r in body) and all(2 <= len(r[1].strip()) <= 44 for r in body):
+                its = [dict(zip(('when', 'title', 'text'), (r[0].strip(), *((r[1].strip(), None) if len(r[1].strip()) <= 22 else _split_head(r[1].strip(), 18))))) for r in body]
+                return 'steps', dict(base, layout='steps', title=title, items=[{k: v for k, v in x.items() if v} for x in its], notes=notes), '때와 일 두 칸 표 → steps'
+            if ncol == 2 and 1 <= len(body) <= 4 and re.match(r'기존|현행|현재|이전|전$|AS-?IS|문제|도입 전|변경 전|개편 전', hdr[0].strip(), re.I) and re.match(r'개선|변경|향후|TO-?BE|해결|이후|후$|도입 후|변경 후|개편 후|바뀐|제안', hdr[1].strip(), re.I):
+                side = lambda j: {'label': hdr[j].strip(), **({'title': body[0][j]} if len(body) == 1 else {'items': [r[j] for r in body if r[j].strip()]})}   # noqa: E731
+                return 'compare', dict(base, layout='compare', title=title, before=side(0), after=side(1), notes=notes), '바꾸기 전·후 두 칸 표 → compare'
             hdr[0] = hdr[0].strip() or '구분'
             after = next((j for j, h in enumerate(hdr, 1) if j > 1 and re.search(r'도입 후|개선|이후|변경 후|신규|제안', h)), 0)
             if after and ncol <= 4:
@@ -1317,7 +1340,10 @@ def plan_unit(u, part):
         sent = [x.strip() for x in re.split(r'(?<=[^\d\s][.!?])\s+', ' '.join(texts + u['paras'])) if x.strip()]
         own = next((x for x in sent if nums_in(x)), '')            # 숫자가 든 문장
         if not head_ and len(sent) > 1:                            # 제목 없는 글: 결론 문장(없으면 첫 문장)이 제목
-            title = clip(next((x for x in sent if x != own and re.match(r'결론|요약|핵심|정리하면', x)), next(x for x in sent if x != own)), 44).rstrip('.')
+            end_ = next((x for x in sent if x != own and re.match(r'결론|요약|핵심|정리하면', x)), '')
+            if not end_ and part and len(own) <= 44:                # 큰 수 아래에는 그 수가 든 문장이 와야 읽힌다
+                return 'big', dict(base, layout='big', value=n[0], unit=n[1], title=own.rstrip('.'), lead=clip(next(x for x in sent if x != own), 60), notes=notes), '숫자 하나 → big(한 방)'
+            title = clip(end_ or next(x for x in sent if x != own), 44).rstrip('.')
         lead = clip(own, 60).rstrip('.')
         if lead and lead != title.rstrip('.'):
             return 'big', dict(base, layout='big', value=n[0], unit=n[1], title=title, lead=lead, notes=notes), '숫자 하나 → big(한 방)'
@@ -1348,7 +1374,9 @@ def plan_unit(u, part):
             t = i['text']
             cut_ = r'(?<!\d):|:(?!\d)|\s[—–]\s'
             ttl, rest = (re.split(cut_, t, maxsplit=1) + [''])[:2] if re.search(cut_, t[:20]) else _split_head(t, 26 if len(t) <= 26 else 18)
-            cs.append({'no': f'{k + 1:02d}', 'icon': guess_icon(t), 'title': short(ttl, 26),
+            whole_ = ttl.endswith('…') and len(t) <= 44      # 나눌 자리가 없는 문장은 자르지 않고 통째로
+            ttl, rest = (t.rstrip('.'), '') if whole_ else (ttl, rest)
+            cs.append({'no': f'{k + 1:02d}', 'icon': guess_icon(t), 'title': ttl if whole_ else short(ttl, 26),
                        'text': clip((rest.strip(' ,.…') or ' · '.join(i['sub'][:2])), 60) or None})
         return 'cards', dict(base, layout='cards', title=title, cards=[{k: v for k, v in c.items() if v} for c in cs], notes=notes), f'항목 {len(items)}개 → cards'
     if len(items) > 6:
@@ -1405,8 +1433,30 @@ def headline(t, n=36):
     return s if len(s) <= n or len(s) <= 72 and SENT.search(s) and _split_head(s, n)[0].endswith('…') else short(s, n)
 
 
+GREET = re.compile(r'^(?:안녕하(?:세요|십니까)|반갑습니다)')
+BYE = re.compile(r'(?:연락|문의|회신|말씀|답장)\S*\s*(?:해\s*)?(?:주세요|주십시오|바랍니다|부탁드립니다)|^(?:이상입니다|감사합니다|고맙습니다)[.!]?$|감사합니다[.!]?$')
+
+
+def mail_talk(blocks):
+    """편지로 보낸 글의 인사말과 맺음말은 장이 아니라 표지·마무리 메모로 → (블록, 인사말, 맺음말, 다음 모임)"""
+    if not any(b[0] in ('h', 'n') for b in blocks[1:]):
+        return blocks, '', '', ''
+    top = next((i for i, b in enumerate(blocks) if i and b[0] == 'h'), 0)
+    hi = [i for i, b in enumerate(blocks[:top]) if i and b[0] == 'p' and GREET.match(b[2]) and len(b[2]) <= 80 and any(x[0] in ('table', 'li') for x in blocks[:top])]
+    lo = []
+    for i in range(len(blocks) - 1, max(len(blocks) - 4, 0), -1):
+        if blocks[i][0] != 'p' or not BYE.search(blocks[i][2]) or len(blocks[i][2]) > 60 or blocks[i - 1][0] == 'h' or not GREET.match(' '.join(b[2] for b in blocks if b[0] == 'p')) and not hi:
+            break
+        lo.insert(0, i)
+    left = [b for i, b in enumerate(blocks) if i not in hi + lo]
+    nxt = ''
+    if len(left) > 3 and left[-1][0] == 'p' and left[-2][0] != 'h' and re.match(r'^(?:다음|차기)\s*(?:회의|모임|만남|수업|발표|일정)\s*[:：]\s*\S', left[-1][2]) and len(left[-1][2]) <= 60:
+        nxt = left.pop()[2]                       # '다음 회의: 3월 11일' 은 마무리 장에
+    return left, '\n'.join(blocks[i][2] for i in hi), '\n'.join(blocks[i][2] for i in lo), nxt
+
+
 def make_deck(blocks, theme='stage', src=''):
-    blocks = press_head(blocks)
+    blocks, hi, bye, nxt = mail_talk(press_head(blocks))
     for i, b in enumerate(blocks[1:3], 1):      # 제목 바로 아래 '학습 목표' + 목록 → 그 목록의 제목
         if b[0] == 'p' and blocks[0][0] == 'h' and isinstance(b[2], str) and len(b[2]) <= 14 and not re.search(r'[.!?:：다요]$|\d', b[2].strip()) and i + 1 < len(blocks) and blocks[i + 1][0] in ('li', 'n', 'table'):
             blocks[i] = ('h', max(2, min([x[1] for x in blocks[1:] if x[0] == 'h'] or [2])), b[2])
@@ -1416,7 +1466,9 @@ def make_deck(blocks, theme='stage', src=''):
     slides, why = [], []
     stem = re.sub(r'[_\s]+', ' ', os.path.splitext(os.path.basename(src))[0]).strip()
     title = title or (stem if re.search('[가-힣]{2}', stem) else '') or (parts[0]['name'] if len(parts) == 1 else '') or '발표 제목'
-    hello = cover['note']
+    hello = '\n'.join(filter(None, [cover['note'], hi]))
+    tag = re.match(r'^[\[【]\s*([^\]】]{2,12})\s*[\]】]\s*(\S.{3,})$', title)      # '[회의록] 봄 축제 준비' → 표지 윗줄
+    kick, title = (tag.group(1), tag.group(2)) if tag else ('', title)
     if len(parts) > 1 and not parts[0]['name']:      # 첫 제목 앞의 인사말은 한 장이 아니라 표지 메모로
         us = parts[0]['units']
         if us and all(not (u['items'] or u['tables'] or u['imgs'] or u['quotes']) for u in us) and re.match(r'안녕하|반갑습니다|바쁘신', ' '.join(us[0]['paras'])):
@@ -1426,16 +1478,16 @@ def make_deck(blocks, theme='stage', src=''):
         us = parts[0]['units']
         if len(us) == 1 and not us[0]['head'] and len(us[0]['paras']) == 1 and not (us[0]['items'] or us[0]['tables'] or us[0]['imgs'] or us[0]['quotes']) and len(us[0]['paras'][0]) <= 60 and not nums_in(us[0]['paras'][0]):
             cover['sub'], parts = us[0]['paras'][0].rstrip('.'), parts[1:]
-    slides.append({'layout': 'cover', 'kicker': '', 'title': short(title, 40), 'lead': clip(cover['sub'], 60), 'notes': hello})
+    slides.append({'layout': 'cover', 'kicker': kick, 'title': short(title, 40), 'lead': clip(cover['sub'], 60), 'notes': hello})
     why.append('문서 제목 → cover')
     named = [p for p in parts if p['name']]
     # 맨 끝의 짧은 '문의' 부는 따로 한 장이 아니라 마무리 장의 연락처로
-    contact = ''
+    contact = nxt
     if len(parts) > 1 and re.fullmatch(r'문의(?:처|\s*사항)?|연락처|담당(?:자|\s*부서)?', parts[-1]['name'].strip()) and len(parts[-1]['units']) == 1:
         u = parts[-1]['units'][0]
         bits = u['paras'] + [i['text'] for i in u['items']]
         if bits and len(bits) <= 3 and not u['tables'] and sum(map(len, bits)) <= 90:
-            contact = '\n'.join(bits)
+            contact = '\n'.join(filter(None, [nxt] + bits))
             parts, named = parts[:-1], named[:-1]
     if len(named) >= 3:
         slides.append({'layout': 'agenda', 'title': '목차', 'items': [short(re.sub(r'\s*[:：]\s*(?:총|약)?\s*\d.*$', '', p['name']), 24) for p in named[:8]]})
@@ -1468,6 +1520,8 @@ def make_deck(blocks, theme='stage', src=''):
     else:
         slides.append({'layout': 'ending', 'title': '감사합니다', 'lead': contact})
         why.append('마무리 → ending')
+    if bye:
+        slides[-1]['notes'] = bye
     for s in slides:
         if s.get('kicker') and s.get('kicker') == s.get('title'):
             s.pop('kicker')
