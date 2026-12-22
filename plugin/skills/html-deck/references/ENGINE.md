@@ -9,9 +9,9 @@ themes/<이름>/bg.js     배경·테마 훅: window.DeckBG = { init(), go(i, N,
 themes/<이름>/theme.json 이름·설명·캔버스 마크업·같이 넣을 파일
 vendor/                 GSAP 3.13(SplitText·ScrollTrigger) · Lenis · PixiJS 8 · OGL 1 · Motion 11 · Rough Notation · Anime.js 3 · Lottie · ECharts 5 · D3 7 · Pretendard
 scripts/build.py        원고 → HTML (레이아웃 함수 L_<이름>, 인포그래픽 ig_<종류>)
-scripts/draft.py        초안(.md .txt .docx .hwpx .pptx .pdf) → 뼈대 원고 (구조 나누기 + 레이아웃 고르기)
+scripts/draft.py        초안(.md .txt .docx .hwp .hwpx .odt .pptx .xlsx .pdf) → 뼈대 원고 (구조 나누기 + 레이아웃 고르기)
 scripts/facts.py        장에 쓴 숫자를 원문과 맞춰 봄
-scripts/check.js        Playwright 점검   scripts/export.py  PNG·PDF·PPTX·미리보기 (textmap.js 글의 자리 읽기 · pdftext.py 글이 든 PDF)   scripts/readpdf.py PDF 초안 읽기(글자 자리·꾸밈·표 선)   readsheet.py 엑셀·csv 초안 읽기
+scripts/check.js        Playwright 점검   scripts/export.py  PNG·PDF·PPTX·미리보기 (textmap.js 글의 자리 읽기 · pdftext.py 글이 든 PDF)   scripts/readpdf.py PDF 초안 읽기(글자 자리·꾸밈·표 선)   readsheet.py 엑셀·csv   readhwp.py 한글(.hwp .hwpx)   readodt.py 개방형 문서
 ```
 
 ## 느린 PC

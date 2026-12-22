@@ -10,13 +10,14 @@
     python3 scripts/draft.py 초안.hwpx -o deck.yaml --theme classic
     python3 scripts/draft.py 초안.docx --outline               # 구조만 보기(무엇을 어느 장으로)
 
-읽는 형식: .md .txt .docx .hwpx .pptx .xlsx .csv (.pdf 는 pdftotext 가 있을 때)
+읽는 형식: .md .txt .docx .hwp .hwpx .odt .pptx .xlsx .csv (.pdf 는 pdftotext 가 있을 때)
 보고서식 머리표도 알아봅니다: Ⅰ. / 1. / 가. (제목) · □ (요점) · ○ ◦ • (항목) · - ㆍ ※ (세부)
 이 결과는 '뼈대'입니다. 제목을 한 줄로 다듬고 ==강조== 를 고르는 일은 사람(또는 Claude)이 합니다.
 """
 import argparse
 import json
 import os
+import pathlib
 import re
 import sys
 import zipfile
@@ -209,17 +210,23 @@ def rels_of(z, part):
 
 
 def save_media(z, name, media):
+    try:
+        return put_image(name, z.read(name), media) if media and name else None
+    except KeyError:
+        return None
+
+
+def put_image(name, data, media):
     """문서 속 그림을 media 폴더로 꺼낸다. 로고·글머리 그림처럼 작은 것과 벡터(emf·wmf)는 뺀다."""
     if not media or os.path.splitext(name)[1].lower() not in ('.png', '.jpg', '.jpeg', '.gif', '.webp', '.bmp'):
         return None
     try:
         from PIL import Image
         import io
-        data = z.read(name)
         with Image.open(io.BytesIO(data)) as im:
             if min(im.size) < 160:
                 return None
-    except (ImportError, KeyError, OSError, ValueError):
+    except (ImportError, OSError, ValueError):
         return None
     os.makedirs(media, exist_ok=True)
     out = os.path.join(os.path.abspath(media), os.path.basename(name))
@@ -264,7 +271,15 @@ def read_docx(path, media=None):
             pass
         body, blocks = root.find(W + 'body'), []
         # 내용 컨트롤(sdt)로 싼 문단·표도 편다
-        els = [x for el in body for x in ([el] if el.tag != W + 'sdt' else el.find(W + 'sdtContent') if el.find(W + 'sdtContent') is not None else [])]
+        def spread(box):
+            for el in box:
+                if el.tag == W + 'sdt':
+                    yield from spread(el.find(W + 'sdtContent') if el.find(W + 'sdtContent') is not None else [])
+                elif el.tag == W + 'tbl' and len(tcs := el.findall(f'{W}tr/{W}tc')) == 1:      # 글을 감싼 네모(한 칸짜리 표)
+                    yield from spread(tcs[0])
+                else:
+                    yield el
+        els = list(spread(body))
         for el in els:
             if el.tag == W + 'p':
                 t = ''.join('\n' if x.tag in (W + 'br', W + 'cr') else ' ' if x.tag == W + 'tab' else x.text or '' for x in el.iter() if x.tag in (W + 't', W + 'br', W + 'cr', W + 'tab')).strip()
@@ -309,6 +324,9 @@ def table_or_text(rows):
         return []
     if max(len(r) for r in rows) == 1:
         return [('raw', 0, r[0]) for r in rows]
+    r = [c.strip() for c in rows[0] if c.strip()] if len(rows) == 1 else []
+    if len(r) == 2 and re.fullmatch(rf'[{ROMAN}]|[IVX]{{1,4}}|\d{{1,2}}', r[0]) and len(r[1]) <= 40:      # 'Ⅰ │ 추진 배경' 한 줄 표는 제목
+        return [('h', 1, r[1])] if r[0].isdigit() else [('raw', 0, f'{r[0]}. {r[1]}')]
     n = max(len(r) for r in rows)
     return [('table', 0, [r + [''] * (n - len(r)) for r in rows])]
 
@@ -414,7 +432,7 @@ def read_text(path):
             return data.decode(enc)
         except UnicodeDecodeError:
             continue
-    sys.exit(f'글로 읽을 수 없는 파일입니다: {os.path.basename(path)} — .txt(UTF-8) .docx .hwpx .pptx 로 저장해 주세요.')
+    sys.exit(f'글로 읽을 수 없는 파일입니다: {os.path.basename(path)} — .txt(UTF-8) .docx .hwp .hwpx .pptx 로 저장해 주세요.')
 
 
 def finish(blocks):
@@ -424,74 +442,38 @@ def finish(blocks):
     return shape([b for b in out if b])
 
 
-def read_hwpx(path, media=None):
-    with zipfile.ZipFile(path) as z:
-        names = z.namelist()
-        secs = sorted((n for n in names if re.match(r'Contents/section\d+\.xml', n)), key=lambda n: int(re.search(r'\d+', n).group()))
-        level, bins = {}, {}
-        for n in names:                       # '개요 1' 스타일을 쓴 문단은 제목
-            if n == 'Contents/header.xml':
-                for st in ET.fromstring(z.read(n)).iter():
-                    m = re.fullmatch(r'(?:개요|제목|outline|heading)\s*(\d{1,2})', (st.get('name') or st.get('engName') or '').strip(), re.I) if _local(st.tag) == 'style' else None
-                    if m:
-                        level[st.get('id')] = int(m.group(1))
-            elif n == 'Contents/content.hpf':
-                for it in ET.fromstring(z.read(n)).iter():
-                    if _local(it.tag) == 'item' and (it.get('media-type') or '').startswith('image'):
-                        h = it.get('href') or ''
-                        bins[it.get('id')] = h if h in names else 'Contents/' + h
-        blocks = []
-        for n in secs:
-            walk_hwpx(ET.fromstring(z.read(n)), blocks, level, lambda ref: save_media(z, bins.get(ref, ''), media))
-    return finish(blocks)
+def read_hangul(path, media=None):
+    import readhwp
+    try:
+        return finish(readhwp.read(path, lambda name, data: put_image(name, data, media), table_or_text, bare_head))
+    except readhwp.NotReadable as e:
+        sys.exit(f'{os.path.basename(path)}: {e}. 한글에서 [다른 이름으로 저장] → .hwpx 로 저장해 주세요. PDF 로 저장하셔도 됩니다.')
 
 
 def _local(tag):
     return tag.rsplit('}', 1)[-1]
 
 
-def walk_hwpx(el, blocks, level, picture):
-    for ch in el:
-        tag = _local(ch.tag)
-        if tag == 'tbl':
-            blocks += table_or_text(hwpx_rows(ch))
-        elif tag == 'p':
-            # 문단 안의 표·그림은 따로, 글은 글대로
-            inner = [x for x in ch.iter() if _local(x.tag) in ('tbl', 'pic')]
-            hidden = {id(t) for tb in inner for t in tb.iter()}
-            t = ''.join(x.text or '' for x in ch.iter() if _local(x.tag) == 't' and id(x) not in hidden).strip()
-            if t:
-                lv = level.get(ch.get('styleIDRef'))
-                blocks.append(('h', lv, bare_head(t)) if lv and len(t) <= 60 else ('raw', 0, t))
-            tables = [x for x in inner if _local(x.tag) == 'tbl']
-            nested = {id(x) for tb in tables for x in tb.iter() if x is not tb}
-            for x in inner:
-                if id(x) in nested:
-                    continue
-                if _local(x.tag) == 'tbl':
-                    blocks += table_or_text(hwpx_rows(x))
-                else:
-                    f = next((picture(i.get('binaryItemIDRef')) for i in x.iter() if i.get('binaryItemIDRef')), None)
-                    blocks += [('img', 0, ('', f))] if f else []
-        else:
-            walk_hwpx(ch, blocks, level, picture)
-
-
-def hwpx_rows(tbl):
-    """합친 칸은 펴서: 세로로 합친 칸은 아래 줄에도 같은 글, 가로로 합친 칸은 빈칸."""
-    grid = {}
-    for r, tr in enumerate(x for x in tbl if _local(x.tag) == 'tr'):
-        for k, tc in enumerate(x for x in tr if _local(x.tag) == 'tc'):
-            at = next((x for x in tc if _local(x.tag) == 'cellAddr'), None)
-            sp = next((x for x in tc if _local(x.tag) == 'cellSpan'), None)
-            y, x0 = (int(at.get('rowAddr', r)), int(at.get('colAddr', k))) if at is not None else (r, k)
-            t = ' '.join(' '.join(''.join(x.text or '' for x in p.iter() if _local(x.tag) == 't') for p in tc.iter() if _local(p.tag) == 'p').split()) or \
-                ' '.join(''.join(x.text or '' for x in tc.iter() if _local(x.tag) == 't').split())
-            for d in range(int(sp.get('rowSpan', 1)) if sp is not None else 1):
-                grid[y + d, x0] = t
-    if not grid:
-        return []
-    return [[grid.get((y, x), '') for x in range(max(k[1] for k in grid) + 1)] for y in range(max(k[0] for k in grid) + 1)]
+def modern(path, to):
+    """옛 형식을 LibreOffice 로 새 형식으로 바꿔 임시 폴더에 둔다(old.docx …). 프로그램이 없거나 실패하면 None"""
+    import shutil
+    import subprocess
+    import tempfile
+    exe = shutil.which('soffice') or shutil.which('libreoffice')
+    if not exe:
+        return None
+    d = tempfile.TemporaryDirectory(prefix='olddoc_')
+    src = os.path.join(d.name, 'old' + os.path.splitext(path)[1].lower())
+    try:
+        shutil.copyfile(path, src)
+        subprocess.run([exe, '-env:UserInstallation=' + pathlib.Path(d.name, 'lo').as_uri(), '--headless', '--convert-to', to, '--outdir', d.name, src],
+                       capture_output=True, timeout=90, check=True)
+        if zipfile.is_zipfile(os.path.join(d.name, 'old.' + to)):
+            return d
+    except (OSError, subprocess.SubprocessError):
+        pass
+    d.cleanup()
+    return None
 
 
 def read_any(path, media=None):
@@ -499,17 +481,24 @@ def read_any(path, media=None):
     ext = os.path.splitext(path)[1].lower()
     if not os.path.isfile(path):
         sys.exit(f'초안 파일이 없습니다: {path}')
-    old = {'.hwp': '한글에서 [다른 이름으로 저장] → .hwpx', '.doc': '워드에서 [다른 이름으로 저장] → .docx', '.ppt': '파워포인트에서 [다른 이름으로 저장] → .pptx', '.xls': '엑셀에서 [다른 이름으로 저장] → .xlsx'}
+    old = {'.doc': '워드에서 [다른 이름으로 저장] → .docx', '.ppt': '파워포인트에서 [다른 이름으로 저장] → .pptx', '.xls': '엑셀에서 [다른 이름으로 저장] → .xlsx'}
     if ext in old:
+        new = modern(path, {'.doc': 'docx', '.ppt': 'pptx', '.xls': 'xlsx'}[ext])
+        if new:
+            with new as d:
+                return read_any(os.path.join(d, 'old.' + {'.doc': 'docx', '.ppt': 'pptx', '.xls': 'xlsx'}[ext]), media)
         sys.exit(f'옛 형식({ext})은 읽지 못합니다. {old[ext]} 로 저장해 주세요. PDF 로 저장하셔도 됩니다.')
-    if ext in ('.docx', '.hwpx', '.pptx', '.xlsx', '.xlsm') and not zipfile.is_zipfile(path):
+    if ext in ('.docx', '.hwpx', '.odt', '.pptx', '.xlsx', '.xlsm') and not zipfile.is_zipfile(path):
         sys.exit(f'{os.path.basename(path)} 을(를) 열 수 없습니다. 암호가 걸렸거나 손상된 파일입니다. 암호를 풀어 다시 저장해 주세요.')
     if ext == '.pptx':
         return read_pptx(path, media)
     if ext == '.docx':
         return read_docx(path, media)
-    if ext == '.hwpx':
-        return read_hwpx(path, media)
+    if ext == '.odt':
+        import readodt
+        return finish(readodt.read(path, lambda name, data: put_image(name, data, media), table_or_text, bare_head))
+    if ext in ('.hwp', '.hwpx'):
+        return read_hangul(path, media)
     if ext in ('.xlsx', '.xlsm', '.csv', '.tsv'):
         import readsheet
         return shape(readsheet.blocks_of(readsheet.read_csv(read_text(path), path) if ext in ('.csv', '.tsv') else readsheet.read_xlsx(path)))
@@ -1564,7 +1553,7 @@ def dump_yaml(deck, why, src):
 
 def main():
     ap = argparse.ArgumentParser(description='초안 문서 → 발표 원고(YAML) 뼈대')
-    ap.add_argument('src', help='초안 (.md .txt .docx .hwpx .pptx .pdf)')
+    ap.add_argument('src', help='초안 (.md .txt .docx .hwp .hwpx .odt .pptx .xlsx .csv .pdf)')
     ap.add_argument('-o', '--out', help='원고 YAML 저장 경로 (없으면 화면에)')
     ap.add_argument('--theme', default=None)
     ap.add_argument('--tailor', action='store_true', help='초안의 성격·분량을 진단해 맞춤 템플릿(<원고>.template.yaml)을 만들고 원고가 그것을 쓰게 함 (scripts/tailor.py)')
