@@ -432,7 +432,14 @@ def read_pptx(path, media=None):
                     out += [(at, [('img', 0, ('', f))])] if f else []
                     continue
                 if sp.tag == PML + 'graphicFrame':
-                    rows = [[' '.join(filter(None, map(para, tc.iter(DML + 'p')))) for tc in tr.findall(DML + 'tc')] for tr in sp.iter(DML + 'tr')]
+                    rows = []
+                    for tr in sp.iter(DML + 'tr'):
+                        tcs = tr.findall(DML + 'tc')      # 세로로 합친 칸은 위의 글을 이어받는다
+                        rows.append([rows[-1][k] if tc.get('vMerge') in ('1', 'true') and rows and k < len(rows[-1]) else ' '.join(filter(None, map(para, tc.iter(DML + 'p')))) for k, tc in enumerate(tcs)])
+                    art = next((x.get(REL + 'dm') for x in sp.iter() if _local(x.tag) == 'relIds'), None)
+                    if art in r:
+                        out.append((at, smart_art(ET.fromstring(z.read(r[art][1])), para)))
+                        continue
                     ch = next((x.get(REL + 'id') for x in sp.iter() if _local(x.tag) == 'chart' and x.get(REL + 'id')), None)
                     if ch in r:
                         rows = chart_rows(ET.fromstring(z.read(r[ch][1])))
@@ -471,6 +478,29 @@ def read_pptx(path, media=None):
                     bs = [('li', 1, b[2]) for b in texts]
                 blocks += [('li', 0, title)] + bs + ([('note', 0, note)] if note else [])
     return [b for b in blocks if b]
+
+
+def smart_art(root, para):
+    """스마트아트(도식)의 글 → 항목. 이어진 차례와 층을 살린다."""
+    pts = {x.get('modelId'): x for x in root.iter() if _local(x.tag) == 'pt'}
+    kids = {}
+    for c in (x for x in root.iter() if _local(x.tag) == 'cxn' and x.get('type', 'parOf') == 'parOf'):
+        kids.setdefault(c.get('srcId'), []).append((int(c.get('srcOrd', 0)), c.get('destId')))
+    out, seen = [], set()
+
+    def go(i, lv):
+        if i in seen:
+            return
+        seen.add(i)
+        t = ' '.join(filter(None, map(para, pts[i].iter(DML + 'p')))) if i in pts else ''
+        if t:
+            out.append(('li', min(2, max(1, lv)), t))
+        for _, k in sorted(kids.get(i, [])):
+            go(k, lv + 1)
+    for i, x in pts.items():
+        if x.get('type') == 'doc':
+            go(i, 0)
+    return out
 
 
 def chart_rows(root):

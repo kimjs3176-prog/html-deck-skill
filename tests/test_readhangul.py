@@ -135,3 +135,31 @@ def test_word_list_styles_text_boxes_and_hidden_text(tmp_path):
         d.add_paragraph(t, style=st)
     d.save(tmp_path / 'e.docx')
     assert draft.read_any(str(tmp_path / 'e.docx')) == [('h', 1, '계획'), ('li', 1, '신청서 쓰기'), ('li', 1, '내기'), ('p', 0, '본문입니다.')]
+
+
+def test_powerpoint_smart_art_and_merged_cells(tmp_path):
+    pptx = pytest.importorskip('pptx')
+    from pptx.opc.package import Part
+    from pptx.opc.packuri import PackURI
+    from pptx.oxml import parse_xml
+    ns = 'xmlns:dgm="http://schemas.openxmlformats.org/drawingml/2006/diagram" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"'
+    P = pptx.Presentation()
+    P.slides.add_slide(P.slide_layouts[0]).shapes.title.text = '보고'
+    s = P.slides.add_slide(P.slide_layouts[5])
+    s.shapes.title.text = '추진 체계'
+    pt = lambda i, t: f'<dgm:pt modelId="{i}"><dgm:t><a:p><a:r><a:t>{t}</a:t></a:r></a:p></dgm:t></dgm:pt>'      # noqa: E731
+    cx = lambda a, b, n: f'<dgm:cxn modelId="c{b}" srcId="{a}" destId="{b}" srcOrd="{n}" destOrd="0"/>'      # noqa: E731
+    data = f'<dgm:dataModel {ns}><dgm:ptLst><dgm:pt modelId="0" type="doc"/>{pt(2, "운영팀")}{pt(1, "총괄")}{pt(3, "접수")}</dgm:ptLst><dgm:cxnLst>{cx(0, 1, 0)}{cx(0, 2, 1)}{cx(2, 3, 0)}<dgm:cxn modelId="z" type="presOf" srcId="3" destId="1" srcOrd="0" destOrd="0"/></dgm:cxnLst></dgm:dataModel>'
+    rid = s.part.relate_to(Part(PackURI('/ppt/diagrams/data1.xml'), 'application/vnd.openxmlformats-officedocument.drawingml.diagramData+xml', P.part.package, data.encode()), 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/diagramData')
+    s.shapes._spTree.append(parse_xml(f'<p:graphicFrame {ns}><p:nvGraphicFramePr><p:cNvPr id="9" name="d"/><p:cNvGraphicFramePr/><p:nvPr/></p:nvGraphicFramePr><p:xfrm><a:off x="0" y="2000000"/><a:ext cx="9" cy="9"/></p:xfrm>'
+                                      f'<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/diagram"><dgm:relIds r:dm="{rid}"/></a:graphicData></a:graphic></p:graphicFrame>'))
+    t = P.slides.add_slide(P.slide_layouts[5])
+    t.shapes.title.text = '표'
+    g = t.shapes.add_table(3, 2, 0, 0, 900000, 900000).table
+    for (r, c), x in {(0, 0): '구분', (0, 1): '항목', (1, 0): '시설', (1, 1): '창', (2, 1): '문'}.items():
+        g.cell(r, c).text = x
+    g.cell(1, 0).merge(g.cell(2, 0))
+    P.save(tmp_path / 'd.pptx')
+    bs = draft.read_any(str(tmp_path / 'd.pptx'))
+    assert bs[1:5] == [('li', 0, '추진 체계'), ('li', 1, '총괄'), ('li', 1, '운영팀'), ('li', 2, '접수')]
+    assert bs[-1] == ('table', 0, [['구분', '항목'], ['시설', '창'], ['시설', '문']])
