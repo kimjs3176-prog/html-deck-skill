@@ -195,3 +195,20 @@ def test_network_names_fit_and_check_sees_covered_text(tmp_path):
     r = subprocess.run(['node', chk, f, '--no-contrast'], capture_output=True, text=True, timeout=110)
     for word in ('1장 도형 밖 글', '2장 가려진 글', '2장 글 겹침'):
         assert word in r.stdout, r.stdout
+
+
+def test_long_numbers_stay_on_one_line_and_inside_rings(tmp_path):
+    """견줌 표의 긴 수가 숫자 중간에서 줄이 바뀌거나 막대에 가려지지 않고, 고리 안의 수가 고리에 닿지 않는다."""
+    if not shutil.which('node') or subprocess.run(['node', '-e', "require('fs').accessSync(require('playwright').chromium.executablePath())"], capture_output=True).returncode:
+        pytest.skip('node·Playwright 없음')
+    y = tmp_path / 'd.yaml'
+    y.write_text(yaml.safe_dump({'slides': [
+        {'layout': 'versus', 'title': '차이', 'left': {'name': '전'}, 'right': {'name': '후'}, 'rows': [{'label': '면적', 'left': 1250000, 'right': 3, 'unit': '㎡'}, {'label': '사고', 'left': 14, 'right': 0, 'unit': '건'}]},
+        {'layout': 'rings', 'title': '끝', 'items': [{'value': 0, 'label': '재발률'}, {'value': 99.97, 'label': '가동률'}, {'value': 100, 'label': '참여율'}, {'value': 5, 'label': '불량률'}]}]}, allow_unicode=True), encoding='utf-8')
+    h = build.build(str(y), str(tmp_path / 'd.html'), 'classic', warn=lambda m: None)[0]
+    assert open(h, encoding='utf-8').read().count('style="stroke:transparent"') == 1      # 0%에는 점도 남기지 않는다
+    check = lambda f: subprocess.run(['node', os.path.join(os.path.dirname(build.__file__), 'check.js'), f], capture_output=True, text=True, timeout=60).stdout   # noqa: E731
+    assert '문제 0개' in check(h)
+    bad = tmp_path / 'bad.html'                                   # 일부러 좁혀 숫자가 끊기게 하면 점검이 잡는다
+    bad.write_text(open(h, encoding='utf-8').read().replace('</head>', '<style>.ig-versus .vb .vs.l .vv{width:60px!important;white-space:normal!important;overflow-wrap:anywhere!important}</style></head>', 1), encoding='utf-8')
+    assert '1장 끊긴 숫자: 1,250,000' in check(str(bad))

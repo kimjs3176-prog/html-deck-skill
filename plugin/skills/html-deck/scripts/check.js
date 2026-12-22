@@ -245,6 +245,14 @@ const url = q => pathToFileURL(file).href + q;
         /* <br>로 나눈 줄은 원고가 정한 줄이므로, 원고 한 줄이 두 줄 이상으로 접혔을 때만 본다 */
         if (lines.length >= 2) { const last = lines[lines.length - 1]; const brs = el.dataset.br != null ? +el.dataset.br : el.querySelectorAll('br').length; if (last.w.length === 1 && lines.length > brs + 1 && last.w[0].replace(/[^\p{L}\p{N}]/gu, '').length <= 4) out.push(['외톨이 줄', el.textContent.trim().slice(0, 30) + ' … ' + last.w[0]]); }
       });
+      /* '1,250,000' 이 숫자 중간에서 줄이 바뀌었는지 */
+      { const w = document.createTreeWalker(document.querySelector('.slide.on'), NodeFilter.SHOW_TEXT), q = document.createRange(); let n;
+        while ((n = w.nextNode())) for (const m of n.textContent.matchAll(/\d[\d,.]*\d/g)) {
+          if (!n.parentElement.checkVisibility({ visibilityProperty: true, opacityProperty: true })) break;
+          q.setStart(n, m.index); q.setEnd(n, m.index + m[0].length);
+          const t = [...q.getClientRects()].filter(k => k.width > 1).map(k => k.top);
+          if (t.length > 1 && Math.max(...t) - Math.min(...t) > 8) out.push(['끊긴 숫자', m[0]]);
+        } }
       /* 글끼리 겹치거나, 다른 상자에 가려지거나, 제 상자·동그라미 밖으로 나갔는지 — 줄마다 글자가 차지한 자리로 본다 */
       const K0 = document.getElementById('stage').getBoundingClientRect().width / 1920, rows = [];
       const inkOf = c => { const m = String(c).match(/^(?:rgba?|color)\(([^)]+)\)/); if (!m) return 1; const v = m[1].replace(/^srgb /, '').split(/[ ,/]+/).map(Number); return v.length > 3 ? v[3] : 1; };

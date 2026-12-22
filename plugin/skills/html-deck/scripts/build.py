@@ -809,7 +809,7 @@ def ig_rings(s, c):
         dec = len(str(x.get('value')).split('.')[1]) if '.' in str(x.get('value')) else 0
         mc, mh = more(x)
         out += (f'<div class="rg{" hot" if x.get("hot") else ""}{mc}"{A("up", 1)}><div class="rgc"><svg viewBox="0 0 200 200">'
-                f'<circle class="trk" cx="100" cy="100" r="86"/><circle class="val" cx="100" cy="100" r="86" data-a="ring" data-step="1" data-v="{max(0, min(100, v)) / 100}"/></svg>'
+                f'<circle class="trk" cx="100" cy="100" r="86"/><circle class="val" cx="100" cy="100" r="86" data-a="ring" data-step="1" data-v="{max(0, min(100, v)) / 100}"{' style="stroke:transparent"' if v <= 0 else ""}/></svg>'
                 f'<div class="rv"><span class="hl" data-a="count" data-step="1" data-to="{v}" data-dec="{dec}" data-sep="0">{attr(x.get("value"))}</span><small>{rt(x.get("unit", "%"), False)}</small></div></div>'
                 f'<div class="k">{rt(x.get("label"))}</div>' + (f'<div class="d">{rt(x.get("desc"))}</div>' if x.get('desc') else '') + mh + '</div>')
     return f'<div class="ig-rings" style="--n:{len(it)}">{out}</div>'

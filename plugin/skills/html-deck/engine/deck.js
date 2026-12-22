@@ -450,6 +450,21 @@
     }
     if (box) box.classList.toggle('low', Math.max(...vs.map(v => parseFloat(getComputedStyle(v).fontSize))) < Math.max(top * .9, 101));
   }
+  /* 견줌 표의 수와 고리 안의 수: 자리보다 길면 줄을 바꾸거나 고리에 닿지 않고 작아진다 */
+  function fitCells(s) {
+    if (CFG.fit === false) return;
+    const r = document.createRange();
+    $$('.ig-versus .vb .vv, .ig-rings .rv', s).forEach(v => {
+      const ring = v.matches('.rv'), z = v.offsetWidth ? v.getBoundingClientRect().width / v.offsetWidth : 1;
+      const room = ring ? v.clientWidth * .66 : v.clientWidth;
+      for (let k = 0; k < 4 && room > 0; k++) {      /* 단위 글자는 덜 줄어 한 번에 맞지 않는다 */
+        r.selectNodeContents(v);
+        const w = r.getBoundingClientRect().width / z;
+        if (w <= room) break;
+        v.style.fontSize = Math.max(22, Math.floor(parseFloat(getComputedStyle(v).fontSize) * room / w * .98)) + 'px';
+      }
+    });
+  }
   function fitBody(s) {
     if (CFG.fit !== false && s.dataset.layout === 'spotlight') {      /* 제목이 두 줄이면 가운데 그림을 남은 높이에 맞춰 줄인다 */
       const b = $(':scope > .bd', s), h = b && $('.hero', b), left = b && b.clientHeight - parseFloat(getComputedStyle(b).paddingTop);
@@ -948,7 +963,7 @@
   }
   function boot() {
     if (PRES) return;
-    slides.forEach(unglue); slides.forEach(fitTitle); slides.forEach(fitNums); slides.forEach(fitBody); slides.forEach(unglue);
+    slides.forEach(unglue); slides.forEach(fitTitle); slides.forEach(fitNums); slides.forEach(fitBody); slides.forEach(fitCells); slides.forEach(unglue);
     MODE === 'present' ? startPresent() : startScroll();
   }
   (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(() => requestAnimationFrame(boot));
