@@ -411,6 +411,24 @@ def docx_text(p):
     return ''.join(out)
 
 
+def named_line(bits):
+    """[(글, 굵은가)…] 이 '굵은 이름 + 설명' 한 줄이면 ('이름: 설명', 원래 글). 아니면 None"""
+    bits = [(t, b) for t, b in bits if t]
+    k = next((i for i, (t, b) in enumerate(bits) if not b and t.strip()), len(bits))
+    lead, rest = ''.join(t for t, _ in bits[:k]), ''.join(t for t, _ in bits[k:])
+    if any(b and t.strip() for t, b in bits[k:]) or not (lead[-1:].isspace() or rest[:1].isspace() or lead.rstrip()[-1:] in (':', '：')):
+        return None
+    name, rest = lead.strip().rstrip(':： '), ' '.join(rest.split())
+    return (f'{name}: {rest}', ' '.join((lead + ' ' + rest).split())) if 2 <= len(name) <= 16 and not re.search(r'[:：\n]', name) and 3 <= len(rest) <= 70 else None
+
+
+def docx_bits(p):
+    """문단의 (글, 굵은가) 조각"""
+    for r in p.iter(W + 'r'):
+        b = r.find(f'{W}rPr/{W}b')
+        yield docx_text(r), b is not None and b.get(W + 'val', '1') not in ('0', 'false')
+
+
 def read_docx(path, media=None):
     with zipfile.ZipFile(path) as z:
         root = drop_fallback(ET.fromstring(z.read('word/document.xml')))
@@ -461,6 +479,8 @@ def read_docx(path, media=None):
                 else:
                     out.append(('li', 1 + num[1], one))
                 out += [('raw', 0, x) for x in rest]
+            elif '\n' not in t and len(t) <= 90 and el.find(f'.//{W}txbxContent') is None and (nl := named_line(docx_bits(el))) and nl[1] == one:
+                out.append(('lead', 0, nl))
             else:
                 out += [('raw', 0, x.strip()) for x in t.split('\n') if x.strip()]
             boxes = list(el.iter(W + 'txbxContent'))
@@ -648,6 +668,8 @@ def read_text(path):
 
 def finish(blocks):
     """('raw', 글) 줄을 머리표로 나눈다. □ ○ 를 쓰는 보고서식이면 '-' 는 세부 항목."""
+    kin = lambda k: any(0 <= x < len(blocks) and blocks[x][0] == 'lead' for x in (k - 1, k + 1))      # '굵은 이름 설명' 이 이어질 때만 이름과 설명으로 나눈다   # noqa: E731
+    blocks = [('raw', 0, b[2][0] if kin(k) else b[2][1]) if b[0] == 'lead' else b for k, b in enumerate(blocks)]
     report = any(b[0] == 'raw' and b[2].lstrip()[:1] in '□○◦' for b in blocks)
     blocks = [c for b in blocks for c in ([(*b[:2], x) for x in circled(b[2])] if b[0] == 'raw' else [b])]
     out = [classify_line(b[2], report) if b[0] == 'raw' else b for b in blocks]
@@ -710,7 +732,7 @@ def read_any(path, media=None):
         return read_docx(path, media)
     if ext == '.odt':
         import readodt
-        return finish(readodt.read(path, lambda name, data: put_image(name, data, media), table_or_text, bare_head))
+        return finish(readodt.read(path, lambda name, data: put_image(name, data, media), table_or_text, bare_head, named_line))
     if ext in ('.hwp', '.hwpx'):
         return read_hangul(path, media)
     if ext in ('.xlsx', '.xlsm', '.csv', '.tsv'):

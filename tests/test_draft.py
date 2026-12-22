@@ -837,3 +837,24 @@ def test_one_dash_tables_part_of_whole_and_proposals(tmp_path):
     assert c['layout'] == 'steps' and [i['title'] for i in c['items']] == ['번호 입력', '봉투 찍기', '끝']
     assert d['rows'] == [['가족 알림', '✓', '✓'], ['사진 등록', '✓', '']]
     assert [x['title'] for x in e['cards']] == ['면허증', '등산화', '비옷']
+
+
+def test_bold_name_then_text_in_word_and_odt(tmp_path):
+    import zipfile
+    w = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"'
+    rows = [('가구 수리', '낡은 의자를 고칩니다'), ('목공 수업', '주 2회, 한 반 8명'), ('주문 제작', '문패, 책꽂이')]
+    body = '<w:p><w:r><w:t>목공방 소개</w:t></w:r></w:p>' + ''.join(f'<w:p><w:r><w:rPr><w:b/></w:rPr><w:t>{a}</w:t></w:r><w:r><w:t xml:space="preserve"> {b}</w:t></w:r></w:p>' for a, b in rows) \
+        + '<w:p><w:r><w:rPr><w:b/></w:rPr><w:t>모두 굵은 한 줄은 그대로 둡니다</w:t></w:r></w:p>'
+    p = tmp_path / 'a.docx'
+    with zipfile.ZipFile(p, 'w') as z:
+        z.writestr('word/document.xml', f'<w:document {w}><w:body>{body}</w:body></w:document>')
+    o = tmp_path / 'a.odt'
+    ns = 'xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0"'
+    with zipfile.ZipFile(o, 'w') as z:
+        z.writestr('content.xml', f'<office:document-content {ns}><office:automatic-styles><style:style style:name="T1" style:family="text"><style:text-properties fo:font-weight="bold"/></style:style></office:automatic-styles><office:body><office:text>'
+                   '<text:p>목공방 소개</text:p>' + ''.join(f'<text:p><text:span text:style-name="T1">{a}</text:span> {b}</text:p>' for a, b in rows) + '</office:text></office:body></office:document-content>')
+    for f in (p, o):
+        got = str(draft.read_any(str(f)))
+        assert "['가구 수리', '낡은 의자를 고칩니다']" in got and "['주문 제작', '문패, 책꽂이']" in got
+    assert '모두 굵은 한 줄은 그대로 둡니다' in str(draft.read_any(str(p)))
+    assert draft.named_line([('강조', True), ('가 문장 안에 있다', False)]) is None

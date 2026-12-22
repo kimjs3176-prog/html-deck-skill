@@ -54,13 +54,15 @@ def rows_of(tbl):
     return rows
 
 
-def read(path, save, table, head):
+def read(path, save, table, head, named=lambda bits: None):
     with zipfile.ZipFile(path) as z:
-        root, level, up = ET.fromstring(z.read('content.xml')), {}, {}
+        root, level, up, thick = ET.fromstring(z.read('content.xml')), {}, {}, set()
         for part in ('styles.xml', 'content.xml'):
             if part not in z.namelist():
                 continue
             for st in ET.fromstring(z.read(part)).iter():
+                if name_of(st) == 'style' and attr(st, 'family') == 'text' and (any(attr(q, 'font-weight') in ('bold', '700', '800', '900') for q in st) or attr(st, 'parent-style-name') in thick):
+                    thick.add(attr(st, 'name'))
                 if name_of(st) == 'style' and attr(st, 'family') == 'paragraph':
                     nm = re.sub(r'_20_', ' ', attr(st, 'name', ''))
                     show = attr(st, 'display-name') or nm
@@ -93,6 +95,8 @@ def read(path, save, table, head):
                         out.append(('h', lv, head(' '.join(ts)) if lv else ' '.join(ts)))
                     elif ts and depth:
                         out.append(('li', min(depth, 2), ' '.join(ts)))
+                    elif len(ts) == 1 and len(ts[0]) <= 90 and (nl := named([(x.text or '', False)] + [y for q in x for y in ((text_of(q) if name_of(q) == 'span' else ' ', attr(q, 'style-name') in thick), (q.tail or '', False))])) and nl[1] == ts[0]:
+                        out.append(('lead', 0, nl))
                     else:
                         out += [('raw', 0, t) for t in ts]
                     out += inner(x)
