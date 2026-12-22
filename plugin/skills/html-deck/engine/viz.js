@@ -67,11 +67,13 @@
     }
     const hi = spec.highlight; // 강조할 막대 번호(0부터) — 나머지는 흐리게
     if (round) {
+      /* 긴 이름은 잘리지 않게 가운데 가까운 띄어쓰기에서 두 줄로 */
+      const fold = t => { const s = String(t), at = [...s.matchAll(/ /g)].map(m => m.index).sort((a, b) => Math.abs(a - s.length / 2) - Math.abs(b - s.length / 2))[0]; return s.length > 7 && at ? s.slice(0, at) + '\n' + s.slice(at + 1) : s; };
       return Object.assign(base, {
         series: [{
           type: 'pie', radius: spec.type === 'donut' ? ['46%', '74%'] : '74%', center: ['50%', '50%'],
           itemStyle: { borderColor: css('--bg'), borderWidth: 4, borderRadius: 8 }, labelLine: { length: 22, length2: 26, lineStyle: { width: 2 } },
-          label: { color: ink, fontSize: 27, fontWeight: 800, lineHeight: 36, formatter: p => `${p.name}\n${Number(p.value).toLocaleString('en-US')}${unit}` },
+          label: { color: ink, fontSize: 27, fontWeight: 800, lineHeight: 36, formatter: p => `${fold(p.name)}\n${Number(p.value).toLocaleString('en-US')}${unit}` },
           data: spec.labels.map((l, i) => ({ name: l, value: spec.series[0].data[i], itemStyle: hi != null ? { color: i === hi ? P[0] : dim, opacity: i === hi ? 1 : .3 + .12 * (i % 3) } : undefined })),
         }],
       });

@@ -335,9 +335,9 @@ html.nomenu #hud { display: none; }
 .spot.solo .specs { display: none; }
 .spot .hero { position: relative; height: 640px; display: flex; flex-direction: column; align-items: center; justify-content: center; margin: 0; }
 .spot .hero .halo { position: absolute; left: 50%; top: 52%; width: 760px; height: 520px; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(closest-side, var(--glow2), transparent); filter: blur(30px); opacity: .55; }
-.spot .hero img { position: relative; max-width: 100%; max-height: 580px; object-fit: contain; border-radius: var(--hero-radius, 20px); filter: drop-shadow(0 50px 60px rgba(0, 0, 0, .45)); }
+.spot .hero img { position: relative; min-height: 0; flex: 0 1 auto; max-width: 100%; max-height: 580px; object-fit: contain; border-radius: var(--hero-radius, 20px); filter: drop-shadow(0 50px 60px rgba(0, 0, 0, .45)); }
 .spot .hero .ph { position: relative; width: 100%; height: 520px; border-radius: 24px; }
-.spot .hero figcaption { position: relative; font-size: 24px; font-weight: 600; color: var(--ink2); margin-top: 18px; }
+.spot .hero figcaption { position: relative; font-size: 24px; font-weight: 600; color: var(--ink2); margin-top: 18px; flex: none; text-align: center; text-wrap: balance; }
 .spot .specs { display: flex; flex-direction: column; gap: 70px; }
 .spot .specs.l { text-align: right; }
 .spot .spec .sv { font-size: 92px; font-weight: 900; letter-spacing: -.045em; line-height: 1; }
@@ -446,6 +446,7 @@ svg .cmt { fill: none !important; stroke: var(--flow, var(--ac2)) !important; st
 .ig-branch .bq h3.long { width: 128px; font-size: 21px; }
 .ig-branch .be { height: 200px; margin: -100px 0 0 -100px; border-radius: 50%; background: var(--ac1); display: flex; align-items: center; justify-content: center; text-align: center; padding: 20px; }
 .ig-branch .be h3 { color: var(--on-ac); font-size: 34px; font-weight: 900; }
+.ig-branch .be h3.long { font-size: 25px; text-wrap: balance; }
 .ig-branch .bl { transform: translate(-50%, -50%); font-size: 34px; font-weight: 900; color: var(--ac1); text-align: center; }
 .ig-branch .bt { transform: translateX(-50%); font-size: 22px; line-height: 1.38; color: var(--ink2); }
 .ig-branch .bt.r { transform: translate(-50%, -50%); font-size: 27px; }

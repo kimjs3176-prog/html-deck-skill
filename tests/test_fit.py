@@ -144,3 +144,33 @@ def test_editable_pptx_keeps_gradient_titles_and_underlines(tmp_path):
         assert r.returncode == 0, r.stderr[-800:]
         a, b = pptx.Presentation(str(tmp_path / f'{th}.pptx')).slides
         assert {'수집', '분석', '실행'} <= {s.text_frame.text for s in a.shapes} and {'48분', '15분', '2명'} <= {s.text_frame.text for s in b.shapes}, th
+
+
+def test_long_text_keeps_branch_and_spotlight_in_place(tmp_path):
+    """갈래길 상자는 줄이 늘어도 선 위에, 큰 그림은 제목이 두 줄이어도 제목 아래에."""
+    if not shutil.which('node') or subprocess.run(['node', '-e', "require('fs').accessSync(require('playwright').chromium.executablePath())"], capture_output=True).returncode:
+        pytest.skip('node·Playwright 없음')
+    deck = {'slides': [
+        {'layout': 'infographic', 'type': 'branch', 'title': '갈래', 'start': {'title': '상담 완료 함께 준비합니다', 'text': '조건 확인을 마친 새로운 방식으로'}, 'ask': '두 곳 이상?', 'end': '사용 시작 함께 준비합니다',
+         'paths': [{'label': 'A', 'text': '바로 설치합니다', 'steps': [{'title': '한 곳 설치'}]}, {'label': 'B', 'text': '확인한 뒤 넓힙니다', 'steps': [{'title': '시범 설치 함께 준비합니다'}, {'title': '나머지 확대 함께 준비합니다'}]}]},
+        {'layout': 'spotlight', 'title': LONG + ' 바꾸는 새로운 방식의 접수 단말기', 'image': 'none.png', 'caption': LONG, 'specs': [{'value': '3', 'unit': '분', 'label': '시간'}, {'value': '1', 'unit': '곳', 'label': '창구'}]}]}
+    y = tmp_path / 'd.yaml'
+    y.write_text(yaml.safe_dump(deck, allow_unicode=True), encoding='utf-8')
+    files = [build.build(str(y), str(tmp_path / f'{t}.html'), t, warn=lambda m: None)[0] for t in ('keynote', 'classic')]
+    js = """const {chromium}=require('playwright');(async()=>{const b=await chromium.launch(),p=await b.newPage({viewport:{width:1920,height:1080}}),o=[];
+for(const f of process.argv.slice(1)){const g=async(n,fn)=>{await p.goto('file://'+f+'?still&nomenu&s='+n);await p.waitForTimeout(1500);return p.evaluate(fn)};
+o.push(await g(1,()=>{const s=document.querySelector('.slide.on'),c=e=>{const q=e.getBoundingClientRect();return q.top+q.height/2},k=c(s.querySelector('.ig-branch')),e=s.querySelector('.be'),r=document.createRange();r.selectNodeContents(e);
+const bn=[...s.querySelectorAll('.bn')].map(x=>x.getBoundingClientRect());return [Math.abs(c(s.querySelector('.bn.s'))-k)<2,r.getBoundingClientRect().width<e.getBoundingClientRect().width,s.querySelectorAll('.bt')[1].getBoundingClientRect().top>=bn[bn.length-1].bottom-2]}));
+o.push(await g(2,()=>{const s=document.querySelector('.slide.on');return s.querySelector('.hero').getBoundingClientRect().top>=s.querySelector('.title').getBoundingClientRect().bottom-1}))}
+console.log(JSON.stringify(o));await b.close()})()"""
+    r = subprocess.run(['node', '-e', js, *files], capture_output=True, text=True, timeout=110)
+    assert r.returncode == 0, r.stderr[-800:]
+    assert json.loads(r.stdout) == [[True, True, True], True] * 2
+
+
+def test_compare_columns_share_one_alignment():
+    import re
+    from types import SimpleNamespace
+    t = build.L_table({'highlight': 2, 'columns': ['항목', '가', '나', '다'], 'rows': [['값', '정액과 경상을 함께 내는 방식', '협의', '별도'], ['기간', '3년', '5년', '과제 기간이 끝나는 날까지']]}, SimpleNamespace())
+    cls = [re.findall(r'<div class="td(?: hc)?([^"]*)">', row) for row in t.split('class="tr ')[1:]]
+    assert all(len(set(c[1:])) == 1 for c in cls)

@@ -343,23 +343,30 @@ def L_table(s, c):
             out += f'<div class="td{" hc" if j == hc else ""}{align[j - 1]}">{cell(v)}</div>'
         return f'<div class="tr {cls}"{a}>{out}</div>'
     plain = [[re.sub(r'[=*]{2}', '', str('' if x is None else x)).strip() for x in (r if isinstance(r, (list, tuple)) else [r])] for r in rows]
+    for i, r in enumerate(plain, 1):
+        if len(r) != len(cols):
+            raise DeckError(f'table: {i}번째 줄 칸 수({len(r)})가 columns({len(cols)})와 다릅니다')
     # 정렬: 숫자 열은 자릿수가 맞게 오른쪽, 긴 글이 든 열은 왼쪽, 짧은 낱말·○× 는 가운데
     align = ['']
     for j in range(1, len(cols)):
         v = [r[j] for r in plain if j < len(r) and r[j] not in ('', '-', '—', '–')]
         num = v and all(re.fullmatch(r'[-+−△▲▼]?\s*[\d,]+(?:\.\d+)?\s*[^\d\s,]{0,4}', x) for x in v)
         align.append(' n' if num else ' l' if v and (len(cols) == 2 or max(map(len, v)) > 12) else '')
-    body = row([str(x) for x in cols], 'th', A('fade', 1))
-    for i, r in enumerate(rows, 1):
-        r = list(r) if isinstance(r, (list, tuple)) else [r]
-        if len(r) != len(cols):
-            raise DeckError(f'table: {i}번째 줄 칸 수({len(r)})가 columns({len(cols)})와 다릅니다')
-        body += row(r, 'tb', A('up', 1, None, .09))
     # 열 폭은 칸 글 길이에 맞춘다(짧은 구분 열은 좁게, 설명 열은 넓게). 비슷하면 고르게
     wide = [max(len(x) for x in [str(cols[j])] + [r[j] for r in plain]) for j in range(len(cols))]
     fr = [max(5, min(26, w)) ** .75 for w in wide]
+    level = bool(hc) or max(fr[1:]) < min(fr[1:]) * 1.8
     if max(fr[1:]) < min(fr[1:]) * 1.8:      # 견주는 열끼리는 같은 폭으로
         fr[1:] = [sum(fr[1:]) / len(fr[1:])] * len(fr[1:])
+    words = [a for a in align[1:] if a != ' n']
+    if level and ' l' in words and '' in words:      # 견주는 열끼리 어떤 열은 왼쪽, 어떤 열은 가운데면 어수선하다
+        longest = max(len(r[j]) for r in plain for j in range(1, len(cols)) if align[j] == ' l' and j < len(r))
+        same = ' l' if longest > 20 or words.count(' l') * 2 >= len(words) else ''
+        align = align[:1] + [a if a == ' n' else same for a in align[1:]]
+    body = row([str(x) for x in cols], 'th', A('fade', 1))
+    for i, r in enumerate(rows, 1):
+        r = list(r) if isinstance(r, (list, tuple)) else [r]
+        body += row(r, 'tb', A('up', 1, None, .09))
     fr[0] = max(fr[0], sum(fr) / len(fr) * .8)
     tc = ' '.join(f'{f / min(fr):.2f}fr' for f in fr)
     return head(s) + bd(f'<div class="tbl" style="--tc:{tc}">{body}</div>') + note(s, 2)
@@ -948,10 +955,11 @@ def ig_branch(s, c):
         if p.get('label'):
             boxes += f'<b class="bl" style="{at(x0 + 24, y - 40, 60)}"{A("fade", 1)}>{rt(p["label"], False)}</b>'
         if p.get('text'):
-            tx = (x0 + 365, y + 50, 610) if end else (right + 40 + (W - right - 40) / 2, y, W - right - 40)      # 끝이 없으면 풀이를 상자 오른쪽에
+            rows_ = max(int(sum(.3 if ch == ' ' else 1 for ch in str(x.get('title') or '')) * 26 // (w - 46)) + 1 for x in st)      # 상자 글이 접히면 풀이도 그만큼 아래로
+            tx = (x0 + 365, y + 50 + 18 * (rows_ - 1), 610) if end else (right + 40 + (W - right - 40) / 2, y, W - right - 40)      # 끝이 없으면 풀이를 상자 오른쪽에
             boxes += f'<p class="bt{"" if end else " r"}" style="{at(*tx)}"{A("fade", 1)}>{rt(p["text"])}</p>'
     if end:
-        boxes += f'<div class="be" style="{at(x1 + 110, cy, 200)}"{A("pop", 2)}><h3>{rt(end)}</h3></div>'
+        boxes += f'<div class="be" style="{at(x1 + 110, cy, 200)}"{A("pop", 2)}><h3{' class="long"' if len(str(end).replace(chr(10), '')) > 8 or max(map(len, str(end).split())) > 5 else ''}>{rt(end)}</h3></div>'
     return f'<div class="ig-branch"><svg viewBox="0 0 {W} {H}" preserveAspectRatio="none"{A("draw", 1, fx="flow")}>{lines}</svg>{boxes}</div>'
 
 

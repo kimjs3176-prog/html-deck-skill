@@ -447,6 +447,11 @@
     if (box) box.classList.toggle('low', Math.max(...vs.map(v => parseFloat(getComputedStyle(v).fontSize))) < Math.max(top * .9, 101));
   }
   function fitBody(s) {
+    if (CFG.fit !== false && s.dataset.layout === 'spotlight') {      /* 제목이 두 줄이면 가운데 그림을 남은 높이에 맞춰 줄인다 */
+      const b = $(':scope > .bd', s), h = b && $('.hero', b), left = b && b.clientHeight - parseFloat(getComputedStyle(b).paddingTop);
+      if (h && h.offsetHeight > left && left > 320) h.style.height = Math.floor(left) + 'px';
+      return;
+    }
     if (CFG.fit === false || !FIT_LAYOUTS.includes(s.dataset.layout)) return;
     const bd = $(':scope > .bd', s), el = bd && bd.firstElementChild;
     if (!el) return;
@@ -504,6 +509,8 @@
   const tls = [];
   function build(i) {
     if (tls[i]) return tls[i];
+    /* 가운데 맞춤(-50%)은 비율로 못 박는다: 높이가 소수점이면 GSAP 이 픽셀로 읽었다가 움직임이 끝날 때 0 으로 되돌려 상자가 처진다 */
+    [['.ig-branch :is(.bn,.bl,.bt.r),.ig-cycle .cc', -50], ['.ig-branch .bt:not(.r)', 0]].forEach(([q, y]) => { const el = $$(q, slides[i]); if (el.length) gsap.set(el, { xPercent: -50, yPercent: y, x: 0, y: 0 }); });
     const s = slides[i], tl = gsap.timeline({ paused: true });
     const els = $$('[data-a]', s);
     els.forEach(el => gsap.set(el, { autoAlpha: 0 }));
