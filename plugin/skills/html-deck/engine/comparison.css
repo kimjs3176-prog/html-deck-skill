@@ -40,6 +40,14 @@ html[data-theme=briefing] {
   --cmp-panel: #fffcf4; --cmp-head: #f1ecdf; --cmp-base: #a3977d;
   --cmp-radius: 8px; --cmp-bar: 9px;
 }
+html[data-theme=motion] {
+  --cmp-panel: #141822; --cmp-head: #1c212d; --cmp-base: #7a8296;
+  --cmp-radius: 18px; --cmp-bar: 12px; --cmp-shadow: var(--card-shadow);
+}
+html[data-theme=maker] {
+  --cmp-panel: #fff; --cmp-head: #e9ebee; --cmp-base: #8d95a1;
+  --cmp-radius: 10px; --cmp-bar: 14px; --cmp-shadow: var(--card-shadow);
+}
 html[data-theme=breeze] {
   --cmp-panel: #fff; --cmp-head: var(--soft); --cmp-base: #a5b0bb;
   --cmp-radius: 32px; --cmp-bar: 12px; --cmp-shadow: var(--card-shadow);

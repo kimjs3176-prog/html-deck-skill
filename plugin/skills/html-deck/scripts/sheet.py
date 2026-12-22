@@ -14,7 +14,8 @@ w, h = 480, 270
 rows = (len(fs) + cols - 1) // cols
 sheet = Image.new('RGB', (cols * w + (cols + 1) * 8, rows * h + (rows + 1) * 8), (20, 20, 24))
 for k, f in enumerate(fs):
-    im = Image.open(os.path.join(src, f)).convert('RGB').resize((w, h), Image.LANCZOS)
+    with Image.open(os.path.join(src, f)) as raw:
+        im = raw.convert('RGB').resize((w, h), Image.LANCZOS)
     x, y = 8 + (k % cols) * (w + 8), 8 + (k // cols) * (h + 8)
     sheet.paste(im, (x, y))
     d = ImageDraw.Draw(sheet)      # 밝은 테마에서도 보이게 어두운 바탕 위에 번호

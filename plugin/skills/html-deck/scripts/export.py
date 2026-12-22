@@ -134,7 +134,8 @@ def to_pptx(html_path, pngs, out):
         from pptx.util import Emu
     except ImportError:
         sys.exit('PPTX 로 내보내려면 python-pptx 가 필요합니다: pip install python-pptx')
-    src = open(html_path, encoding='utf-8').read()
+    with open(html_path, encoding='utf-8') as f:
+        src = f.read()
     meta = [(H.unescape(t), H.unescape(n)) for t, n in re.findall(r'<section class="slide[^"]*"[^>]*?data-title="([^"]*)" data-notes="([^"]*)"', src)]
     prs = Presentation()
     prs.slide_width, prs.slide_height = Emu(12192000), Emu(6858000)

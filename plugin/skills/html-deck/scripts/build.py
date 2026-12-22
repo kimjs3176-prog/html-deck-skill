@@ -5,7 +5,7 @@
     python3 scripts/build.py deck.yaml --theme keynote      # 테마만 바꿔 보기
     python3 scripts/build.py --list                          # 테마·레이아웃 목록
 
-원고 형식은 docs/WRITING.md, 레이아웃은 docs/LAYOUTS.md 를 보세요.
+원고 형식은 references/WRITING.md, 구성·레이아웃은 references/STRUCTURE.md 를 보세요.
 """
 import argparse
 import base64
@@ -27,7 +27,7 @@ except ImportError:  # pragma: no cover
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ENGINE, VENDOR, THEMES = (os.path.join(ROOT, d) for d in ('engine', 'vendor', 'themes'))
-THEME_NAMES = ['stage', 'keynote', 'launch', 'glass', 'zoom', 'classic', 'briefing', 'grid', 'data', 'editorial', 'tree', 'treelite', 'field', 'orbit', 'voyage', 'breeze', 'basic']
+THEME_NAMES = ['stage', 'keynote', 'launch', 'glass', 'zoom', 'classic', 'briefing', 'grid', 'data', 'editorial', 'tree', 'treelite', 'field', 'orbit', 'voyage', 'breeze', 'motion', 'maker', 'basic']
 HOVER = ('off', 'light', 'full')
 LAYOUTS = ['cover', 'section', 'question', 'big', 'agenda', 'cards', 'steps', 'compare', 'stats', 'chart', 'table',
            'infographic', 'photos', 'spotlight', 'search', 'network', 'plan', 'quote', 'ending', 'embed', 'org']
@@ -148,7 +148,7 @@ def image_data(src, base, warn):
         return None
     ext = os.path.splitext(p)[1].lower()
     if ext == '.svg':
-        return 'data:image/svg+xml;base64,' + base64.b64encode(open(p, 'rb').read()).decode()
+        return 'data:image/svg+xml;base64,' + base64.b64encode(read(p, 'rb')).decode()
     try:
         from PIL import Image, ImageOps
         im = ImageOps.exif_transpose(Image.open(p))
@@ -161,7 +161,7 @@ def image_data(src, base, warn):
         return 'data:image/jpeg;base64,' + base64.b64encode(buf.getvalue()).decode()
     except ImportError:
         mime = {'.png': 'image/png', '.webp': 'image/webp', '.gif': 'image/gif'}.get(ext, 'image/jpeg')
-        return f'data:{mime};base64,' + base64.b64encode(open(p, 'rb').read()).decode()
+        return f'data:{mime};base64,' + base64.b64encode(read(p, 'rb')).decode()
 
 
 # ---------------------------------------------------------------- 레이아웃
@@ -170,6 +170,30 @@ class Ctx:
         self.base, self.warn = base, warn
         self.need = set()
         self.lotties = {}
+        self.uid = 0
+
+    def next_id(self, prefix):
+        self.uid += 1
+        return f'{prefix}{self.uid}'
+
+
+def _parse_int(v, default, msg):
+    if v in (None, ''):
+        return default
+    try:
+        return int(v)
+    except (TypeError, ValueError):
+        raise DeckError(msg)
+
+
+def _parse_float(v, msg):
+    try:
+        val = float(str(v).replace(',', ''))
+    except (TypeError, ValueError):
+        raise DeckError(msg)
+    if not math.isfinite(val):
+        raise DeckError(msg)
+    return val
 
 
 def head(s, size=None, step=0):
@@ -203,9 +227,10 @@ def L_cover(s, c):
         w = f'<div class="who"{A("up")}>{"".join(parts)}</div>'
     ring = ''
     if s.get('ring'):
-        ring = (f'<div class="orb"{A("zoom", 0, .2)}><svg viewBox="0 0 400 400"><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1">'
+        gid = c.next_id('rg') if c else 'rg'
+        ring = (f'<div class="orb"{A("zoom", 0, .2)}><svg viewBox="0 0 400 400"><defs><linearGradient id="{gid}" x1="0" y1="0" x2="1" y2="1">'
                 '<stop offset="0" stop-color="var(--ac1)"/><stop offset=".55" stop-color="var(--ac2)"/><stop offset="1" stop-color="var(--ac3)"/></linearGradient></defs>'
-                '<circle cx="200" cy="200" r="180" fill="none" stroke="url(#rg)" stroke-width="22"/></svg>'
+                f'<circle cx="200" cy="200" r="180" fill="none" stroke="url(#{gid})" stroke-width="22"/></svg>'
                 f'<b class="hl">{rt(s["ring"], False)}</b></div>')
     k = f'<div class="kicker"{A("left")}>{rt(s.get("kicker"), False)}</div>' if s.get('kicker') else ''
     lead = f'<p class="lead"{A("up")}>{rt(s["lead"])}</p>' if s.get('lead') else ''
@@ -245,7 +270,7 @@ def L_agenda(s, c):
     it = s.get('items') or []
     if not 2 <= len(it) <= 8:
         raise DeckError('agenda: 항목은 2~8개')
-    cur = int(s.get('current') or 0)
+    cur = _parse_int(s.get('current'), 0, 'agenda: current 는 정수여야 합니다')
     body = ''
     for j, x in enumerate(it, 1):
         x = x if isinstance(x, dict) else {'title': x}
@@ -272,7 +297,7 @@ def L_table(s, c):
         raise DeckError('table: columns 는 2~6개')
     if not 1 <= len(rows) <= 8:
         raise DeckError('table: rows 는 1~8줄')
-    hc = int(s.get('highlight') or 0)  # 강조할 열 (1부터)
+    hc = _parse_int(s.get('highlight'), 0, 'table: highlight 는 정수여야 합니다')  # 강조할 열 (1부터)
     def row(cells, cls, a):
         out = ''
         for j, v in enumerate(cells, 1):
@@ -454,7 +479,8 @@ def L_stats(s, c):
     for x in it:
         meter = ''
         if x.get('meter') is not None:
-            meter = f'<div class="meter"><i data-a="bar" data-v="{max(0, min(1, float(x["meter"])))}" data-step="1"></i></div>'
+            mv = _parse_float(x['meter'], 'stats: meter 는 0~1 숫자')
+            meter = f'<div class="meter"><i data-a="bar" data-v="{max(0, min(1, mv))}" data-step="1"></i></div>'
         mc, mh = more(x)
         body += (f'<div class="numi{mc}"{A("up", 1)}>{stat_value(x)}{delta(x)}<div class="k">{rt(x.get("label"))}</div>'
                  + (f'<div class="d">{rt(x.get("desc"))}</div>' if x.get('desc') else '') + meter + mini(x) + mh + '</div>')
@@ -466,13 +492,18 @@ def L_stats(s, c):
 def check_chart(ch):
     if not isinstance(ch, dict) or not ch.get('labels') or not ch.get('series'):
         raise DeckError('chart: labels 와 series 가 필요합니다')
+    ch = dict(ch)
     ch.setdefault('type', 'bar')
     if ch['type'] not in ('bar', 'hbar', 'line', 'donut', 'pie'):
         raise DeckError('chart.type 은 bar · hbar · line · donut · pie')
+    series = []
     for se in ch['series']:
-        if len(se.get('data', [])) != len(ch['labels']):
-            raise DeckError(f'chart: "{se.get("name", "")}" 값 개수가 labels 와 다릅니다')
-        se['data'] = [float(str(v).replace(',', '')) for v in se['data']]
+        if not isinstance(se, dict) or len(se.get('data', [])) != len(ch['labels']):
+            raise DeckError(f'chart: "{se.get("name", "") if isinstance(se, dict) else ""}" 값 개수가 labels 와 다릅니다')
+        se_copy = dict(se)
+        se_copy['data'] = [_parse_float(v, f'chart: "{se.get("name", "")}" 값은 숫자여야 합니다') for v in se['data']]
+        series.append(se_copy)
+    ch['series'] = series
     return ch
 
 
@@ -487,7 +518,7 @@ def side_list(s, step):
 
 def L_chart(s, c):
     c.need.add('echarts')
-    ch = check_chart(dict(s.get('chart') or {}))
+    ch = check_chart(s.get('chart'))
     box = f'<div class="chartbox" data-a="chart" data-step="1" data-chart="{attr(json.dumps(ch, ensure_ascii=False))}"></div>'
     side = side_list(s, 2)
     cols = '1fr' if not side else ('1.35fr 1fr' if s.get('side', 'right') == 'right' else '1fr 1.35fr')
@@ -521,7 +552,8 @@ def L_search(s, c):
     rows = ''
     for x in r.get('rows') or []:
         bar = x.get('bar')
-        tr = f'<div class="track"><i data-a="bar" data-step="2" data-v="{max(0, min(1, float(bar)))}"></i></div>' if bar is not None else '<div></div>'
+        bv = _parse_float(bar, 'search: bar 는 0~1 숫자') if bar is not None else None
+        tr = f'<div class="track"><i data-a="bar" data-step="2" data-v="{max(0, min(1, bv))}"></i></div>' if bv is not None else '<div></div>'
         rows += f'<div class="row"{A("up", 2)}><span>{rt(x.get("label"), False)}</span><div>{rt(x.get("value"), False)}</div>{tr}</div>'
     res = ''
     if r:
@@ -537,7 +569,18 @@ def L_network(s, c):
     c.need.add('d3')
     if not s.get('center') or not s.get('nodes'):
         raise DeckError('network: center 와 nodes 가 필요합니다')
-    spec = {'center': str(s['center']), 'nodes': [str(n) for n in s['nodes']], 'links': s.get('links') or []}
+    center = str(s['center'])
+    nodes = [str(n) for n in s['nodes']]
+    known = {center, *nodes}
+    links = []
+    for lk in (s.get('links') or []):
+        if not isinstance(lk, (list, tuple)) or len(lk) != 2:
+            raise DeckError('network: links 항목은 [출발, 도착] 짝이어야 합니다')
+        u, v = str(lk[0]), str(lk[1])
+        if u not in known or v not in known:
+            raise DeckError(f'network: links 에 없는 노드가 있습니다 ({u} - {v})')
+        links.append([u, v])
+    spec = {'center': center, 'nodes': nodes, 'links': links}
     box = f'<div class="graphbox" data-a="graph" data-step="1" data-graph="{attr(json.dumps(spec, ensure_ascii=False))}"></div>'
     side = side_list(s, 2)
     if side:
@@ -577,7 +620,11 @@ def L_embed(s, c):
         if not os.path.exists(p):
             raise DeckError(f'lottie 파일이 없습니다: {s["lottie"]}')
         key = f'l{len(c.lotties)}'
-        c.lotties[key] = json.load(open(p, encoding='utf-8'))
+        try:
+            with open(p, encoding='utf-8') as f:
+                c.lotties[key] = json.load(f)
+        except (OSError, json.JSONDecodeError) as e:
+            raise DeckError(f'lottie JSON 을 읽을 수 없습니다: {s["lottie"]} ({e})')
         box = f'<div class="embed"{A("lottie", 1)} data-lottie="{key}"></div>'
     elif s.get('spline') or s.get('iframe'):
         url = s.get('spline') or s.get('iframe')
@@ -601,7 +648,8 @@ def _num(v):
 
 def ig_ratio(s, c):
     """픽토그램: '10명 중 7명' — 아이콘 total 개 중 value 개를 강조."""
-    total, val = int(s.get('total') or 10), _num(s.get('value'))
+    total = _parse_int(s.get('total'), 10, 'infographic ratio: total 은 1~100 정수')
+    val = _num(s.get('value'))
     if val is None or not 1 <= total <= 100 or not 0 <= val <= total:
         raise DeckError('infographic ratio: value(0~total) 와 total(1~100) 이 필요합니다')
     shape = PICTO.get(str(s.get('icon') or 'person'), PICTO['person'])
@@ -657,6 +705,7 @@ def ig_cycle(s, c):
     it = s.get('items') or []
     if not 3 <= len(it) <= 6:
         raise DeckError('infographic cycle: items 3~6개')
+    aid = c.next_id('ah') if c else 'ah'
     n, R, cx = len(it), 300, 380
     arcs, nodes = '', ''
     for j, x in enumerate(it):
@@ -665,13 +714,13 @@ def ig_cycle(s, c):
         a0, a1 = a + .34, a + 2 * math.pi / n - .34
         p0 = (cx + R * math.cos(a0), cx + R * math.sin(a0))
         p1 = (cx + R * math.cos(a1), cx + R * math.sin(a1))
-        arcs += f'<path d="M{p0[0]:.1f} {p0[1]:.1f} A{R} {R} 0 0 1 {p1[0]:.1f} {p1[1]:.1f}" marker-end="url(#ah)"/>'
+        arcs += f'<path d="M{p0[0]:.1f} {p0[1]:.1f} A{R} {R} 0 0 1 {p1[0]:.1f} {p1[1]:.1f}" marker-end="url(#{aid})"/>'
         X, Y = 50 + 50 * R / cx * math.cos(a), 50 + 50 * R / cx * math.sin(a)
         mc, mh = more(x)
         nodes += (f'<div class="cn{" hot" if x.get("hot") else ""}{mc}" style="left:{X:.2f}%;top:{Y:.2f}%"{A("pop", 1, None, .12)}>'
                   f'<b>{j + 1:02d}</b><h3>{rt(x.get("title"), False)}</h3>{mh}</div>')
     center = f'<div class="cc"{A("rise")}>{rt(s.get("center"))}</div>' if s.get('center') else ''
-    svg = (f'<svg viewBox="0 0 {2 * cx} {2 * cx}"{A("draw", 2)}><defs><marker id="ah" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">'
+    svg = (f'<svg viewBox="0 0 {2 * cx} {2 * cx}"{A("draw", 2)}><defs><marker id="{aid}" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">'
            f'<path d="M0 0L10 5L0 10z" fill="var(--ac1)" stroke="none"/></marker></defs>{arcs}</svg>')
     descs = ''.join(f'<li{A("left", 2)}><b>{j + 1:02d}</b>{rt((x if isinstance(x, dict) else {}).get("text"))}</li>' for j, x in enumerate(it) if isinstance(x, dict) and x.get('text'))
     side = f'<ul class="cdesc">{descs}</ul>' if descs else ''
@@ -859,7 +908,7 @@ def subset_font(path, text):
 
 
 def script(code):
-    return '<script>' + code.replace('</script', '<\\/script') + '</script>\n'
+    return '<script>' + re.sub(r'</script', r'<\\/script', code, flags=re.I) + '</script>\n'
 
 
 def fix_keys(x):
@@ -910,13 +959,14 @@ def build(deck_path, out_path=None, theme=None, warn=print, minimal_font=True, t
     theme = theme or D.get('theme') or tpl.get('base') or 'stage'
     if theme not in THEME_NAMES:
         raise DeckError(f'theme 은 {", ".join(THEME_NAMES)} 중 하나')
-    T = json.load(open(os.path.join(THEMES, theme, 'theme.json'), encoding='utf-8'))
+    with open(os.path.join(THEMES, theme, 'theme.json'), encoding='utf-8') as f:
+        T = json.load(f)
     slides = D.get('slides') or []
     if not slides:
         raise DeckError('slides 가 비어 있습니다')
     c = Ctx(base, warn)
     c.need.update(T.get('lib', []))
-    secs, flow = [], []
+    secs = []
     for i, s in enumerate(slides, 1):
         if not isinstance(s, dict):
             raise DeckError(f'{i}장: 항목 형식이 아닙니다')
@@ -930,8 +980,8 @@ def build(deck_path, out_path=None, theme=None, warn=print, minimal_font=True, t
         title = re.sub(r'(\*\*|==)', '', str(s.get('title') or s.get('text') or s.get('kicker') or lay)).replace('\n', ' ')
         notes = rt(s.get('notes'), False) if s.get('notes') else ''
         secs.append(f'<section class="slide L-{lay}" data-layout="{lay}" data-title="{attr(title[:40])}" data-notes="{attr(notes)}">{inner}</section>')
-    # 화면에 쓰인 글자 → 폰트 줄이기
-    visible = re.sub(r'<[^>]+>', ' ', ''.join(secs)) + html.unescape(''.join(secs)) + '빠른 이동메모 없음'
+    # 화면에 쓰인 글자 → 폰트 줄이기 (footer·HUD 고정 문구 포함)
+    visible = re.sub(r'<[^>]+>', ' ', ''.join(secs)) + html.unescape(''.join(secs)) + str(D.get('footer') or '') + '빠른 이동메모 없음'
     font, did = subset_font(os.path.join(VENDOR, 'PretendardVariable.woff2'), visible) if minimal_font else (read(os.path.join(VENDOR, 'PretendardVariable.woff2'), 'rb'), False)
     css = read(os.path.join(ENGINE, 'deck.css'))
     css = css.replace('var(--font-pretendard)', 'url(data:font/woff2;base64,' + base64.b64encode(font).decode() + ')')
@@ -1037,7 +1087,8 @@ def main():
     a = ap.parse_args()
     if a.list or not a.deck:
         for t in THEME_NAMES:
-            m = json.load(open(os.path.join(THEMES, t, 'theme.json'), encoding='utf-8'))
+            with open(os.path.join(THEMES, t, 'theme.json'), encoding='utf-8') as f:
+                m = json.load(f)
             print(f'  {t:10s} {m["label"]} — {m["desc"]}')
         print('레이아웃:', ', '.join(LAYOUTS))
         return

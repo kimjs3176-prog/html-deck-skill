@@ -4,7 +4,7 @@
 
 <p align="center">
   <img alt="Claude Code skill" src="https://img.shields.io/badge/Claude_Code-skill-d97757">
-  <img alt="Themes" src="https://img.shields.io/badge/themes-17-ff9f43">
+  <img alt="Themes" src="https://img.shields.io/badge/themes-19-ff9f43">
   <img alt="Layouts" src="https://img.shields.io/badge/layouts-21-7c5cff">
   <img alt="Infographics" src="https://img.shields.io/badge/infographics-7-0ea5a0">
   <img alt="Offline" src="https://img.shields.io/badge/offline-single_HTML-2ea44f">
@@ -111,7 +111,7 @@ $ python3 scripts/draft.py examples/draft-sample.md --outline
 - `spotlight`: 제품 그림과 사양 공개
 - `table`: 비교표(✓/—, 추천 열 강조)
 
-## 3. 테마 17종
+## 3. 테마 19종
 
 같은 예시 원고(`examples/showcase.yaml`, `examples/sample.yaml`)를 테마만 바꿔 만들었습니다.
 
@@ -133,6 +133,8 @@ $ python3 scripts/draft.py examples/draft-sample.md --outline
 <tr><td><b>voyage</b> 행성 항해 · 어두움<br><sub>줌 캔버스의 우주판. 묶음마다 행성이 되고, 배가 항로를 따라 행성 사이를 항해, 먼 이동은 워프. O 키로 성계 전체 보기</sub><br><img src="docs/previews/sample-voyage.jpg"></td>
 <td><b>treelite</b> 가벼운 한 그루 · 어두움<br><sub>tree의 가벼운 판(SVG). 장마다 가지와 잎이 늘어남. 그래픽카드 없는 노트북에서도 부드러움</sub><br><img src="docs/previews/sample-treelite.jpg"></td></tr>
 <tr><td><b>breeze</b> 맑은 유리 · 밝음<br><sub>흰 바탕에 번지는 연둣빛·하늘빛, 반투명한 단원 메뉴 막대, 둥근 흰 카드. 표지는 겹친 문서와 물방울, 마무리는 어두운 숲빛. 서비스·제도 소개, 신청 안내</sub><br><img src="docs/previews/showcase-breeze.jpg"></td>
+<td><b>motion</b> 카메라 워크 · 어두움<br><sub>먹빛 바탕의 모션그래픽형. 조리개가 열리는 표지, 장마다 다가가고 물러나는 카메라, 색 띠가 쓸고 가는 구분 장, 선이 터지는 큰 숫자. 행사 오프닝, 성과·홍보 발표. 채워 쓰는 원고는 <code>examples/motion.yaml</code></sub><br><img src="docs/previews/motion-motion.jpg"></td></tr>
+<tr><td><b>maker</b> 작성 과정 · 밝음<br><sub>슬라이드가 눈앞에서 만들어지는 연출. 마우스 커서가 도형·카드·차트를 끌어서 그리고, 글은 자판으로 한 글자씩 타이핑. 기획 과정 설명, 교육·워크숍. 채워 쓰는 원고는 <code>examples/maker.yaml</code></sub><br><img src="docs/previews/maker-maker.jpg"></td>
 <td></td></tr>
 </table>
 
@@ -241,7 +243,7 @@ slides:
 - 대비 부족 — 화면을 실제로 찍어 글자 뒤 배경색을 재므로 캔버스·색 면·그림 위 글자도 정확히 봄 (24px 이상 3:1, 그 밖 4.5:1)
 - 깨진 그림(열리지 않거나 경로가 빈 그림)
 
-`--press`를 붙이면 실제 발표처럼 끝까지 넘기며 누른 횟수를 셉니다. `--no-contrast`는 대비 검사를 건너뜁니다. `--motion`(이것만은 `--motion-only`)은 움직임을 봅니다: 오프닝 2.5초·장 바꿈 1.5초·장 안 연출 8초를 넘는 곳, 장을 넘기는 도중 글자가 겹치는 곳. 시험은 `python3 -m pytest tests`로 돌립니다(17개 테마 빌드, 테마 공통 기준, 초안 구조화·맞춤 템플릿 규칙).
+`--press`를 붙이면 실제 발표처럼 끝까지 넘기며 누른 횟수를 셉니다. `--no-contrast`는 대비 검사를 건너뜁니다. `--motion`(이것만은 `--motion-only`)은 움직임을 봅니다: 오프닝 2.5초·장 바꿈 1.5초·장 안 연출 8초를 넘는 곳, 장을 넘기는 도중 글자가 겹치는 곳. 시험은 `python3 -m pytest tests`로 돌립니다(19개 테마 빌드, 테마 공통 기준, 초안 구조화·맞춤 템플릿 규칙).
 
 ## 라이선스
 
