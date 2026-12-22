@@ -773,6 +773,8 @@ def nums_in(t):
         v, unit = m.group(1).rstrip(','), re.sub(r'\s', '', m.group(2))
         if unit in ('개월', '년') and re.match(r'\s*차', t[m.end():]) or unit == '년' and re.search(r"['’‘]\s*$", t[:m.start()]):
             continue
+        if unit == '일' and re.search(r'\d\s*월\s*$', t[:m.start()]):      # 날짜
+            continue
         if unit == '분' and re.search(r'\d\s*시\s*$', t[:m.start()]):      # 시각
             continue
         if any(a <= m.start() < b for a, b, *_ in got) or unit in ('분기', '주') and re.match(r'\s*차|', t[m.end():]).group(0) + unit != '주':
@@ -783,7 +785,7 @@ def nums_in(t):
     return [(v, u) for *_, v, u in sorted(got)]
 
 
-JOSA = r'(?:이|가|은|는|을|를|의|에|로|으로|와|과|도|이며|이고)'
+JOSA = r'(?:에서는|에는|에서|이|가|은|는|을|를|의|에|로|으로|와|과|도|이며|이고)'
 
 
 KEEP_END = re.compile(r'(?:평|단|원|물|증|추|국|농|허|인|참|휴|여|주|정|시|대|작|전문)가$|(?:차|나|높|길|넓|깊|종|사|놀|어린)이$|(?:회|합|협|동|주|문|심|논|건|강|편|정|상)의$|(?:성|결|효|학|경|초|통|부|사)과$|(?:도|진|경|활|항|선|통|서|피)로$|(?:마|가|고)을$')
@@ -823,7 +825,7 @@ def label_without(t, num):
     if of and num[1] in ('%', '퍼센트'):          # '난방비가 경영비의 38%' → '경영비 중 난방비'
         return short(f'{of.group(2)} 중 {of.group(1)}', 20)
     if len(pre) > 18:                             # '…현원 62명으로 충원율 77.5%' → 숫자 바로 앞 마디만
-        pre = re.split(r'(?<=으로)\s|(?<=하여)\s|(?<=하고)\s|,\s', pre)[-1] if len(trim(re.split(r'(?<=으로)\s|(?<=하여)\s|(?<=하고)\s|,\s', pre)[-1])) >= 2 else pre
+        pre = re.split(r'(?<=으로)\s|(?<=에서)\s|(?<=하여)\s|(?<=하고)\s|,\s', pre)[-1] if len(trim(re.split(r'(?<=으로)\s|(?<=에서)\s|(?<=하여)\s|(?<=하고)\s|,\s', pre)[-1])) >= 2 else pre
     if len(trim(pre)) >= 2 and (not post.strip(' .,)') or re.match(r'[가-힣(]', post)):
         s = trim(pre)
     else:

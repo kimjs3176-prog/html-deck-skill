@@ -24,7 +24,7 @@ import tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 try:
-    import yaml
+    import deckyaml
 except ImportError:  # pragma: no cover
     sys.exit('PyYAML이 필요합니다: pip install pyyaml')
 
@@ -41,12 +41,25 @@ class DeckError(Exception):
 
 
 # ---------------------------------------------------------------- 글자
+def plain_text(s):
+    """글 자리에 온 값 → 글. '- 예산: 3억' 은 YAML 이 묶음으로 읽으므로 도로 이어 붙이고, 글로 볼 수 없는 값은 알린다."""
+    if isinstance(s, dict) and len(s) == 1:
+        k = next(iter(s.keys()))
+        if not isinstance(s.get(k), (dict, list, bool)):
+            return f'{k}: {s.get(k)}' if s.get(k) is not None else f'{k}:'
+    if isinstance(s, (dict, list)):
+        raise DeckError(f'글이 올 자리에 {"묶음" if isinstance(s, dict) else "목록"}이 있습니다: {str(s)[:60]}')
+    if isinstance(s, bool):
+        raise DeckError('글이 올 자리에 yes·no·on·off·true·false 가 있습니다. 화면에 낼 글이면 따옴표로 감싸세요. 예: "yes"')
+    return str(s)
+
+
 def rt(s, keep=True):
     """원고 글 → HTML. **굵게**, ==강조(그라디언트)==, 줄바꿈(\\n).
     keep=True 이면 각 줄의 마지막 두 어절을 붙여 '한 단어만 남는 마지막 줄'을 막는다."""
     if s is None:
         return ''
-    s = str(s).strip()
+    s = plain_text(s).strip()
     out = []
     for seg in s.split('\n'):
         seg = seg.strip()
@@ -1204,7 +1217,7 @@ def load_template(D, base, path=None):
         raise DeckError(f'template 파일이 없습니다: {path}')
     import tailor
     try:
-        tpl = tailor.check_template(fix_keys(yaml.safe_load(read(full)) or {}))
+        tpl = tailor.check_template(fix_keys(deckyaml.load(read(full)) or {}))
     except ValueError as e:
         raise DeckError(str(e))
     for k in ('hover', 'cursor', 'speed', 'hold', 'steps', 'signature', 'intro', 'link', 'accent'):
@@ -1280,7 +1293,12 @@ def unused(v, where=''):
 
 def build(deck_path, out_path=None, theme=None, warn=print, minimal_font=True, template=None):
     base = os.path.dirname(os.path.abspath(deck_path))
-    D = fix_keys(yaml.safe_load(read(deck_path)) or {})
+    try:
+        D = fix_keys(deckyaml.load(read(deck_path), warn) or {})
+    except ValueError as e:
+        raise DeckError(str(e))
+    if not isinstance(D, dict):
+        raise DeckError('원고는 "title: …" 과 "slides:" 로 시작해야 합니다')
     tpl = load_template(D, base, template)
     theme = theme or D.get('theme') or tpl.get('base') or 'stage'
     if theme not in THEME_NAMES:

@@ -421,6 +421,15 @@
     if (k < 1) vs.map(v => parseFloat(getComputedStyle(v).fontSize)).forEach((f, j) => { vs[j].style.fontSize = Math.max(34, Math.floor(f * k)) + 'px'; });
     /* 숫자가 작아진 만큼 윗줄을 긋고 이름표를 키워 장이 비어 보이지 않게 */
     const box = vs[0].closest('.nums');
+    /* 셋 이상이고 값이 길어('4조 2,000억원') 많이 작아졌으면 옆으로 나누지 않고 한 줄에 하나씩 크게 놓는다 */
+    const size = () => Math.min(...vs.map(v => parseFloat(getComputedStyle(v).fontSize)));
+    if (box && vs.length > 2 && size() < top * .75 && !$('.meter, .spark, .gauge', box)) {
+      box.classList.add('list');
+      vs.forEach(v => { v.style.fontSize = '116px'; v.style.lineHeight = 1.08; });
+      const q = fit();
+      if (q < 1) vs.forEach(v => { v.style.fontSize = Math.max(34, Math.floor(116 * q)) + 'px'; });
+      return;
+    }
     if (box) box.classList.toggle('low', Math.max(...vs.map(v => parseFloat(getComputedStyle(v).fontSize))) < Math.max(top * .9, 101));
   }
   function fitBody(s) {

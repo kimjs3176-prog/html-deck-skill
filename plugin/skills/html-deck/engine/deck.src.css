@@ -166,6 +166,17 @@ html.nomenu #hud { display: none; }
 :where(.nums.low) :where(.numi) { border-top: 3px solid var(--line2); padding-top: 46px; }
 :where(.nums.low) .k { font-size: 38px; margin-top: 30px; }
 .nums.low .d { font-size: 28px; }
+/* 값이 긴 숫자 셋 이상: 왼쪽 이름표, 오른쪽 값의 목록 */
+.nums.list { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+.nums.list .numi { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); grid-template-rows: 1fr auto auto auto 1fr; column-gap: 40px; text-align: left; position: relative; padding-top: 24px; padding-bottom: 24px; }
+:where(.nums.list) :where(.numi) { border-top: 3px solid var(--line2); }
+.nums.list .v { grid-column: 2; grid-row: 1 / -1; align-self: center; text-align: right; }
+.nums.list .numi > :not(.v) { grid-column: 1; }
+.nums.list .numi > .k { grid-row: 2; }
+.nums.list .numi > .delta { justify-self: start; grid-row: 3; }
+.nums.list .numi > .d { grid-row: 4; }
+.nums.list .numi .k { font-size: 42px; margin: 0; order: 0; align-self: center; }
+.nums.list .numi::before { position: absolute; left: 0; top: 0; bottom: 0; width: 10px; height: auto; margin: 0; }
 .numi .v small { font-size: .4em; letter-spacing: -.01em; margin-left: 6px; font-weight: 800; }
 .numi .v .pre { font-size: .5em; margin-right: 8px; }
 .numi .k { font-size: 32px; font-weight: 700; margin-top: 18px; color: var(--ink); }

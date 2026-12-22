@@ -113,9 +113,12 @@ def compare(deck, src):
 def main():
     if len(sys.argv) < 3 or sys.argv[1] in ('-h', '--help'):
         sys.exit(__doc__)
-    import yaml
+    import deckyaml
     with open(sys.argv[1], encoding='utf-8') as f:
-        deck = yaml.safe_load(f)
+        try:
+            deck = deckyaml.load(f.read())
+        except ValueError as e:
+            sys.exit(str(e))
     odd, lost = compare(deck, source_text(sys.argv[2:]))
     clip = draft.clip
     print(f'원문에 없는 수 {len(odd)}개 · 장에 안 나온 수 {len(lost)}개')
