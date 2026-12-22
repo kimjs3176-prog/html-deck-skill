@@ -278,3 +278,83 @@ def test_schedule_and_team(tmp_path):
     assert plan['type'] == 'gantt' and plan['rows'] == [{'name': '수요 조사', 'from': 1, 'to': 3}, {'name': '설계', 'from': 2, 'to': 5}, {'name': '보고회', 'at': 6}]
     assert table['cols'] == ['1월', '2월', '3월'] and table['rows'][0]['text'] == '120곳' and table['rows'][1]['bars'] == [[1, 1], [3, 3]]
     assert pick(ss, 'steps')['title'] == '단계별 계획'      # 겹치지 않으면 단계
+
+
+def test_report_leaves_press_and_quotes():
+    """'가. 나.' 만 늘어선 부는 한 장, 보도자료는 진짜 제목, 관계자의 말은 인용."""
+    deck, _ = draft.make_deck(draft.read_md("""2026년 창업 지원사업 결과보고
+1. 사업 개요
+  가. 사업명: 창업 지원사업
+  나. 사업 기간: 2026. 1. ~ 2026. 12.
+  다. 지원 대상: 예비 창업자 45팀
+2. 주요 성과
+  가. 창업 38팀, 신규 고용 112명
+  나. 매출 총 27억원, 팀당 평균 7,100만원
+  다. 투자 유치 6건, 14억원
+3. 문제점 및 개선 방안
+  가. 문제점: 교육이 상반기에 몰림
+  나. 개선 방안: 분기마다 나누어 운영
+4. 계획
+  가. 1:1 상담 신설
+  나. 전시회 참가
+"""))
+    s = deck['slides']
+    assert [x['layout'] for x in s] == ['cover', 'agenda', 'table', 'stats', 'compare', 'cards', 'ending']
+    assert s[2]['rows'][0] == ['사업명', '창업 지원사업']
+    assert [(i['value'], i['label']) for i in s[3]['items']] == [('38', '창업'), ('27억', '매출'), ('6', '투자 유치')]
+    assert s[4]['after']['title'] == '분기마다 나누어 운영' and s[5]['cards'][0]['title'] == '1:1 상담 신설'
+    deck, _ = draft.make_deck(draft.read_md("""보도자료
+배포 일시: 2027. 3. 5.(금) 조간
+담당 부서: 서비스기획팀
+
+동네 도서관, 밤 10시까지 문 연다
+- 4월부터 12곳 야간 운영 -
+
+□ ○○시는 오는 4월 1일부터 시내 공공도서관 12곳의 운영 시간을 밤 10시까지 늘린다고 5일 밝혔다.
+ ○ 응답자의 68%가 불편하다고 답했다.
+ ○ 인력은 24명을 새로 뽑는다.
+□ ○○시 관계자는 "퇴근길에 들를 수 있는 도시를 만들겠다"며 "내년에는 더 넓힐 계획"이라고 말했다.
+
+붙임  목록 1부. 끝.
+"""))
+    s = deck['slides']
+    assert s[0]['title'] == '동네 도서관, 밤 10시까지 문 연다' and s[0]['lead'] == '4월부터 12곳 야간 운영' and '서비스기획팀' in s[0]['notes']
+    assert s[1]['title'].endswith('밤 10시까지 늘린다')
+    assert (s[2]['layout'], s[2]['cite']) == ('quote', '○○시 관계자') and '붙임' not in str(s)
+
+
+def test_money_and_nested_numbers():
+    """'4조 2,000억원' 을 '2,000억' 으로 줄이면 안 된다."""
+    assert draft.nums_in('전체 시장 4조 2,000억원') == [('4조 2,000억', '원')]
+    assert draft.nums_in('3억 5천만원과 5백만원, 1.2조원') == [('3억 5천만', '원'), ('5', '백만원'), ('1.2조', '원')]
+    assert draft.nums_in('850백만원') == [('850', '백만원')]
+    deck, _ = draft.make_deck(draft.read_md("""회의록
+일시: 2월 3일
+장소: 회의실
+참석: 5명
+
+■ 논의 내용
+1) 홈페이지 개편
+ - 시안은 B안
+2) 봄 행사 준비
+ - 시민공원에서
+
+■ 결정 사항
+- 3월 15일 공개
+- 포스터는 외주
+"""))
+    s = deck['slides']
+    assert [x['title'] for x in s] == ['회의록', '개요', '논의 내용', '결정 사항', '감사합니다']
+    assert [c['title'] for c in s[2]['cards']] == ['홈페이지 개편', '봄 행사 준비'] and len(s[3]['cards']) == 2
+    deck, _ = draft.make_deck(draft.read_md("""# 앱 소개
+## 문제
+농가의 72%가 일손을 못 구한다. 수수료는 15%다.
+## 팀
+- 대표 홍길동: 농기계 회사 7년
+- 개발 김철수: 배달 앱 5년
+## 투자 요청
+시드 5억원 — 개발 50%, 마케팅 30%, 운영 20%
+"""))
+    s = {x['title']: x for x in deck['slides']}
+    assert s['농가의 72%가 일손을 못 구한다']['value'] == '72' and s['팀']['layout'] == 'cards'
+    assert [i['label'] for i in s['투자 요청']['items']] == ['개발', '마케팅', '운영'] and s['투자 요청']['note'] == '시드 5억원'

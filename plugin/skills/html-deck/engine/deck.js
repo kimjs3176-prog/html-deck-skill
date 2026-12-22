@@ -408,7 +408,15 @@
     const vs = $$('.nums .v, .L-big .big .v', s.parentNode).filter(v => s.contains(v)), r = document.createRange();
     if (!vs.length) return;
     const z = s.getBoundingClientRect().width / s.offsetWidth || 1;
-    const k = Math.min(1, ...vs.map(v => { r.selectNodeContents(v); const w = r.getBoundingClientRect().width / z; return w > 0 ? (v.closest('.big') ? 1560 : v.clientWidth) / (w + 4) : 1; }));
+    const fit = () => Math.min(1, ...vs.map(v => { r.selectNodeContents(v); const w = r.getBoundingClientRect().width / z; return w > 0 ? (v.closest('.big') ? 1560 : v.clientWidth) / (w + 4) : 1; }));
+    /* 길이가 달라 크기가 들쭉날쭉한 숫자들은 한 크기로 맞춘다. 너무 작아지면 원래대로 둔다 */
+    const f0 = vs.map(v => parseFloat(getComputedStyle(v).fontSize)), top = Math.max(...f0);
+    if (Math.min(...f0) < top) {
+      vs.forEach(v => { v.style.fontSize = top + 'px'; });
+      const f = Math.floor(top * fit());
+      vs.forEach(v => { v.style.fontSize = f >= top * .42 ? f + 'px' : ''; });
+    }
+    const k = fit();
     if (k < 1) vs.map(v => parseFloat(getComputedStyle(v).fontSize)).forEach((f, j) => { vs[j].style.fontSize = Math.max(34, Math.floor(f * k)) + 'px'; });
   }
   function fitBody(s) {

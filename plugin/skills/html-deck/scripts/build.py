@@ -418,7 +418,9 @@ def L_compare(s, c):
                 + (f'<dl class="specs">{specs}</dl>' if specs else '') + foot + '</div>')
     arrow = f'<div class="arrow"{A("draw", 2)}><svg viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></svg></div>'
     after = (s.get('after') or Seen({})).copy()
-    return head(s) + bd(f'<div class="compare">{side(s.get("before"), "before", 1, "left")}{arrow}{side(after, "after hot", 3, "right")}</div>') + note(s, 4)
+    # 목록·제원 없이 한 줄씩만 맞대면 글을 키워 칸을 채운다
+    plain = '' if any((x or {}).get(k) for x in (s.get('before'), after) for k in ('items', 'specs', 'value')) else ' plain'
+    return head(s) + bd(f'<div class="compare{plain}">{side(s.get("before"), "before", 1, "left")}{arrow}{side(after, "after hot", 3, "right")}</div>') + note(s, 4)
 
 
 def num_parts(v):

@@ -17,7 +17,7 @@ DECK = {'slides': [
     {'layout': 'cover', 'title': LONG + ' 하는 사업 추진계획(안)', 'who': ['홍길동', '기획팀'], 'lead': LONG, 'en': 'Service Improvement Plan'},
     {'layout': 'table', 'title': LONG, 'columns': ['사업명', '부서', '예산(백만원)', '비고'],
      'rows': [[f'{i}번째 창구 통합 사업', '기획팀', '1,234', '신규 과제'] for i in range(8)]},
-    {'layout': 'stats', 'title': LONG, 'items': [{'value': '1,234,567', 'unit': '백만원', 'label': '총사업비'}] * 4},
+    {'layout': 'stats', 'title': LONG, 'items': [{'value': '1,234,567', 'unit': '백만원', 'label': '총사업비'}] * 3 + [{'value': '40억', 'unit': '원', 'label': '첫해'}]},
     {'layout': 'infographic', 'type': 'pyramid', 'title': '층', 'items': [{'title': '위'}, {'title': '가운데'}, {'title': '아래'}]},
 ]}
 
@@ -32,7 +32,7 @@ def test_long_text_fits(tmp_path):
     r = subprocess.run(['node', os.path.join(HERE, 'fit.js'), *files], capture_output=True, text=True, timeout=110)
     assert r.returncode == 0, r.stderr[-800:]
     for t, got in zip(themes, json.loads(r.stdout)):
-        assert got == {'cover': True, 'titleLines': 1, 'table': True, 'pyramid': True, 'nums': True}, t
+        assert got == {'cover': True, 'titleLines': 1, 'table': True, 'pyramid': True, 'even': True, 'nums': True}, t
 
 
 def test_text_goes_into_pdf_and_editable_pptx(tmp_path):

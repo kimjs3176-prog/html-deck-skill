@@ -148,6 +148,9 @@ html.nomenu #hud { display: none; }
 .compare .card.deck li { font-size: 30px; line-height: 1.5; padding: 14px 0 14px 34px; border-top: 1px solid var(--line); position: relative; color: var(--ink2); }
 .compare .card.deck li::before { content: ""; position: absolute; left: 4px; top: 27px; width: 12px; height: 12px; border-radius: 50%; background: var(--mute); }
 .compare .after.card.deck li::before { background: var(--ac1); box-shadow: 0 0 12px var(--ac1); }
+.compare.plain .card.deck { padding: 56px 52px 64px; min-height: 340px; }
+.compare.plain .card.deck h3 { font-size: 50px; line-height: 1.34; margin-top: 26px; }
+.compare.plain .lbl { font-size: 28px; }
 .compare .before { opacity: .92; }
 .compare .lbl { font-size: 22px; font-weight: 800; letter-spacing: .14em; color: var(--mute); }
 .compare .after .lbl { color: var(--ac1); }
