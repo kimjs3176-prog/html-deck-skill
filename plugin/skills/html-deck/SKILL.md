@@ -40,6 +40,7 @@ python3 "$DECK/scripts/draft.py" 초안.hwpx -o deck.yaml --theme classic   # �
 ```
 - 읽는 형식: `.md .txt .docx .hwpx .pptx`(`.pdf`는 pdftotext 있을 때). 옛 `.hwp .doc .ppt`는 새 형식으로 저장해 달라고 안내한다. 기존 PPT를 주면 장마다 제목·글머리·표·차트 값·그림·노트를 옮긴다(꾸밈은 버림).
   문서 속 그림은 원고 옆 `<원고>-그림/`에 꺼내 `photos` 장으로 넣는다(로고처럼 작거나 되풀이되는 그림은 뺀다). 보고서 머리표 `Ⅰ. / 1. / 가.`(제목) `□`(요점 = 장 하나) `○`(항목) `-`(세부)를 알아본다.
+  보도자료·안내문은 '보도자료'나 '입주민 여러분께'가 아니라 진짜 제목을 표지로 하고, 관계자의 말은 `quote` 장으로 옮긴다.
 - 판단 규칙: 큰 제목 3개↑ → 목차(부마다 두 장 이상이면 구분 장도) / 연도 목록 → steps / 기존·개선 → compare / 숫자 2~4개 → stats / 숫자 하나 → big /
   백분율 여러 개 → 인포그래픽 rings / "N명 중 M명" → 인포그래픽 ratio / 숫자 표 → chart / 그 밖의 표 → table / 계획·과제 → plan / 절차·순서 → steps /
   "2023년 32호, 2024년 58호…"·"급식(82점), 시설(71점)…"처럼 글 속의 값 → chart / "Q. A." → cards / "(시설) …" 꼴 갈래 → cards·plan / "할 일 (담당: 누구, 언제까지)" → table /
@@ -80,12 +81,14 @@ python3 "$DECK/scripts/build.py" --list                         # 테마·레이
 
 ## 4. 점검 (만들 때마다)
 ```bash
+python3 "$DECK/scripts/facts.py" deck.yaml 초안.hwpx          # 받은 자료가 있을 때: 장에 쓴 숫자가 원문에 있는지
 node "$DECK/scripts/check.js" deck.html --press               # 오류 · 넘침 · 외톨이 줄 · 작은 글자 · 대비 부족 · 깨진 그림 · 자리표시 · 빈 화면 · 누른 횟수
 node "$DECK/scripts/check.js" deck.html --print               # 브라우저 인쇄에서 바탕에 묻혀 사라지는 글
 node "$DECK/scripts/check.js" deck.html --only 3,7-9          # 고친 장만 빠르게 다시 점검 (끝나면 --press 로 전체 한 번)
 node "$DECK/scripts/check.js" deck.html --motion-only         # 움직임: 오프닝·장 바꿈·장 안 연출 길이, 넘김 도중 글자 겹침
 python3 "$DECK/scripts/export.py" deck.html --sheet 미리보기.jpg # 모든 장을 한 장에 → Read로 직접 본다
 ```
+- `원문에 없는 수`는 0개여야 한다. 옮기다 틀린 값이면 고치고, 더하거나 나눈 값이면 `note`에 셈을 밝힌다. `장에 안 나온 수`는 일부러 뺐는지만 본다.
 - `외톨이 줄`(마지막 줄에 한 단어만 남음)은 0개여야 한다. 걸리면 문장을 줄이거나 `\n`으로 나눈다.
 - `작은 글자`(18px 미만): 글을 줄여 칸을 넓히거나 notes로 옮긴다. `대비 부족`: 실제 화면을 찍어 글자 뒤 배경을 잰 값(24px 이상 3:1, 그 밖 4.5:1) — 원고의 `accent`나 맞춤 템플릿 색을 고치고, 테마 문제면 `tokens.css`를 고친다. `깨진 그림`: 사진 경로를 확인한다. 셋 다 0개여야 한다.
 - `자리표시`: 발표자·소속·연락처를 아는 값으로 바꾸고, 모르면 그 칸을 지운다(지어내지 않는다). `빈 화면`: 옆 장과 합치거나 `big`·인포그래픽으로 바꾼다. `제목 침범`: 본문 항목을 줄이거나 장을 나눈다. 모두 0개여야 한다.

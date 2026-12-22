@@ -40,7 +40,7 @@ html[data-theme=orbit] .L-cover .title{margin:26px auto 8px;font-size:124px;font
 html[data-theme=orbit] .L-cover .title.short{font-size:300px;line-height:.9;letter-spacing:-.06em}
 html[data-theme=orbit] .L-cover .title .hl{background:none;-webkit-text-fill-color:transparent}
 @keyframes obSweep{0%{background-position:150% 0,0 0}55%,100%{background-position:-60% 0,0 0}}
-html[data-theme=orbit] .L-cover .en{font-size:44px;font-weight:300;letter-spacing:.32em;color:#E7E9F5;margin-top:0}
+html[data-theme=orbit] .L-cover .en{text-wrap:balance;font-size:44px;font-weight:300;letter-spacing:.32em;color:#E7E9F5;margin-top:20px}
 html[data-theme=orbit] .L-cover .lead{margin:44px auto 0;font-size:40px;font-weight:700;letter-spacing:-.03em;background:var(--grad);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent}
 html[data-theme=orbit] .L-cover .who{position:absolute;left:0;right:0;bottom:60px;justify-content:center;gap:36px;margin:0;font-size:22px;color:#E7E9F5}
 html[data-theme=orbit] .L-cover .who span{color:#9AA1B3}
