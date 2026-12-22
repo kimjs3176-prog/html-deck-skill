@@ -218,7 +218,7 @@
       /* 전체 지도 → 표지 */
       mark(0);
       flyTo(frameCam(F[0]), 2.4);
-      return gsap.delayedCall(2.1, done);
+      return gsap.delayedCall(1.8, done);  /* 한 줄이 먼저 그어지고 글이 뒤따르므로 그만큼 일찍 */
     },
     go(i, N, dir, instant) {
       const prev = cur;

@@ -140,6 +140,8 @@ $ python3 scripts/draft.py examples/draft-sample.md --outline
 | | |
 |---|---|
 | 시그니처 — 이어지는 한 줄 | 선 하나가 장을 꿰뚫음. 내용 장은 제목 밑줄, 표지·구분·마무리는 제목 폭, 제목 없는 장은 아래 여백 선. 진한 부분 = 진행 정도. 은은하게, 테마는 색만 바꿈 (`signature: false`로 끔) |
+| 오프닝·구분·마무리의 한 줄 | 오프닝은 선이 먼저 그어지고 표지 글이 뒤따름. 구분 장은 지나온 부가 점으로 남음. 마지막 장은 선이 끝까지 찬 뒤 제목 밑으로 모여 닫힘 |
+| 앞 장과 이어지는 글 | 목차 항목 → 구분 장 제목, 숫자 → 다음 장 큰 숫자처럼 같은 글이 이어지면 사라지지 않고 새 자리로 옮겨 감. 자동 (`link: false`로 끔) |
 | 마우스 오버 `light` | 올린 항목이 떠오르고 나머지는 물러남 · `more:` 풀이 말풍선 · 표·목차·막대 줄 강조 · 차트 값 풀이 (classic · briefing · editorial · zoom) |
 | 마우스 오버 `full` | light + 카드 3D 기울기·빛 반사 · 커서 조명 · 배경 시차 · 배경이 커서에 반응 (keynote · launch · glass · stage · tree · basic) |
 | 자동 커서 | 마우스 없이도 장의 연출이 끝나면 선의 머리 점 모양 커서가 핵심 항목을 짚음 (`cursor: off`로 끔). 사람이 마우스를 움직이면 바로 양보 |
@@ -173,7 +175,7 @@ slides:
 
 - **글자 표시:** `==강조==`, `**굵게**`, `\n` 줄바꿈을 씁니다.
 - **발표자 메모:** 모든 장에 `notes:`를 붙일 수 있습니다.
-- **더 보기:** 전체 형식은 [`references/WRITING.md`](plugin/skills/html-deck/references/WRITING.md)에 있습니다. 예시 원고는 [`sample.yaml`](plugin/skills/html-deck/examples/sample.yaml)(16장)과 [`showcase.yaml`](plugin/skills/html-deck/examples/showcase.yaml)(14장)입니다.
+- **더 보기:** 전체 형식은 [`references/WRITING.md`](plugin/skills/html-deck/references/WRITING.md)에 있습니다. 예시 원고는 [`sample.yaml`](plugin/skills/html-deck/examples/sample.yaml)(16장)과 [`showcase.yaml`](plugin/skills/html-deck/examples/showcase.yaml)(17장)입니다.
 
 ## 레이아웃 21종
 

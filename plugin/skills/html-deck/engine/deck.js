@@ -239,7 +239,7 @@
   let sig = null;
   if (SIG) {
     sig = document.createElement('div'); sig.id = 'sig';
-    sig.innerHTML = '<i class="b"></i><i class="a"></i><i class="h"></i>';
+    sig.innerHTML = '<i class="b"></i><i class="a"></i><i class="h"></i><i class="r"></i>';
     stage.appendChild(sig);
     document.documentElement.classList.add('sig');
   }
@@ -265,12 +265,24 @@
     return { x0, x1: Math.max(x1, x0 + 360), y: y + 18 };
   }
   let sigP = 0;
+  /* 구분 장: 지금까지 지나온 구분 장마다 선 위에 점 하나 (자리 = 발표에서의 위치) */
+  function sigDots(n, w) {
+    $$('.d', sig).forEach(d => d.remove());
+    if (slides[n].dataset.layout !== 'section') return [];
+    return slides.map((s, j) => j).filter(j => j < n && slides[j].dataset.layout === 'section').map(j => {
+      const d = document.createElement('i'); d.className = 'd'; d.style.left = w * j / (N - 1) + 'px';
+      return sig.appendChild(d);
+    });
+  }
+  const s_ = n => slides[n].dataset.layout;
   function sigGo(n, mode, delay) {
     if (!sig) return;
     const T = sigTarget(n), w = T.x1 - T.x0, p = N > 1 ? n / (N - 1) : 1;
     const acc = Math.max(14, w * p);
-    const [b, a, h] = sig.children;
-    gsap.killTweensOf([sig, b, a, h]);
+    const [b, a, h, r] = sig.children;
+    gsap.killTweensOf([sig, b, a, h, r]);
+    gsap.set(r, { autoAlpha: 0 });
+    const dots = sigDots(n, w);
     sig.classList.toggle('foot', !!T.foot);
     if (mode === 'instant') {
       gsap.set(sig, { x: T.x0, y: T.y, width: w, autoAlpha: 1 }); gsap.set(b, { scaleX: 1 }); gsap.set(a, { width: acc, scaleX: 1 }); gsap.set(h, { x: acc, autoAlpha: 1 });
@@ -287,6 +299,21 @@
         .to(h, { autoAlpha: 1, duration: MO.quick }, '<.15')
         .to(a, { width: acc, duration: MO.slow, ease: MO.draw }, '<')
         .to(h, { x: acc, duration: MO.slow, ease: MO.draw }, '<');
+    } else if (n === N - 1 && s_(n) === 'ending') {
+      /* 마무리: 화면을 가로지르는 선이 끝까지 차오른 뒤, 제목 밑으로 모이며 고리로 닫힘 */
+      const W = 1620, prev = Math.max(0, Math.min(1, sigP));
+      tl.to(sig, { autoAlpha: 0, duration: .22, ease: MO.soft }, 0)
+        .set(sig, { x: 150, y: T.y, width: W }, Math.max(delay, .24))
+        .set([b, a], { transformOrigin: '0% 50%', scaleX: 1 })
+        .set(a, { width: W * prev }).set(h, { x: W * prev, autoAlpha: 1 })
+        .to(sig, { autoAlpha: 1, duration: MO.quick, ease: MO.soft })
+        .to(a, { width: W, duration: MO.slow, ease: MO.draw }, '<.1')
+        .to(h, { x: W, duration: MO.slow, ease: MO.draw }, '<')
+        .to(sig, { x: T.x0, width: w, duration: MO.slow, ease: MO.wipe }, '>.1')
+        .to(a, { width: w, duration: MO.slow, ease: MO.wipe }, '<')
+        .to(h, { x: w, duration: MO.slow, ease: MO.wipe }, '<')
+        .set(r, { x: w }, '>-.12')
+        .fromTo(r, { autoAlpha: .9, scale: .4 }, { autoAlpha: 0, scale: 5, duration: MO.slow, ease: MO.settle }, '<');
     } else {
       /* 장을 옮길 때: 다시 긋지 않는다. 조용히 사라졌다가 새 자리에 그대로 나타나고,
          진한 부분만 이전 진행 위치에서 한 칸 더 자란다 — 끊기지 않고 이어지는 한 줄 */
@@ -299,6 +326,7 @@
         .to(a, { width: acc, duration: MO.base, ease: MO.move }, '<.1')
         .to(h, { x: acc, duration: MO.base, ease: MO.move }, '<');
     }
+    if (dots.length) tl.fromTo(dots, { autoAlpha: 0, scale: 0 }, { autoAlpha: 1, scale: 1, duration: MO.quick, stagger: .1, ease: MO.settle }, '>-.5');
     sigP = p;
     tl.timeScale(SPEED);
   }
@@ -368,6 +396,102 @@
     return tl;
   }
 
+  /* ---------- 장과 장 잇기 ----------
+     앞 장의 말(목차 항목·카드 제목·이름표·숫자)이 다음 장의 제목이나 큰 숫자로 그대로 나오면,
+     사라졌다 다시 나오지 않고 그 자리에서 날아가 새 자리에 앉는다. 원고에 쓸 것은 없고 글이 같으면 자동.
+     앞으로 넘길 때만. 줌 계열은 카메라가 두 장을 잇고 있어 하지 않는다. 원고의 link: false 로 끔. */
+  const LINK_FROM = '.title, h3, .k, .v, .rv, .when', LINK_TO = ':scope > .title, .big .v';
+  let unlink = null;
+  const wordOf = el => {
+    const c = el.cloneNode(true); c.querySelectorAll('.more,.mdot,i[aria-hidden=true]').forEach(x => x.remove());
+    const n = el.querySelector('[data-to]'), m = c.querySelector('[data-to]');
+    if (n) m.textContent = fmt(+n.dataset.to, n);
+    return c.textContent.replace(/[\s"'“”‘’.,!?·:]+/g, m => /[.,]/.test(m) && n ? m.trim() : '').toLowerCase();
+  };
+  /* 글자가 차지한 상자(무대 좌표) */
+  function textBox(el) {
+    const S = stage.getBoundingClientRect(), k = S.width / 1920 || 1, g = document.createRange();
+    g.selectNodeContents(el);
+    const q = Array.from(g.getClientRects()).filter(r => r.width > 1 && r.height > 1);
+    if (!q.length) return null;
+    const x = Math.min(...q.map(r => r.left)), y = Math.min(...q.map(r => r.top)), X = Math.max(...q.map(r => r.right)), Y = Math.max(...q.map(r => r.bottom));
+    return { x: (x - S.left) / k, y: (y - S.top) / k, w: (X - x) / k, h: (Y - y) / k };
+  }
+  function eachText(el, fn) {
+    const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    for (let t = w.nextNode(); t; t = w.nextNode()) if (t.textContent.trim() && !t.parentElement.closest('.more,.mdot,i[aria-hidden=true]')) fn(t);
+  }
+  function linesOf(el) {
+    const L = [];
+    eachText(el, t => { const g = document.createRange(); g.selectNodeContents(t); Array.from(g.getClientRects()).forEach(r => { if (r.width > 1 && !L.some(l => r.top < l.bottom - 2 && r.bottom > l.top + 2)) L.push(r); }); });
+    return L.length;
+  }
+  /* 글자 모양을 그대로 베낀 한 줄 */
+  function ghostOf(el) {
+    const g = document.createElement('div'); g.className = 'lk';
+    eachText(el, t => {
+      const p = t.parentElement, c = getComputedStyle(p), sp = document.createElement('span'), cnt = p.closest('[data-to]');
+      sp.textContent = cnt && el.contains(cnt) ? fmt(+cnt.dataset.to, cnt) : t.textContent.replace(/\s+/g, ' ');
+      ['fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'letterSpacing', 'fontVariantNumeric', 'color', 'marginLeft', 'marginRight'].forEach(k => { sp.style[k] = c[k]; });
+      for (let n = p; n; n = n.parentElement) {
+        const q = getComputedStyle(n);
+        if (/text/.test(q.webkitBackgroundClip) && q.backgroundImage !== 'none') { Object.assign(sp.style, { backgroundImage: q.backgroundImage, webkitBackgroundClip: 'text', backgroundClip: 'text', webkitTextFillColor: 'transparent' }); break; }
+        if (n === el) break;
+      }
+      g.appendChild(sp);
+    });
+    stage.appendChild(g);
+    return g;
+  }
+  function link(T, a, b, tl, tin) {
+    if (unlink) unlink();
+    if (CFG.link === false || BG.persist || MODE !== 'present') return;
+    const src = $$(LINK_FROM, a).filter(el => !el.closest('.more')), used = new Set(), pairs = [];
+    $$(LINK_TO, b).forEach(to => {
+      const own = to.closest('[data-step]');
+      if (!AUTO && own && +own.dataset.step > 0) return;
+      const w = wordOf(to); if (w.length < 2) return;
+      const hit = src.filter(el => !used.has(el) && wordOf(el) === w);
+      if (hit.length !== 1) return;           /* 같은 말이 둘 이상이면 어느 것인지 알 수 없으니 잇지 않음 */
+      used.add(hit[0]); pairs.push([hit[0], to]);
+    });
+    if (!pairs.length) return;
+    tl.time(tl.duration(), true);
+    const flights = [];
+    pairs.forEach(([from, to]) => {
+      if (linesOf(from) !== 1 || linesOf(to) !== 1) return;
+      const p = textBox(from), q = textBox(to); if (!p || !q) return;
+      const gs = [from, to].map(ghostOf), box = gs.map(g => { const z = textBox(g); return { g, w: z.w, h: z.h, dx: z.x - g.offsetLeft, dy: z.y - g.offsetTop }; });
+      flights.push({ from, to, p, q, box, end: 0 });
+    });
+    tl.time(0, true);
+    if (!flights.length) return;
+    flights.forEach(f => {
+      const near = [f.to, ...$$('*', f.to)]; for (let n = f.to.parentElement; n && n !== b; n = n.parentElement) near.push(n);
+      f.end = Math.max(0, ...tl.getTweensOf(near).map(t => t.startTime() + t.totalDuration()));
+      if ($('[data-to]', f.to)) f.end += MO.long;
+      f.from.classList.add('lk-src'); f.to.classList.add('lk-dst');
+      const o = { p: 0 }, draw = () => {
+        const e = o.p, x = f.p.x + (f.q.x - f.p.x) * e, w = f.p.w + (f.q.w - f.p.w) * e, cy = f.p.y + f.p.h / 2 + (f.q.y + f.q.h / 2 - f.p.y - f.p.h / 2) * e;
+        f.box.forEach(({ g, w: gw, h, dx, dy }, j) => {
+          const s = w / gw;
+          g.style.transform = `translate(${x - dx * s}px,${cy - (dy + h / 2) * s}px) scale(${s})`;
+          g.style.opacity = j ? Math.max(0, Math.min(1, (e - .4) / .15)) : 1 - Math.max(0, Math.min(1, (e - .47) / .15));
+        });
+      };
+      draw();
+      T.to(o, { p: 1, duration: tin + MO.base, ease: MO.move, onUpdate: draw }, 0);
+      timing.links.push([slides.indexOf(a) + 1, slides.indexOf(b) + 1, f.to.textContent.trim().slice(0, 20)]);
+    });
+    /* 새 자리의 진짜 글자가 다 나온 뒤에 바꿔치기 */
+    const watch = () => { if (T._done && (tl.time() >= Math.max(...flights.map(f => f.end)) - .01 || tl.progress() === 1)) unlink(); };
+    unlink = () => {
+      unlink = null; gsap.ticker.remove(watch);
+      flights.forEach(f => { f.from.classList.remove('lk-src'); f.to.classList.remove('lk-dst'); f.box.forEach(x => x.g.remove()); });
+    };
+    gsap.ticker.add(watch);
+  }
+
   /* 원고의 speed 하나로 전체 리듬: 테마가 go()·intro() 에서 새로 만든 움직임(카메라·배경)에도 같은 빠르기를 건다.
      끝없이 도는 배경(repeat: -1)은 건드리지 않는다. */
   function paced(fn) {
@@ -384,7 +508,7 @@
   let cur = -1, step = 0, busy = null, drive = null;
   let introLock = false;
   /* 연출 점검(check.js --motion)이 읽는 값. 시각은 GSAP 시계라 느린 PC에서도 설계한 길이가 그대로 나온다 */
-  const timing = { intro: 0, tin: 0 };
+  const timing = { intro: 0, tin: 0, links: [] };
   /* 막 만든 tween은 첫 틱 전까지 isActive()가 false라, 직접 끝남 표시(_done)로 판단 */
   const animating = () => introLock || (busy && !busy._done && busy.progress() < 1) || (drive && !drive._done);
   function playStep(k) {
@@ -396,8 +520,16 @@
     if (RM) { drive.progress(1); }
     step = k; ui();
   }
+  /* 처음 열 때: 한 줄이 먼저 그어지기 시작하고, 그 위로 표지 글이 올라옴 */
+  function opening(n, t0) {
+    const start = () => { if (cur !== n || !introLock) return; introLock = false; timing.intro = gsap.globalTimeline.time() - t0; playStep(0); };
+    if (!sig) return start();
+    sigGo(n, 'first', 0);
+    gsap.delayedCall(.35 / SPEED, start);
+  }
   function enter(n, dir, instant) {
     const prev = cur; cur = n;
+    if (unlink) unlink();
     /* BG.persist: 모든 장이 한 캔버스에 늘 보이는 테마(줌 캔버스) — 장을 숨기지 않고 테마가 맡음 */
     if (!BG.persist) slides.forEach((s, j) => { if (j !== n && j !== prev) { s.classList.remove('on'); gsap.set(s, { autoAlpha: 0 }); } });
     else slides.forEach((s, j) => { if (j !== n) s.classList.remove('on'); });
@@ -416,9 +548,10 @@
       if (n === 0 && prev === -1 && BG.intro) {
         const t0 = gsap.globalTimeline.time();
         introLock = true;
-        busy = paced(() => BG.intro(() => { introLock = false; timing.intro = gsap.globalTimeline.time() - t0; sigGo(n, 'first', .2); playStep(0); }));
+        busy = paced(() => BG.intro(() => opening(n, t0)));
         ui(); return;
       }
+      if (n === 0 && prev === -1 && !instant) { introLock = true; opening(n, gsap.globalTimeline.time()); ui(); return; }
       if (prev === -1 && !instant) sigGo(n, 'first', .3);
       gsap.delayedCall(0, () => playStep(0));
       ui(); return;
@@ -427,6 +560,7 @@
     const T = gsap.timeline({ onComplete() { this._done = true; Aold.classList.remove('on'); if (!BG.persist) gsap.set(Aold, { autoAlpha: 0, clearProps: 'transform,filter' }); } });
     const tin = Math.max(.35, Math.min(travel * .55, 1.6));
     T.call(() => { B.classList.add('on'); }, null, tin);
+    if (dir > 0) link(T, Aold, B, tl, tin);
     sigGo(n, 'move', BG.persist ? travel : tin);
     /* 장 바꿈: 테마의 DeckBG.swap(T, 나가는 장, 들어오는 장, 방향, 들어올 시각)이 있으면 그것으로 */
     if (BG.swap) BG.swap(T, Aold, B, dir, tin);
@@ -447,7 +581,7 @@
   }
   function jump(n) {
     n = Math.max(0, Math.min(N - 1, n));
-    if (busy) busy.kill(); if (drive) drive.kill(); busy = drive = null;
+    if (busy) busy.kill(); if (drive) drive.kill(); busy = drive = null; introLock = false;
     slides.forEach(s => { s.classList.remove('on'); if (!BG.persist) gsap.set(s, { autoAlpha: 0, y: 0 }); });
     cur = -2; enter(n, 1, true);
   }
@@ -461,6 +595,8 @@
   function skip() {
     if (busy && busy.progress() < 1) busy.progress(1);
     if (drive) drive.progress(1);
+    introLock = false;                     // 오프닝 도중이면 뒤따라 올 첫 재생도 취소
+    if (unlink) unlink();
     const tl = build(cur); tl.progress(1); step = tl._steps;
     $$('[data-a]', slides[cur]).forEach(el => el._finish && el._finish());
     ui();

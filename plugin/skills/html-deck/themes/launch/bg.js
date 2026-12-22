@@ -82,7 +82,7 @@ void main(){
     intro(done) {
       if (!ok || frozen() || window.DECK.intro === false) { U.ring = 1; U.open = 1; done(); return null; }
       const tl = gsap.timeline();
-      tl.call(done, null, 2.3);  /* 빛이 거의 다 열렸을 때 제목 시작 */
+      tl.call(done, null, 1.95);  /* 빛이 거의 다 열렸을 때 한 줄이 그어지고, 뒤따라 제목 시작 */
       U.ring = 0; U.open = .05;
       tl.to(U, { ring: 1.6, duration: MO.base, ease: MO.exit }, .2)
         .to(U, { open: 1, duration: MO.cam, ease: MO.settle }, .9)

@@ -44,6 +44,12 @@ slides:
       - {title: 다음 단계, text: 이전 조건과 일정}
     current: 1
 
+  - layout: section
+    no: "01"
+    title: 무엇이 달라졌나
+    lead: 기술 한눈에 보기
+    notes: 목차의 첫 항목이 사라지지 않고 이 장의 제목으로 이어집니다.
+
   - layout: big
     kicker: 처리 속도
     value: "3.2"
