@@ -27,9 +27,9 @@ try:
 except ImportError:
     yaml = None
 
-THEMES = ['stage', 'keynote', 'launch', 'glass', 'zoom', 'classic', 'briefing', 'grid', 'data', 'editorial', 'tree', 'treelite', 'field', 'orbit', 'voyage', 'basic']
+THEMES = ['stage', 'keynote', 'launch', 'glass', 'zoom', 'classic', 'briefing', 'grid', 'data', 'editorial', 'tree', 'treelite', 'field', 'orbit', 'voyage', 'breeze', 'basic']
 DARK = {'stage', 'keynote', 'launch', 'glass', 'tree', 'treelite', 'field', 'orbit', 'voyage', 'basic', 'data'}
-BG = {'classic': '#FFFFFF', 'briefing': '#F5F1E8', 'grid': '#F2EEE6', 'data': '#0A1320', 'treelite': '#03060D', 'field': '#04110C', 'orbit': '#000000', 'voyage': '#0A0D1C', 'editorial': '#F4F0E6', 'zoom': '#F6F2EA', 'keynote': '#000000', 'launch': '#000000',
+BG = {'classic': '#FFFFFF', 'briefing': '#F5F1E8', 'breeze': '#FBFCFD', 'grid': '#F2EEE6', 'data': '#0A1320', 'treelite': '#03060D', 'field': '#04110C', 'orbit': '#000000', 'voyage': '#0A0D1C', 'editorial': '#F4F0E6', 'zoom': '#F6F2EA', 'keynote': '#000000', 'launch': '#000000',
       'glass': '#070A16', 'stage': '#0A0E1A', 'tree': '#020409', 'basic': '#070A14'}
 HOVER = {'classic': 'light', 'editorial': 'light', 'zoom': 'light', 'briefing': 'light'}   # 나머지는 full (theme.json 과 같게)
 
