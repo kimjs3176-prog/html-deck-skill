@@ -44,7 +44,7 @@
     document.title = '발표자 보기 — ' + document.title;
     const $ = s => root.querySelector(s);
     const [fNow, fNext] = root.querySelectorAll('iframe');
-    let cur = 0, t0 = Date.now(), paused = 0, pauseAt = 0, fs = 34, buf = '';
+    let cur = 0, t0 = Date.now(), paused = 0, pauseAt = 0, fs = 34, buf = '', bufT = 0;
     const ready = new Set();
     [fNow, fNext].forEach(f => f.addEventListener('load', () => { ready.add(f); setTimeout(paint, 400); setTimeout(paint, 1500); }));
     function paint() {
@@ -68,8 +68,8 @@
     addEventListener('message', e => { const d = e.data; if (mine(d) && d.t === 'state') { $('.link').textContent = ''; show(d.n); } });
     if (bc) bc.onmessage = e => { const d = e.data; if (mine(d) && d.t === 'state') show(d.n); };
     addEventListener('keydown', e => {
-      if (/^[0-9]$/.test(e.key)) { buf += e.key; return; }
-      if (e.key === 'Enter' && buf) { e.preventDefault(); cmd('jump', +buf - 1); buf = ''; return; }
+      if (/^[0-9]$/.test(e.key)) { buf += e.key; clearTimeout(bufT); bufT = setTimeout(() => { buf = ''; }, 2500); return; }
+      if (e.key === 'Enter' && buf) { e.preventDefault(); clearTimeout(bufT); cmd('jump', +buf - 1); buf = ''; return; }
       if (e.key === 'ArrowRight' && e.shiftKey) { e.preventDefault(); cmd('skip'); }
       else if (['ArrowRight', 'PageDown', ' ', 'Enter', 'ArrowDown'].includes(e.key)) { e.preventDefault(); cmd('next'); }
       else if (['ArrowLeft', 'PageUp', 'Backspace', 'ArrowUp'].includes(e.key)) { e.preventDefault(); cmd('prev'); }
@@ -88,7 +88,8 @@
       const d = new Date(); $('.clk').textContent = two(d.getHours()) + ':' + two(d.getMinutes());
     }, 500);
     if (!opener && !bc) $('.link').textContent = '발표 창과 연결되지 않았습니다 — 발표 창에서 P 키로 여세요';
-    show(+(QS.get('s') || 1) - 1);
+    const rawS = Number(QS.get('s'));
+    show(Number.isFinite(rawS) ? Math.trunc(rawS) - 1 : 0);
     /* 발표 창에 지금 상태를 물어봄 */
     const hello = { t: 'hello' }; send(opener, hello); cast({ t: 'hello' });
     return;

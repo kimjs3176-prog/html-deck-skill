@@ -4,7 +4,7 @@
 초안(원문)의 성격(보고·제안·성과·기술 공개·교육·강연·시연·개인 발표)과 분량(글자 수·요점 수·숫자·표)을 읽고,
 이 스킬의 기준(references/THEMES.md · STRUCTURE.md) 안에서 그 자료에 맞는 템플릿을 만든다.
 
-맞춤 템플릿은 새 테마가 아니다. 9개 테마 중 하나를 바탕(base)으로 두고 색·연출 속도·오버 단계·분량 기준만
+맞춤 템플릿은 새 테마가 아니다. 17개 테마 중 하나를 바탕(base)으로 두고 색·연출 속도·오버 단계·분량 기준만
 정한다. 그래서 바탕 테마의 연출 세 겹·시그니처 한 줄·한 장 한 누름·점검 기준을 그대로 지킨다.
 
     python3 scripts/tailor.py 초안.hwpx                         # 진단만 보기
@@ -29,9 +29,9 @@ except ImportError:
 
 THEMES = ['stage', 'keynote', 'launch', 'glass', 'zoom', 'classic', 'briefing', 'grid', 'data', 'editorial', 'tree', 'treelite', 'field', 'orbit', 'voyage', 'breeze', 'motion', 'maker', 'basic']
 DARK = {'stage', 'keynote', 'launch', 'glass', 'tree', 'treelite', 'field', 'orbit', 'voyage', 'motion', 'basic', 'data'}
-BG = {'classic': '#FFFFFF', 'briefing': '#F5F1E8', 'breeze': '#FBFCFD', 'motion': '#262C39', 'maker': '#FAFAF8', 'grid': '#F2EEE6', 'data': '#0A1320', 'treelite': '#03060D', 'field': '#04110C', 'orbit': '#000000', 'voyage': '#0A0D1C', 'editorial': '#F4F0E6', 'zoom': '#F6F2EA', 'keynote': '#000000', 'launch': '#000000',
+BG = {'classic': '#FFFFFF', 'briefing': '#F5F1E8', 'breeze': '#FBFCFD', 'motion': '#262C39', 'maker': '#FAFAF8', 'grid': '#F2EEE6', 'data': '#0A1320', 'treelite': '#020409', 'field': '#04110C', 'orbit': '#000000', 'voyage': '#0A0D1C', 'editorial': '#F4F0E6', 'zoom': '#F6F2EA', 'keynote': '#000000', 'launch': '#000000',
       'glass': '#070A16', 'stage': '#0A0E1A', 'tree': '#020409', 'basic': '#070A14'}
-HOVER = {'classic': 'light', 'editorial': 'light', 'zoom': 'light', 'briefing': 'light', 'maker': 'light'}   # 나머지는 full (theme.json 과 같게)
+HOVER = {'classic': 'light', 'editorial': 'light', 'zoom': 'light', 'briefing': 'light', 'voyage': 'light', 'maker': 'light'}   # 나머지는 full (theme.json 과 같게)
 
 # 템플릿이 덮어쓸 수 있는 토큰 (THEMES.md 필수·선택 토큰 중 색·모양만. 여백·글 크기 위계는 바꾸지 않는다)
 TOKENS = ('--ink --ink2 --mute --line --line2 --card --card-line --card-shadow --chip --on-ac --title-weight --radius '

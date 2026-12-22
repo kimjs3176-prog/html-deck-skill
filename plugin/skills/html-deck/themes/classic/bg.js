@@ -27,11 +27,14 @@
       crumbs = all.map(s => { if (s.dataset.layout === 'section') k++; return k; });
       const parts = $('#cl .parts');
       if (parts && secs.length >= 2) {
-        parts.innerHTML = secs.map((o, j) => {
+        parts.textContent = '';
+        secs.forEach((o, j) => {
           const no = (o.s.querySelector('.no') || {}).textContent || String(j + 1).padStart(2, '0');
-          const t = (o.s.querySelector('.title') || {}).textContent || o.s.dataset.title;
-          return `<li><b>${no.trim()}</b><span>${t.trim()}</span></li>`;
-        }).join('');
+          const t = (o.s.querySelector('.title') || {}).textContent || o.s.dataset.title || '';
+          const li = document.createElement('li'), b = document.createElement('b'), sp = document.createElement('span');
+          b.textContent = no.trim(); sp.textContent = t.trim();
+          li.append(b, sp); parts.appendChild(li);
+        });
       }
       gsap.set('#cl .panel', { clipPath: P.none });
       gsap.set('#cl .band', { clipPath: B.none });
@@ -55,7 +58,9 @@
         const show = plain && sec && lay !== 'question';
         if (show) {
           const no = (sec.s.querySelector('.no') || {}).textContent || '';
-          cr.innerHTML = `<b>${no.trim()}</b>${(sec.s.querySelector('.title') || {}).textContent || ''}`;
+          const b = document.createElement('b');
+          b.textContent = no.trim();
+          cr.replaceChildren(b, (sec.s.querySelector('.title') || {}).textContent || '');
         }
         gsap.to(cr, { autoAlpha: show ? 1 : 0, x: show ? 0 : 20, duration: d * .6, delay: show ? d * .4 : 0, overwrite: 'auto' });
       }
