@@ -1,5 +1,6 @@
 """초안 → 뼈대: 번호 목록 · 시기 · 바뀐 수 · 단위를 원문 뜻대로 읽는지.  python3 -m pytest tests"""
 import os
+import re
 import sys
 
 import pytest
@@ -696,3 +697,19 @@ def test_weekly_budget_and_option_review_drafts():
     assert by['후보 비교']['columns'] == ['구분', '장점', '단점'] and by['후보 비교']['rows'][1] == ['B 도구', '쓰기 쉽다', '서버가 멀다']
     assert by['평가 결과']['chart']['series'][0]['data'] == [82, 74, 69]
     assert [x['name'] for x in by['예산']['chart']['series']] == ['2026년', '2027년']
+
+
+def test_english_units_formula_and_sum_drafts():
+    deck, _ = draft.make_deck(draft.read_md('# Rooftop Garden\n\n## Why now\n- Summer roof temperature reaches 62°C\n- Cooling costs rose 18% in two years\n\n## Plan\nA 300 m² garden with raised beds.\n\n'
+                                            '## Timeline\n- March: design and permits\n- April to May: construction\n- June: opening\n\n## Decision needed\nApprove the design budget by March 15.\n'))
+    by = {s.get('title'): s for s in deck['slides']}
+    assert 'Contents' in by and 'Thank you' in by and not re.search('[가-힣]', str([{k: v for k, v in s.items()} for s in deck['slides']]))
+    assert [(i['value'], i['unit'], i['label']) for i in by['Why now']['items']] == [('62', '°C', 'Summer roof temperature'), ('18', '%', 'Cooling costs')]
+    assert [i['when'] for i in by['Timeline']['items']] == ['March', 'April to May', 'June'] and any(s.get('unit') == 'm²' for s in deck['slides'])
+
+    deck, _ = draft.make_deck(draft.read_md('# 조사\n\n## 광합성이란?\n빛으로 이산화탄소와 물을 포도당과 산소로 바꾸는 과정이다.\n\n> 이산화탄소 + 물 → 포도당 + 산소\n\n## 나이대별 만족도(점)\n- 20대 65\n- 30대 70\n- 40대 74\n\n'
+                                            '## 자금 계획\n- 필요 자금 3억원: 개발 1억 2,000만원, 마케팅 1억원, 운영 8,000만원\n'))
+    a, b, c = [s for s in deck['slides'] if s['layout'] in ('big', 'chart', 'stats')]
+    assert a['kicker'] == '광합성이란?' and a['title'].startswith('이산화탄소') and a['lead'].startswith('빛으로')
+    assert b['title'] == '나이대별 만족도' and b['chart']['unit'] == '점' and b['chart']['series'][0]['data'] == [65, 70, 74]
+    assert c['title'] == '필요 자금 3억원' and [i['label'] for i in c['items']] == ['개발', '마케팅', '운영']

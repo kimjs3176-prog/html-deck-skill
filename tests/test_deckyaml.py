@@ -51,3 +51,10 @@ def test_same_field_twice_is_reported(tmp_path):
     got = []
     make(tmp_path, 'slides:\n  - layout: cover\n    title: 가\n    title: 나\n', got.append)
     assert len([w for w in got if '두 번' in w and '4줄' in w]) == 1
+
+
+def test_question_marks_commas_and_hashes_stay_in_the_text():
+    """한 줄 묶음의 물음표·쉼표, 낱말에 붙은 '#' 은 글이다. 줄 앞이나 빈칸이 뒤따르는 '#' 은 설명."""
+    assert deckyaml.load('{title: 시작할까요?, value: 1,250, text: 물, 흙, 볕, unit: 명}') == {'title': '시작할까요?', 'value': '1,250', 'text': '물, 흙, 볕', 'unit': '명'}
+    assert deckyaml.load('[왜?, 1, 2]') == ['왜?', 1, 2]
+    assert deckyaml.load('accent: #FF7A00\ntitle: 우리의 #1 목표   # 설명\n#주석\nitems:\n  - 가나\n  #- 다라\n  - #태그\n') == {'accent': '#FF7A00', 'title': '우리의 #1 목표', 'items': ['가나', '#태그']}

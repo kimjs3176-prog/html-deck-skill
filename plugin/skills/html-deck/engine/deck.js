@@ -12,6 +12,7 @@
   'use strict';
   const QS = new URLSearchParams(location.search);
   const CFG = window.DECK || {};
+  const L = (ko, en) => (CFG.lang ? en : ko);      /* 영어 덱(lang: en)의 안내 글 */
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
   const stage = $('#stage'), slides = $$('.slide'), N = slides.length;
@@ -510,7 +511,7 @@
   function build(i) {
     if (tls[i]) return tls[i];
     /* 가운데 맞춤(-50%)은 비율로 못 박는다: 높이가 소수점이면 GSAP 이 픽셀로 읽었다가 움직임이 끝날 때 0 으로 되돌려 상자가 처진다 */
-    [['.ig-branch :is(.bn,.bl,.bt.r),.ig-cycle .cc', -50], ['.ig-branch .bt:not(.r)', 0]].forEach(([q, y]) => { const el = $$(q, slides[i]); if (el.length) gsap.set(el, { xPercent: -50, yPercent: y, x: 0, y: 0 }); });
+    [['.ig-branch :is(.bn,.bt.r),.ig-cycle .cc', -50], ['.ig-branch .bl', -100], ['.ig-branch .bt:not(.r)', 0]].forEach(([q, y]) => { const el = $$(q, slides[i]); if (el.length) gsap.set(el, { xPercent: -50, yPercent: y, x: 0, y: 0 }); });
     const s = slides[i], tl = gsap.timeline({ paused: true });
     const els = $$('[data-a]', s);
     els.forEach(el => gsap.set(el, { autoAlpha: 0 }));
@@ -784,13 +785,13 @@
   function ui() {
     if (pg) pg.innerHTML = buf ? `<b>${buf}</b> ▸ Enter` : `<b>${String(cur + 1).padStart(2, '0')}</b> / ${String(N).padStart(2, '0')}`;
     if (bar) bar.style.transform = `scaleX(${(cur + 1) / N})`;
-    if (notes && notes.classList.contains('on')) notes.innerHTML = slides[cur]?.dataset.notes || '<i>메모 없음</i>';
+    if (notes && notes.classList.contains('on')) notes.innerHTML = slides[cur]?.dataset.notes || `<i>${L('메모 없음', 'No notes')}</i>`;
     $$('#menu li').forEach((li, j) => li.classList.toggle('cur', j === cur));
   }
   if (menu) {
     const h4 = document.createElement('h4');
     const kbd = document.createElement('kbd'); kbd.className = 'kbd kbd-sm'; kbd.textContent = 'M';
-    h4.append('빠른 이동 ', kbd);
+    h4.append(L('빠른 이동 ', 'Go to slide '), kbd);
     const ol = document.createElement('ol');
     slides.forEach((s, j) => {
       const li = document.createElement('li'), b = document.createElement('b');
@@ -836,7 +837,7 @@
     }, { passive: true });
     /* 세로로 든 휴대전화: 장이 작게 보이므로 돌려 보라고 한 번 알림 */
     if (!QS.has('still') && innerHeight > innerWidth && innerWidth < 900) {
-      const tip = document.createElement('button'); tip.id = 'turn'; tip.type = 'button'; tip.textContent = '가로로 돌리면 크게 보입니다 · 옆으로 밀어 넘기기';
+      const tip = document.createElement('button'); tip.id = 'turn'; tip.type = 'button'; tip.textContent = L('가로로 돌리면 크게 보입니다 · 옆으로 밀어 넘기기', 'Rotate for a larger view · Swipe to move');
       const off = () => tip.remove();
       tip.onclick = () => {
         off();

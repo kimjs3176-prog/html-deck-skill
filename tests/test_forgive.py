@@ -1,5 +1,6 @@
 """뜻이 분명한 다른 표기는 맞춰 읽고, 분명하지 않으면 고치는 법을 알린다."""
 import os
+import re
 import sys
 
 import pytest
@@ -66,3 +67,26 @@ def test_title_only_cards_are_numbered_without_warnings(tmp_path):
     h, got = make(tmp_path, '{layout: cards, title: 할 일, cards: [하나, 둘, 셋]}')
     assert got == [] and '>01<' in h and '>03<' in h and 'n3 bare' in h
     assert 'bare' not in make(tmp_path, '{layout: cards, cards: [{title: 가, text: 나}, 다]}')[0]
+
+
+def test_infographic_names_are_understood():
+    g = T('{layout: gantt, months: [1월, 2월], tasks: [{label: 조사, start: 1, end: 2}]}')
+    assert g['cols'] == ['1월', '2월'] and g['rows'] == [{'name': '조사', 'from': 1, 'to': 2}]
+    v = T('{layout: versus, before: 전, after: {title: 후}, items: [{name: 시간, before: 30, after: 12}]}')
+    assert (v['left'], v['right'], v['rows']) == ({'name': '전'}, {'name': '후'}, [{'label': '시간', 'left': 30, 'right': 12}])
+    b = T('{layout: branch, question: 다 있나요?, branches: [{name: 예, items: [접수]}, {name: 아니오, items: [보완]}]}')
+    assert b['ask'] == '다 있나요?' and b['paths'][1] == {'label': '아니오', 'steps': ['보완']}
+    assert T('{layout: hierarchy, root: 단장, children: [{name: 총괄, members: [예산]}]}')['groups'] == [{'title': '총괄', 'items': ['예산']}]
+
+
+def test_english_deck_has_no_korean_words(tmp_path):
+    slide = '{layout: versus, title: Before and after the garden, left: Today, right: With garden, rows: [{label: Cooling cost, left: 21000, right: 16000, unit: USD}]}\n' \
+            '  - {layout: steps, title: Where the project stands today, items: [{when: March, title: Design and permits, status: done}, {when: June, title: Opening, status: next}]}'
+    def page(t):
+        (tmp_path / 'e.yaml').write_text(t, encoding='utf-8')
+        return open(build.build(str(tmp_path / 'e.yaml'), str(tmp_path / 'e.html'), 'classic', warn=lambda m: None)[0], encoding='utf-8').read()
+    h = page('title: Garden\nslides:\n  - ' + slide + '\n')
+    body = h[h.index('<section'):h.index('<div id="hud">')]
+    assert '<html lang="en"' in h and '"lang": "en"' in h and not re.search('[가-힣]', body) and '>Metric<' in body and '>Done<' in body
+    h = page('title: Garden\nlang: ko\nslides:\n  - ' + slide + '\n')
+    assert '<html lang="ko"' in h and '>비교 항목<' in h

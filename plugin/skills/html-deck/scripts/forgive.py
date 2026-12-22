@@ -25,7 +25,7 @@ FIELD = {
 TITLE = {'title': ('name', 'label', 'heading'), 'text': ('desc', 'description', 'body', 'detail')}
 LABEL = {'value': ('number', 'num'), 'label': ('title', 'name'), 'desc': ('text', 'description', 'detail')}
 ITEM = {'cards': TITLE, 'steps': dict(TITLE, when=('date', 'time')), 'agenda': TITLE, 'stats': LABEL, 'plan': {'title': ('name', 'label'), 'points': ('items', 'list')},
-        'rings': LABEL, 'funnel': LABEL, 'cycle': TITLE, 'pyramid': TITLE, 'stairs': TITLE}
+        'rings': LABEL, 'funnel': LABEL, 'cycle': TITLE, 'pyramid': TITLE, 'stairs': TITLE, 'parts': TITLE, 'matrix': TITLE}
 CHART = {'column': 'bar', 'columns': 'bar', 'vertical': 'bar', 'horizontal': 'hbar', 'barh': 'hbar', 'area': 'line', 'lines': 'line', 'doughnut': 'donut'}
 SHAPE = {
     'cards': 'cards: [{title: 제목, text: 설명}, …]', 'steps': 'items: [{when: 3월, title: 이름, text: 설명}, …]',
@@ -33,6 +33,17 @@ SHAPE = {
     'compare': 'before: {title: 전, items: [글]}, after: {title: 후, items: [글]}', 'table': 'columns: [가, 나], rows: [[1, 2], [3, 4]]',
     'chart': 'chart: {type: bar, labels: [가, 나], series: [{name: 이름, data: [1, 2]}]}', 'photos': 'photos: [{src: 사진.jpg, caption: 설명}]',
     'agenda': 'items: [가, 나, 다]', 'network': 'center: 가운데, nodes: [가, 나], links: [[가, 나]]', 'infographic': 'type: rings, items: [{value: 40, label: 이름}, …]',
+}
+
+
+# 인포그래픽 → {묶음 칸: 그 안의 {제 칸: 다른 이름들}}
+NAME = {'name': ('label', 'title')}
+INNER = {
+    'gantt': ({'cols': ('columns', 'months', 'labels'), 'rows': ('items', 'tasks')}, {'rows': dict(NAME, **{'from': ('start',), 'to': ('end',), 'text': ('desc',)})}),
+    'lanes': ({'cols': ('columns', 'steps'), 'rows': ('lanes', 'items')}, {'rows': NAME}),
+    'versus': ({'left': ('before', 'a'), 'right': ('after', 'b'), 'rows': ('items',)}, {'rows': {'label': ('name', 'title'), 'left': ('before', 'a'), 'right': ('after', 'b')}}),
+    'branch': ({'ask': ('question',), 'paths': ('branches', 'items')}, {'paths': {'label': ('name', 'title', 'when'), 'steps': ('items',), 'text': ('desc',)}}),
+    'hierarchy': ({'groups': ('children', 'items'), 'top': ('root',)}, {'groups': dict(TITLE, items=('children', 'members'))}),
 }
 
 
@@ -144,6 +155,18 @@ def tidy(s):
         ps = s['photos'] if isinstance(s['photos'], list) else [s['photos']]
         s['photos'] = [rename(dict(p), {'src': ('image', 'photo', 'file', 'url', 'path'), 'caption': ('title', 'text', 'label')}) if isinstance(p, dict) else p for p in ps]
     kind = s.get('type') if lay == 'infographic' else lay
+    if lay == 'infographic' and kind in INNER:
+        top, inner = INNER[kind]
+        rename(s, top)
+        for key, table in inner.items():
+            if isinstance(s.get(key), list):
+                s[key] = [rename(dict(x), table) if isinstance(x, dict) else x for x in s[key]]
+        if kind == 'versus':
+            for k in ('left', 'right'):
+                if isinstance(s.get(k), dict):
+                    s[k] = rename(dict(s[k]), NAME)
+                elif s.get(k) not in (None, ''):
+                    s[k] = {'name': str(s[k])}
     if kind in ITEM:
         key = 'cards' if lay == 'cards' else 'items'
         v = s.get(key)

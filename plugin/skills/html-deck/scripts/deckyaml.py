@@ -2,6 +2,7 @@
 
 보통의 YAML 읽기는 10:30 을 630 으로, 3.10 을 3.1 로, +15 를 15 로, 010 을 8 로 바꾼다.
 화면에 나오는 글이 바뀌면 안 되므로 숫자는 쓴 모양을 함께 들고 다니고, 시각은 글자로 읽는다.
+한 줄 묶음 {title: 시작할까요?, value: 1,250} 의 물음표와 쉼표, '우리의 #1 목표' 의 # 도 글로 읽는다.
 """
 import re
 
@@ -32,8 +33,67 @@ class Float(float):
         return format(float(self), spec) if spec else self.raw
 
 
+END = '\0 \t\r\n\x85\u2028\u2029'
+
+
 class Loader(yaml.SafeLoader):
     warn = None
+    text = ''
+
+    def _remark(self):
+        """'#' 뒤가 빈칸이면 설명, 붙어 있으면('#1' '#해시태그') 글."""
+        return self.peek() == '#' and self.peek(1) in END + '#'
+
+    def _hash_text(self):
+        """'accent: #FF7A00' · 'title: #1 전략' 처럼 값이 '#' 로 시작하는 자리인가."""
+        line = self.text[:self.index].rsplit('\n', 1)[-1]
+        return self.peek() == '#' and not self._remark() and bool(re.search(r'(?::|^\s*-|[\[,])\s*$', line)) and line.endswith((' ', '[', ','))
+
+    def scan_to_next_token(self):
+        while self.peek() == ' ':
+            self.forward()
+        if not self._hash_text():
+            super().scan_to_next_token()
+
+    def check_plain(self):
+        return self._hash_text() or super().check_plain()
+
+    def scan_plain(self):
+        """PyYAML 의 것과 같되 { } 안의 '?' 와 낱말 앞의 '#' 을 글로 둔다."""
+        chunks, spaces, indent = [], [], self.indent + 1
+        start = end = self.get_mark()
+        while not self._remark():
+            n = 0
+            while True:
+                ch = self.peek(n)
+                if ch in END or ch == ':' and self.peek(n + 1) in END + (',[]{}' if self.flow_level else '') or self.flow_level and ch in ',[]{}':
+                    break
+                n += 1
+            if not n:
+                break
+            self.allow_simple_key = False
+            chunks += spaces + [self.prefix(n)]
+            self.forward(n)
+            end = self.get_mark()
+            spaces = self.scan_plain_spaces(indent, start)
+            if not spaces or not self.flow_level and self.column < indent or self.peek() == '#' and '\n' in self.text[end.index:self.index]:      # 줄 앞의 '#' 은 늘 설명
+                break
+        return yaml.ScalarToken(''.join(chunks), True, start, end)
+
+
+def _rejoin(loader, node):
+    """{value: 1,250, title: 물, 흙} 에서 쉼표 때문에 떨어져 나간 조각을 앞 값에 다시 붙인다."""
+    out = []
+    for k, v in node.value:
+        bare = isinstance(k, yaml.ScalarNode) and k.style is None and isinstance(v, yaml.ScalarNode) and v.value == '' and v.style is None \
+            and not loader.text[k.end_mark.index:].lstrip().startswith(':')
+        if bare and out and isinstance(out[-1][1], yaml.ScalarNode) and out[-1][1].style is None and out[-1][1].value != '':
+            k0, v0 = out[-1]
+            t = re.sub(r'\s+', ' ', loader.text[v0.start_mark.index:k.end_mark.index])
+            out[-1] = (k0, yaml.ScalarNode('tag:yaml.org,2002:str', t, v0.start_mark, k.end_mark))
+        else:
+            out.append((k, v))
+    node.value = out
 
 
 def _num(loader, node):
@@ -55,6 +115,8 @@ def _num(loader, node):
 
 
 def _map(loader, node, deep=False):
+    if node.flow_style:
+        _rejoin(loader, node)
     seen = {}
     for k, _ in node.value:
         name = getattr(k, 'value', None)
@@ -98,7 +160,7 @@ def load(text, warn=None):
     loader = None
     try:
         loader = Loader(text)
-        loader.warn = warn
+        loader.warn, loader.text = warn, text
         return loader.get_single_data()
     except yaml.YAMLError as e:
         raise DeckYamlError(_why(e, text)) from None

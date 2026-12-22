@@ -447,7 +447,7 @@ svg .cmt { fill: none !important; stroke: var(--flow, var(--ac2)) !important; st
 .ig-branch .be { height: 200px; margin: -100px 0 0 -100px; border-radius: 50%; background: var(--ac1); display: flex; align-items: center; justify-content: center; text-align: center; padding: 20px; }
 .ig-branch .be h3 { color: var(--on-ac); font-size: 34px; font-weight: 900; }
 .ig-branch .be h3.long { font-size: 25px; text-wrap: balance; }
-.ig-branch .bl { transform: translate(-50%, -50%); font-size: 34px; font-weight: 900; color: var(--ac1); text-align: center; }
+.ig-branch .bl { transform: translate(-50%, -100%); font-size: 34px; line-height: 1.1; font-weight: 900; color: var(--ac1); text-align: center; }
 .ig-branch .bt { transform: translateX(-50%); font-size: 22px; line-height: 1.38; color: var(--ink2); }
 .ig-branch .bt.r { transform: translate(-50%, -50%); font-size: 27px; }
 /* 역할 레인 */
@@ -703,4 +703,5 @@ html.black:not(.presenter):not(.embed)::after { content: ""; position: fixed; in
 .bui .phases > div.on { color: var(--ink); }
 .bui .phases small { display: block; font-size: 18px; font-weight: 600; color: var(--ink2); margin-bottom: 2px; font-variant-numeric: tabular-nums; }
 .bui.done .hd span::after { content: " · 완공"; color: var(--ac1); }
+  html:not([lang=ko]) .bui.done .hd span::after { content: " · complete"; }
 html.print .bld, html.flat .bld { animation: none; }

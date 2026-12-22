@@ -967,7 +967,7 @@ def tidy_units(units, name=''):
 
 
 # ---------------------------------------------------------------- 3. 단위 → 레이아웃
-UNITS = ('% 퍼센트 %p 배 건 명 인분 개사 개소 개교 개국 개월 개 곳 원 천원 만원 백만원 천만원 억원 조원 억 조 톤 t kg g km cm mm m ha ㎡ ㎥ 평 년 주 일 '
+UNITS = ('% 퍼센트 %p 배 건 명 인분 개사 개소 개교 개국 개월 개 곳 원 천원 만원 백만원 천만원 억원 조원 억 조 톤 t kg g km cm mm m m² m³ km² cm² ℃ °C ha ㎡ ㎥ 평 년 주 일 '
          '실 석 면 학급 강좌 과목 필지 시간 분기 분 초 회 점 위 종 호 대 권 편 쪽 가구 세대 농가 기업 팀 kW MW GWh MB GB TB').split()
 # 긴 단위부터 맞춰 '3개월' 이 '3개' 로 읽히지 않게, '백만 원' 처럼 띄어 쓴 돈 단위도 하나로
 UNIT = '(' + '|'.join(re.sub(r'원$', r'\\s?원', re.escape(u)) if len(u) > 1 and u.endswith('원') else re.escape(u)
@@ -997,9 +997,15 @@ def guess_icon(t):
     return 'star'
 
 
+def roomy(t, n):
+    """로마자 글은 한글의 절반 남짓한 폭 — 같은 자리에 더 많은 글자가 들어간다."""
+    return int(n * 1.7) if len(re.findall(r'[A-Za-z]', t)) > len(t) * .5 and not re.search(r'[가-힣]', t) else n
+
+
 def _split_head(t, n):
     """문장을 제목(최대 n자)과 나머지 설명으로 어긋남 없이 나눈다."""
     norm = re.sub(r'\s+', ' ', str(t)).strip()
+    n = roomy(norm, n)
     if len(norm) <= n:
         return norm, ''
     for sep in (' - ', ' — ', ' – ', ': ', '(', ', ', ' → ' if not re.search(r'\d\S*\s*→\s*\d', norm) else '\0', '으로 ', '하여 ', '하고 '):
@@ -1065,6 +1071,10 @@ def best_num(ns, t=''):
 
 def label_without(t, num):
     """숫자를 뺀 이름표. 숫자 뒤에 조사가 붙은 문장이면('폐기율이 12.4%로 목표를 넘음') 숫자 앞의 말만."""
+    if roomy(t, 10) > 10 and num[0] in t:      # 'Cooling costs rose 18% in two years' → 'Cooling costs'
+        en = re.sub(r'(?:\s+(?:reach(?:es|ed)?|rose|grew|fell|dropped|is|are|was|were|has|have|by|to|at|of|in|about|around|over|up|down|nearly|only|from|will|be))+$', '', t[:t.index(num[0])].rstrip(' $€£:('), flags=re.I).strip(' ,:-–—')
+        if 3 <= len(en) <= 36:
+            return en
     tag = re.match(r'^([가-힣A-Za-z][가-힣A-Za-z0-9· ]{0,11}?)\s*(?:[:：]|\s[—–-]\s)\s*\S', t)
     if tag:                                       # '수학: 14.2% 단축' → 수학
         return tag.group(1)
@@ -1103,6 +1113,7 @@ def lost_text(t, num, label):
 def clip(t, n):
     """낱말 중간에서 끊지 않고 n자까지. 문장이 여럿이면 들어가는 문장까지만."""
     t = re.sub(r'\s+', ' ', t).strip()
+    n = roomy(t, n)
     if len(t) <= n:
         return t
     cut = [m.end() for m in re.finditer(r'[.!?](?=\s)', t) if m.end() <= n]
@@ -1112,12 +1123,20 @@ def clip(t, n):
     return t[:k if k > n * .5 else n - 1].rstrip(' ,') + '…'
 
 
+MONTH = r'(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?'
+_MD = r'(?:' + MONTH + r'(?:\s+\d{1,2})?(?:,?\s+20\d\d)?|Q[1-4](?:\s+20\d\d)?|(?:Week|Day|Phase)\s+\d+)'
+WHEN_EN = re.compile(r'^(' + _MD + r'(?:\s*(?:to|[-–~])\s*(?:' + _MD + r'|\d{1,2}))?)\s*(?::|\s[–—-])\s*(\S.*)$')
+
+
 def when_of(t):
     """항목 앞(또는 끝 괄호)의 시기 → (시기, 나머지). '2027년 2분기: 설치' · '3월 채용' · '로봇 설치 (5월)'"""
     tidy = lambda w: re.sub(r'\s*([~∼–-])\s*', r'\1', re.sub(r'\s+', ' ', w)).strip()   # noqa: E731
     m = ORDER.match(t)
     if m:
         return tidy(m.group(1)), t[m.end():].strip()
+    m = WHEN_EN.match(t)
+    if m:
+        return tidy(m.group(1)), m.group(2).strip()
     m = WHEN.match(t)
     if m and t[m.end():].strip():
         return tidy((m.group(1) + ' ' if m.group(1) else '') + m.group(2)), t[m.end():].lstrip(' .:)-–').rstrip(' .:')
@@ -1144,9 +1163,14 @@ TAG = re.compile(r'^[(（\[]\s*([^()（）\[\]]{1,10})\s*[)）\]]\s*(\S.*)$')
 TASK = re.compile(r'^(.{2,}?)\s*[(（]\s*(?:담당\s*[:：]?\s*)?([^,()（）:：]{2,14}?)\s*(?:[,/]\s*([^()（）]*?(?:까지|월|일|중|초|말|\d{1,2}[./]\s?\d{1,2})[^()（）]*?))?\s*[)）]\s*\.?$')
 
 
-def value_rows(texts):
+def value_rows(texts, head=''):
     """'20대 65점' '30대 69점' … 처럼 줄마다 이름과 값 하나, 단위가 모두 같을 때 (넷 이상) → named_values 와 같은 모양"""
     got = [re.match(r'^(\S.{0,17}?)\s*(?:[:：]\s*|[(（]\s*|\s)(\d[\d,]*(?:\.\d+)?)\s*' + UNIT + r'\s*[)）]?\.?$', t.strip()) for t in texts]
+    own = re.search(r'[(（]\s*' + UNIT + r'\s*[)）]\s*$', head)      # '나이대별 만족도(점)' 아래의 '20대 65'
+    if own and 3 <= len(texts) <= 10 and all(texts):
+        bare = [re.fullmatch(r'(\S.{0,17}?)\s*[:：]?\s+(\d[\d,]*(?:\.\d+)?)', t.strip()) for t in texts]
+        if all(bare) and len({m.group(1) for m in bare}) == len(bare):
+            return '', [(m.group(1).strip(), m.group(2)) for m in bare], own.group(1)
     if not 4 <= len(got) <= 10 or not all(got) or len({m.group(3) for m in got}) != 1 or got[0].group(3) in ('일', '월', '년', '분기') or len({m.group(1) for m in got}) != len(got):
         return None
     return '', [(m.group(1).strip(), m.group(2)) for m in got], re.sub(r'\s', '', got[0].group(3))
@@ -1439,7 +1463,7 @@ def plan_unit(u, part):
                              rows=[[clip(m.group(1), 40), m.group(2)] + ([(m.group(3) or '-').strip()] if due else []) for m in tk], notes=notes), '할 일과 담당 → 표(table)'
 
     # 이름 붙은 값 셋 이상 → 가로 막대
-    nv = named_values(texts[0]) if len(texts) == 1 and not items[0]['sub'] else value_rows(texts) if not any(i['sub'] for i in items) else None
+    nv = named_values(texts[0]) if len(texts) == 1 and not items[0]['sub'] else value_rows(texts, head_ or part) if not any(i['sub'] for i in items) else None
     if not texts and len(u['paras']) == 1 and (head_ or part):      # '분야별로는 공원 81점, 교통 76점, … 순이었다'
         nv = named_values(u['paras'][0])
         if nv:
@@ -1457,8 +1481,8 @@ def plan_unit(u, part):
         if nv and nv[0]:
             head_, nv = f'{head_}: {nv[0]}', ('',) + nv[1:]
     if nv and not (nv[2] == '%' and len(nv[1]) <= 4):
-        t_ = short(head_ if head_ and head_ != part else nv[0] or part, 36)
-        return 'chart', dict({'kicker': short(part, 26)} if part and part != t_ else {}, layout='chart', title=t_,
+        t_ = short(re.sub(r'\s*[(（]\s*' + re.escape(nv[2]) + r'\s*[)）]\s*$', '', head_ if head_ and head_ != part else nv[0] or part), 36)
+        return 'chart', dict({'kicker': short(part, 26)} if part and not part.startswith(t_) else {}, layout='chart', title=t_,
                              chart={'type': 'hbar', 'labels': [n for n, _ in nv[1]], 'unit': nv[2], 'series': [{'name': clip(nv[0], 14) or t_, 'data': [number(v) for _, v in nv[1]]}],
                                     'highlight': max(range(len(nv[1])), key=lambda k: number(nv[1][k][1]))}, notes=notes), '이름 붙은 값 → 차트'
 
@@ -1618,6 +1642,14 @@ def plan_unit(u, part):
         bits = [b.strip(' .') for b in re.split(r',\s+', u['paras'][0])]
         if 3 <= len(bits) <= 4 and all(len(nums_in(b)) == 1 and len(b) <= 24 and re.search(re.escape(nums_in(b)[0][1]) + '$', b) for b in bits):
             return 'stats', dict(base if head_ else {}, layout='stats', title=headline(head_ or part), items=[number_item(b, nums_in(b)[0]) for b in bits], notes=notes), f'늘어놓은 숫자 {len(bits)}개 → stats'
+    # '필요 자금 3억원: 개발 1억 2,000만원, 마케팅 1억원, 운영 8,000만원' → 총액은 제목, 내역은 숫자
+    one = texts[0] if len(texts) == 1 and not items[0]['sub'] else u['paras'][0] if len(u['paras']) == 1 and not texts else ''
+    m = re.match(r'^([^:：]{2,24}\d[^:：]{0,8}?)\s*[:：—–]\s*(\S.*)$', one) if not u['tables'] else None
+    if m:
+        bits = [b.strip(' .') for b in re.split(r',\s+', m.group(2))]
+        if 2 <= len(bits) <= 4 and nums_in(m.group(1)) and all(len(nums_in(b)) == 1 and '원' in nums_in(b)[0][1] and len(b) <= 24 for b in bits):
+            t_ = m.group(1).strip()
+            return 'stats', dict({'kicker': str(head_ or part)} if (head_ or part) and (head_ or part) != t_ else {}, layout='stats', title=t_, items=[number_item(b, nums_in(b)[0]) for b in bits], notes=notes), '총액과 내역 → stats'
     # '방문자 23,410명 (지난주 21,900명), 가입 412명 (지난주 388명)' → 값과 괄호 속 설명
     if len(u['paras']) == 1 and not texts and not u['tables']:
         vs = [re.fullmatch(r'([가-힣A-Za-z][^\d()（）]{0,16}?)\s*(\d[\d,.]*)\s*' + UNIT + r'\s*[(（]([^()（）]{2,30})[)）]', b.strip(' .')) for b in re.split(r',\s+(?![^()（）]*[)）])', u['paras'][0])]
@@ -1717,11 +1749,13 @@ def plan_unit(u, part):
     if u['quotes'] and CITE.match(u['quotes'][0]):
         m = CITE.match(u['quotes'][0])
         return 'quote', dict(layout='quote', text=clip(m.group(1), 80).rstrip('.'), cite=m.group(2), notes=notes), '말한 사람이 있는 따옴표 → quote'
+    if u['quotes'] and len(u['paras']) == 1 and not texts and len(u['quotes'][0]) <= 40 and re.search(r'[→=＝]', u['quotes'][0]) and (head_ or part):      # 풀이와 식 하나
+        return 'big', dict(layout='big', kicker=str(head_ or part), title=u['quotes'][0], lead=clip(u['paras'][0], 110), notes=notes), '풀이와 식 → 한 문장 장(big)'
     if u['quotes']:
         return 'quote', dict(layout='quote', text=short(u['quotes'][0], 60), notes=notes), '인용 → quote'
     if u['paras'] and not head_:       # 제목 없는 글: 첫 문장이 제목, 다음 문장이 설명
         first, *rest = re.split(r'(?<=[^\d\s][.!?])\s+', u['paras'][0], maxsplit=1)
-        if len(first) > 44 and part:                # 첫 문장이 길면 자르지 않고 부 이름을 제목으로
+        if len(first) > roomy(first, 44) and part:                # 첫 문장이 길면 자르지 않고 부 이름을 제목으로
             return 'big', dict(layout='big', title=short(part, 36), lead=clip(u['paras'][0], 130), notes=notes), '긴 글 → 부 이름 + 설명(big)'
         title, u = clip(first, 44).rstrip('.'), dict(u, paras=rest)
     talk = TALK.match(head_ or (texts or [''])[0])
@@ -1767,6 +1801,8 @@ def headline(t, n=36):
     return s if len(s) <= n or len(s) <= 72 and SENT.search(s) and _split_head(s, n)[0].endswith('…') else short(s, n)
 
 
+EN_WORDS = {'목차': 'Contents', '감사합니다': 'Thank you', '개요': 'Overview', '주요 내용': 'Highlights', '때': 'When', '시간': 'Time', '내용': 'What', '할 일': 'Task', '담당': 'Owner', '기한': 'Due',
+            '상태': 'Status', '완료': 'Done', '남음': 'Open', '구분': 'Item', '번호': 'No.', '문헌': 'Reference', '질문': 'Question', '답': 'Answer', '문제': 'Problem', '보완': 'Fix'}
 GREET = re.compile(r'^(?:안녕하(?:세요|십니까)|반갑습니다)')
 BYE = re.compile(r'(?:연락|문의|회신|말씀|답장)\S*\s*(?:해\s*)?(?:주세요|주십시오|바랍니다|부탁드립니다)|^(?:이상입니다|감사합니다|고맙습니다)[.!]?$|감사합니다[.!]?$')
 
@@ -1874,6 +1910,14 @@ def make_deck(blocks, theme='stage', src=''):
         why.append('마무리 → ending')
     if bye:
         slides[-1]['notes'] = bye
+    if not re.search(r'[\u3040-\u30ff\u3400-\u9fff가-힣]', ' '.join(str(b[2]) for b in blocks)):      # 영어 문서: 스스로 넣은 말도 영어로
+        for s in slides:
+            for k in ('title', 'thanks'):
+                s[k] = EN_WORDS.get(s.get(k), s.get(k))
+            if s.get('columns'):
+                s['columns'] = [EN_WORDS.get(x, x) for x in s['columns']]
+            if s.get('rows') and isinstance(s['rows'][0], list):
+                s['rows'] = [[EN_WORDS.get(x, x) if isinstance(x, str) else x for x in row] for row in s['rows']]
     for s in slides:
         if s.get('kicker') and (s.get('kicker') == s.get('title') or s['kicker'].endswith('…')):      # 되풀이하거나 잘린 윗줄은 뺀다
             s.pop('kicker')

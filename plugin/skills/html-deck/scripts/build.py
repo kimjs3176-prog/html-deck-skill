@@ -436,7 +436,7 @@ def L_steps(s, c):
             raise DeckError(f'steps: status 는 {", ".join(STATUS)} 중 하나')
         if st in ('done', 'now'):
             last = k
-        pill = f'<span class="pill">{STATUS[st]}</span>' if st else ''
+        pill = f'<span class="pill">{builtin_text(STATUS[st])}</span>' if st else ''
         body += (f'<div class="st{" hot" if x.get("hot") else ""}{" s-" + st if st else ""}{mc}"{A("up", 1)}><i class="dot"></i>'
                  + (f'<div class="when">{rt(x.get("when"), False)}</div>' if x.get('when') else f'<div class="when">{k + 1:02d}</div>' if bare else '')
                  + f'<h3>{rt(x.get("title"))}</h3>' + (f'<p>{rt(x.get("text"))}</p>' if x.get('text') else '') + pill + mh + '</div>')
@@ -445,6 +445,31 @@ def L_steps(s, c):
         x2 = round(1000 * (last + .5) / len(it))
         rail = rail.replace('</svg>', f'<line class="done" x1="0" y1="3" x2="{x2}" y2="3" stroke="var(--ac1)" stroke-width="6" vector-effect="non-scaling-stroke"/></svg>')
     return head(s) + bd(f'<div class="tline{" bare" if bare else ""}{" long" if bare and max(len(plain_text(x.get("title") or "")) for x in it) > 8 else ""}{" has-status" if any(x.get("status") for x in it) else ""}" style="--n:{len(it)}">{rail}{body}</div>') + note(s, 2)
+
+
+# 스킬이 스스로 넣는 화면 글. 영어 덱(lang: en, 또는 화면 글에 한글이 하나도 없는 원고)에서는 영어로 바꾼다
+EN = {'완료': 'Done', '진행 중': 'In progress', '예정': 'Next', '계획': 'Planned', '알아두기': 'Good to know', '검색 결과': 'Result', '비교 항목': 'Metric',
+      '막대 길이는 같은 항목 안에서만 비교합니다.': 'Bars compare values within the same row only.', '항목별 비교': 'Side-by-side comparison', '구성': 'Structure', '지금': 'Now',
+      '기초': 'Foundation', '골조': 'Frame', '슬래브': 'Slabs', '외피': 'Envelope', '지붕': 'Roof', '조경·완공': 'Landscaping', '짓는 중': 'Building', '드래그 · 360° 항공 시점': 'Drag · 360° aerial view',
+      '차트 — ': 'Chart — ', ' 3D 모형': ' 3D model', '발표': 'Presentation'}
+LANG = ['ko']
+
+
+def builtin_text(ko):
+    return ko if LANG[0] == 'ko' else EN.get(ko, ko)
+
+
+def deck_lang(D, slides):
+    """원고의 lang, 없으면 화면에 나올 글(메모 제외)로 판단: 한글·한자·가나가 하나도 없고 영어 낱말이 있으면 en."""
+    if D.get('lang'):
+        v = str(D['lang']).strip().lower()
+        if not re.fullmatch(r'[a-z]{2,3}(-[a-z0-9]{2,8})*', v):
+            raise DeckError('lang 은 ko · en 같은 언어 부호')
+        return v
+    def said(x):
+        return ' '.join(said(v) for k, v in x.items() if k != 'notes') if isinstance(x, dict) else ' '.join(map(said, x)) if isinstance(x, list) else str(x)
+    t = said(slides) + str(D.get('title') or '')
+    return 'ko' if re.search(r'[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7a3]', t) or len(re.findall(r'[A-Za-z]{3,}', t)) < 12 else 'en'
 
 
 STATUS = {'done': '완료', 'now': '진행 중', 'next': '예정', 'plan': '계획'}
@@ -597,7 +622,7 @@ def L_chart(s, c):
         c.warn(f'chart: 조각이 {len(ch["labels"])}개라 읽기 어렵습니다 — 작은 것은 "기타"로 묶거나 hbar 로 바꾸세요')
     u = ch.get('unit') or ''
     say = '; '.join((f'{se["name"]}: ' if se.get('name') else '') + ', '.join(f'{lb} {v:g}{u}' if abs(v) < 1e6 else f'{lb} {v:,.0f}{u}' for lb, v in zip(ch['labels'], se['data'])) for se in ch['series'])
-    box = f'<div class="chartbox" role="img" aria-label="{attr("차트 — " + say)}" data-a="chart" data-step="1" data-chart="{attr(json.dumps(ch, ensure_ascii=False))}"></div>'
+    box = f'<div class="chartbox" role="img" aria-label="{attr(builtin_text("차트 — ") + say)}" data-a="chart" data-step="1" data-chart="{attr(json.dumps(ch, ensure_ascii=False))}"></div>'
     side = side_list(s, 2)
     cols = '1fr' if not side else ('1.35fr 1fr' if s.get('side', 'right') == 'right' else '1fr 1.35fr')
     inner = (box + side) if s.get('side', 'right') == 'right' else (side + box)
@@ -647,7 +672,7 @@ def L_screen(s, c):
     bar = f'<div class="bar"><i></i><i></i><i></i><span>{rt(s.get("url") or "", False)}</span></div>'
     tip = s.get('tip')
     tip = tip if isinstance(tip, dict) else {'text': tip} if tip else None
-    t = f'<div class="tip"{A("up", 2)}><h3>{rt(tip.get("title") or "알아두기", False)}</h3><p>{rt(tip.get("text"))}</p></div>' if tip else ''
+    t = f'<div class="tip"{A("up", 2)}><h3>{rt(tip.get("title") or builtin_text("알아두기"), False)}</h3><p>{rt(tip.get("text"))}</p></div>' if tip else ''
     return head(s) + bd(f'<div class="screen"><div class="win"{A("up")}>{bar}<div class="view"><div class="vi{"" if d else " wide"}">{img}{marks}</div></div></div><div class="how"><ol>{lis}</ol>{t}</div></div>') + note(s, 3)
 
 
@@ -661,7 +686,7 @@ def L_search(s, c):
         rows += f'<div class="row"{A("up", 2)}><span>{rt(x.get("label"), False)}</span><div>{rt(x.get("value"), False)}</div>{tr}</div>'
     res = ''
     if r:
-        res = (f'<div class="card deck result hot"{A("up", 2)}><div class="no">{rt(r.get("tag", "검색 결과"), False)}</div>'
+        res = (f'<div class="card deck result hot"{A("up", 2)}><div class="no">{rt(r.get("tag", builtin_text("검색 결과")), False)}</div>'
                f'<h3>{rt(r.get("title"))}</h3><div class="rows">{rows}</div></div>')
     q = attr(s.get('query', ''))
     bar = (f'<div class="sbar"{A("pop", 1)}><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>'
@@ -855,7 +880,7 @@ def ig_versus(s, c):
     ln = rt(L.get("name") if isinstance(L, dict) else L, False)
     rn = rt(R.get("name") if isinstance(R, dict) else R, False)
     head_ = (f'<div class="vh" role="row"{A("fade", 1)}>'
-             f'<div class="vn l" role="columnheader">{ln}</div><div class="vi" role="columnheader">비교 항목</div>'
+             f'<div class="vn l" role="columnheader">{ln}</div><div class="vi" role="columnheader">{builtin_text("비교 항목")}</div>'
              f'<div class="vn r" role="columnheader">{rn}</div></div>')
     out = []
     has_bars = False
@@ -889,8 +914,8 @@ def ig_versus(s, c):
                    + side(x.get('left'), unit, a / m * 100 if bars else None, 'l')
                    + f'<div class="vl" role="rowheader">{rt(x.get("label"), False)}</div>'
                    + side(x.get('right'), unit, b / m * 100 if bars else None, 'r') + mh + '</div>')
-    key = f'<p class="vk"{A("fade", 2)}>막대 길이는 같은 항목 안에서만 비교합니다.</p>' if has_bars else ''
-    return (f'<div class="ig-versus" data-rows="{len(rows)}"><div class="vs-frame" role="table" aria-label="항목별 비교">'
+    key = f'<p class="vk"{A("fade", 2)}>{builtin_text("막대 길이는 같은 항목 안에서만 비교합니다.")}</p>' if has_bars else ''
+    return (f'<div class="ig-versus" data-rows="{len(rows)}"><div class="vs-frame" role="table" aria-label="{builtin_text("항목별 비교")}">'
             + head_ + ''.join(out) + '</div>' + key + '</div>')
 
 
@@ -933,6 +958,16 @@ def ig_branch(s, c):
     start, end = s.get('start'), s.get('end')
     qx, x0, x1, cy = (400 if start else 150), (590 if start else 340), (1370 if end else W - 20), H / 2
     ys = [H * (j + .5) / n for j in range(n)]
+    # 갈래 이름은 선 위, 상자 앞에 — 긴 이름('아니오' '조건부')이 상자에 닿지 않게 그만큼 띄운다
+    em = lambda t: sum(.58 if ord(ch) < 128 else 1 for ch in t)   # noqa: E731
+    lw = max((em(w_) for p in ps for w_ in str(p.get('label') or '').split()), default=0)
+    lf = 34 if lw <= 4 else 26
+    gap = max(60, round(lw * lf) + 26)
+    most = max(len(p['steps']) if isinstance(p.get('steps'), list) else 1 for p in ps)
+    if end or any(p.get('text') for p in ps):
+        wide = {1: 420, 2: 280 - max(0, gap - 74) / 2 if end else 280}
+    else:                                                       # 끝도 풀이도 없으면 상자가 남은 자리를 채운다
+        wide = {k: min(700, (W - x0 - gap - (most - 1) * 36) / most) for k in (1, 2)}
     lines, boxes = '', ''
     at = lambda x, y, w: f'left:{x / W * 100:.2f}%;top:{y / H * 100:.2f}%;width:{w}px'   # noqa: E731
     if start:
@@ -945,18 +980,18 @@ def ig_branch(s, c):
         st = _dicts(st if isinstance(st, list) else [st])
         if not 1 <= len(st) <= 2:
             raise DeckError('infographic branch: 갈래마다 steps 1~2개')
-        w = 280 if len(st) == 2 else 420
-        right = x0 + 60 + len(st) * w + (len(st) - 1) * 36          # 마지막 상자의 오른쪽 끝
+        w = round(wide[len(st)])
+        right = x0 + gap + len(st) * w + (len(st) - 1) * 36          # 마지막 상자의 오른쪽 끝
         lines += f'<path d="M{qx + 100} {cy}C{qx + 160} {cy} {x0 - 60} {y} {x0} {y}H{x1 - 110 if end else right - 20}' + (f'C{x1 - 50} {y} {x1 - 40} {cy} {x1 + 20} {cy}' if end else '') + '"/>'
         for k, x in enumerate(st):
-            cx = x0 + 60 + w / 2 + k * (w + 36)
+            cx = x0 + gap + w / 2 + k * (w + 36)
             mc, mh = more(x)
             boxes += f'<div class="bn{" hot" if x.get("hot") or p.get("hot") else ""}{mc}" style="{at(cx, y, w)}"{A("up", 1, None, .12)}><h3>{rt(x.get("title"))}</h3>{mh}</div>'
         if p.get('label'):
-            boxes += f'<b class="bl" style="{at(x0 + 24, y - 40, 60)}"{A("fade", 1)}>{rt(p["label"], False)}</b>'
+            boxes += f'<b class="bl" style="{at(x0 + (gap - 12) / 2, y - 16, max(48, round(lw * lf) + 6))}{";font-size:26px" if lf < 34 else ""}"{A("fade", 1)}>{rt(p["label"], False)}</b>'
         if p.get('text'):
             rows_ = max(int(sum(.3 if ch == ' ' else 1 for ch in str(x.get('title') or '')) * 26 // (w - 46)) + 1 for x in st)      # 상자 글이 접히면 풀이도 그만큼 아래로
-            tx = (x0 + 365, y + 50 + 18 * (rows_ - 1), 610) if end else (right + 40 + (W - right - 40) / 2, y, W - right - 40)      # 끝이 없으면 풀이를 상자 오른쪽에
+            tx = (x0 + gap + 305, y + 50 + 18 * (rows_ - 1), 610) if end else (right + 40 + (W - right - 40) / 2, y, W - right - 40)      # 끝이 없으면 풀이를 상자 오른쪽에
             boxes += f'<p class="bt{"" if end else " r"}" style="{at(*tx)}"{A("fade", 1)}>{rt(p["text"])}</p>'
     if end:
         boxes += f'<div class="be" style="{at(x1 + 110, cy, 200)}"{A("pop", 2)}><h3{' class="long"' if len(str(end).replace(chr(10), '')) > 8 or max(map(len, str(end).split())) > 5 else ''}>{rt(end)}</h3></div>'
@@ -1000,7 +1035,7 @@ def ig_parts(s, c):
         anns += (f'<div data-p="{j + 1}" class="an{mc}"{A("up", 2, None, .08)}><b>{j + 1}</b><div><div class="ah"><h3>{rt(x.get("title"))}</h3>' + (f'<em>{rt(x["badge"], False)}</em>' if x.get('badge') else '') + '</div>'
                  + (f'<p>{rt(x["text"])}</p>' if x.get('text') else '') + f'</div>{mh}</div>')
     return (f'<div class="ig-parts" style="--n:{n}"><svg viewBox="0 0 {W} {H}" preserveAspectRatio="none"{A("draw", 1, fx="flow")}>{lines}</svg>'
-            f'<div class="ad"{A("up")}><h4>{rt(s.get("doc") or "구성", False)}</h4>{strips}</div><div class="as">{anns}</div></div>')
+            f'<div class="ad"{A("up")}><h4>{rt(s.get("doc") or builtin_text("구성"), False)}</h4>{strips}</div><div class="as">{anns}</div></div>')
 
 
 def ig_gantt(s, c):
@@ -1050,11 +1085,11 @@ def ig_gantt(s, c):
                 inn = ' in' if e1 + w > n and e0 < w else ''
                 bar += f'<div class="gt{inn}" style="{pos}"{A("fade", 1, None, .02)}>{note_}</div>'
         out += (f'<div class="gr{" hot" if r.get("hot") else ""}{" s-" + st if st else ""}"><div class="gn"{A("left", 1, None, .05)}>{rt(r.get("name"), False)}'
-                + (f'<small>{STATUS[st]}</small>' if st else '') + f'</div><div class="gg">{bar}</div></div>')
+                + (f'<small>{builtin_text(STATUS[st])}</small>' if st else '') + f'</div><div class="gg">{bar}</div></div>')
     now = ''
     if s.get('now') is not None:
         k = spot(s['now'], 'now')
-        now = f'<div class="gw"><i style="left:{pct(k - .5 if k == int(k) else k - 1)}"{A("fade", 2)}><b>지금</b></i></div>'
+        now = f'<div class="gw"><i style="left:{pct(k - .5 if k == int(k) else k - 1)}"{A("fade", 2)}><b>{builtin_text("지금")}</b></i></div>'
     even = '' if any(r.get('hot') or r.get('status') for r in rows) else ' even'      # 가릴 줄이 없으면 모두 진하게
     return f'<div class="ig-gantt{even}" data-rows="{len(rows)}" style="--n:{n}">{now}{out}</div>'
 
@@ -1127,7 +1162,7 @@ def L_org(s, c):
     chips = s.get('chips') or []
     if len(chips) > 8:
         raise DeckError('org: chips 는 8개까지')
-    phases = s.get('phases') or ORG_PHASES
+    phases = s.get('phases') or [builtin_text(p) for p in ORG_PHASES]
     if not 3 <= len(phases) <= 6:
         raise DeckError('org: phases 는 3~6개')
     k = f'<div class="kicker"{A("left")}>{whole(s.get("kicker"))}</div>' if s.get('kicker') else ''
@@ -1153,12 +1188,12 @@ def L_org(s, c):
         tags = ''.join(f'<span class="otag">{rt(x, False)}</span>' for x in (s.get('tags') or [])[:2])
         bg = f'<img class="b3dph" src="{d}" alt="">' if d else ''
         fig = (f'<figure class="bld is3d"{A("build")} data-building="{attr(json.dumps(bs, ensure_ascii=False))}" '
-               f'aria-label="{attr(s.get("caption") or s.get("title"))} 3D 모형">{bg}<i class="veil"></i>{tags}</figure>')
+               f'aria-label="{attr(s.get("caption") or s.get("title"))}{builtin_text(" 3D 모형")}">{bg}<i class="veil"></i>{tags}</figure>')
     else:
         fig = f'<figure class="bld"{A("build")}><img class="b3dph" src="{d}" alt="{attr(s.get("caption") or s.get("title"))}"></figure>'
-    name = rt(s.get('caption') or '짓는 중', False)
+    name = rt(s.get('caption') or builtin_text('짓는 중'), False)
     ph = ''.join(f'<div><small>{j + 1:02d}</small>{rt(x, False)}</div>' for j, x in enumerate(phases))
-    hint = '<div class="cap"><span>드래그 · 360° 항공 시점</span></div>' if bspec else ''
+    hint = f'<div class="cap"><span>{builtin_text("드래그 · 360° 항공 시점")}</span></div>' if bspec else ''
     ui = (f'<div class="bui" aria-hidden="true"><div class="hd"><span>{name}</span><b class="pct">0%</b></div>'
           f'<div class="phases" style="--n:{len(phases)}">{ph}</div>{hint}</div>')
     return f'<div class="org">{left}</div>{fig}{ui}' + note(s, 2)
@@ -1275,7 +1310,7 @@ def check_motion(m, theme):
     return m
 
 
-TOP = ['title', 'theme', 'template', 'accent', 'footer', 'hold', 'speed', 'steps', 'intro', 'hover', 'cursor', 'signature', 'fit', 'link', 'minutes', 'slides']   # 원고 맨 위에 쓰는 칸
+TOP = ['title', 'theme', 'template', 'accent', 'footer', 'hold', 'speed', 'steps', 'intro', 'hover', 'cursor', 'signature', 'fit', 'link', 'minutes', 'lang', 'slides']   # 원고 맨 위에 쓰는 칸
 
 
 class Seen(dict):
@@ -1348,6 +1383,7 @@ def build(deck_path, out_path=None, theme=None, warn=print, minimal_font=True, t
         if k not in TOP:
             near = difflib.get_close_matches(str(k), TOP, 1, .6)
             warn(f'원고 맨 위의 "{k}" 칸은 쓰이지 않습니다' + (f' ("{near[0]}" 를 쓰려던 것인가요?)' if near else ''))
+    LANG[0] = deck_lang(D, slides)
     c = Ctx(base, warn)
     c.need.update(T.get('lib', []))
     secs = []
@@ -1382,7 +1418,7 @@ def build(deck_path, out_path=None, theme=None, warn=print, minimal_font=True, t
             warn(f'{i}장({lay}) {w}')
         secs.append(f'<section class="slide L-{lay}" data-layout="{lay}" data-title="{attr(title[:40])}" data-notes="{attr(notes)}">{inner}</section>')
     # 화면에 쓰인 글자 → 폰트 줄이기 (footer·HUD 고정 문구 포함)
-    visible = re.sub(r'<[^>]+>', ' ', ''.join(secs)) + html.unescape(''.join(secs)) + str(D.get('footer') or '') + '빠른 이동메모 없음'
+    visible = re.sub(r'<[^>]+>', ' ', ''.join(secs)) + html.unescape(''.join(secs)) + str(D.get('footer') or '') + ('빠른 이동메모 없음' if LANG[0] == 'ko' else 'Go to slideNo notesUnit:Rotate for a larger viewSwipe to move')
     font, did = subset_font(os.path.join(VENDOR, 'PretendardVariable.woff2'), visible) if minimal_font else (read(os.path.join(VENDOR, 'PretendardVariable.woff2'), 'rb'), False)
     css = read(os.path.join(ENGINE, 'deck.css'))
     css = css.replace('var(--font-pretendard)', 'url(data:font/woff2;base64,' + base64.b64encode(font).decode() + ')')
@@ -1425,6 +1461,8 @@ def build(deck_path, out_path=None, theme=None, warn=print, minimal_font=True, t
         cfg['minutes'] = mins
     if motion:
         cfg['motion'] = motion
+    if LANG[0] != 'ko':
+        cfg['lang'] = LANG[0]
     libs = ['gsap.min.js', 'SplitText.min.js', 'ScrollTrigger.min.js', 'lenis.min.js', 'anime.min.js']
     # 테마가 theme.json "lib" 로 부르는 라이브러리
     for k, f in (('pixi', 'pixi.min.js'), ('ogl', 'ogl.min.js'), ('motion', 'motion.min.js'), ('rough', 'rough-notation.min.js')):
@@ -1455,12 +1493,12 @@ def build(deck_path, out_path=None, theme=None, warn=print, minimal_font=True, t
     if hv != 'off':
         js += script(read(os.path.join(ENGINE, 'hover.js')))
     js += script(read(os.path.join(ENGINE, 'presenter.js')))
-    title = html.escape(str(D.get('title') or re.sub(r'(\*\*|==|\n)', ' ', str(slides[0].get('title', '발표')))).strip())
+    title = html.escape(str(D.get('title') or re.sub(r'(\*\*|==|\n)', ' ', str(slides[0].get('title', builtin_text('발표'))))).strip())
     brand = f'<div id="brand">{rt(D["footer"], False)}</div>' if D.get('footer') else ''
     body = '\n'.join(secs)
     tpl_attr = (' data-template="%s" data-density="%s"' % (attr(str(tpl.get('name', ''))), tpl.get('density', 'normal'))) if tpl else ''
     doc = f'''<!doctype html>
-<html lang="ko" data-theme="{theme}" data-dark="{T.get('dark', 1)}"{tpl_attr}>
+<html lang="{LANG[0]}" data-theme="{theme}" data-dark="{T.get('dark', 1)}"{tpl_attr}>
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,viewport-fit=cover">
 <title>{title}</title>
 <meta name="generator" content="html-deck-skill">

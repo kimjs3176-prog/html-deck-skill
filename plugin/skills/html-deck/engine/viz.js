@@ -53,7 +53,7 @@
       textStyle: { fontFamily: 'Pretendard, sans-serif' }, color: P,
       grid: { left: 10, right: horiz ? 30 + F * 2.4 : isLine && nS > 1 ? 40 + F * (3 + Math.max(...spec.series.map(s => String(s.name || '').length))) : 30, top: 20 + F * 1.6 + (nS > 1 || apart ? 34 : 0), bottom: 10, containLabel: true },
       legend: nS > 1 ? { top: 0, left: 0, textStyle: { color: ink, fontSize: 25, fontWeight: 700 }, itemWidth: 22, itemHeight: 14, itemGap: 28 } : undefined,
-      title: apart && !round ? { text: '단위: ' + unit, right: 0, top: 2, textStyle: { color: mute, fontSize: 22, fontWeight: 600, fontFamily: 'Pretendard, sans-serif' } } : undefined,
+      title: apart && !round ? { text: ((window.DECK || {}).lang ? 'Unit: ' : '단위: ') + unit, right: 0, top: 2, textStyle: { color: mute, fontSize: 22, fontWeight: 600, fontFamily: 'Pretendard, sans-serif' } } : undefined,
     };
     /* 마우스 오버(hover)가 켜져 있으면 막대·조각에 값 풀이 */
     const hv = (window.DECK || {}).hover;
