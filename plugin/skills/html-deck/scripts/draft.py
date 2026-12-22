@@ -95,6 +95,8 @@ def classify_line(t, report=False, listed=False):
         return ('li', 2 if report else 1, re.sub(r'^(?:[①-⑳㉮-㉻⑴-⒇]|[(（][^)）]*[)）])\s*', '', s))
     if re.match(r'^\d{1,3}[.)]\s+', s):            # '2027. 3. 12.' 는 날짜
         return ('li', 1, Numbered(re.sub(r'^\d{1,3}[.)]\s+', '', s)))
+    if re.fullmatch(r'(?:구분|항목|내역|이름)\s*[/|]\s*[가-힣]{1,6}(?:\s*[/|]\s*[가-힣]{1,6})?', s):      # 줄글로 쓴 표의 머리
+        return None
     return ('quote' if CITE.match(s) else 'p', 0, s)
 
 
@@ -165,7 +167,7 @@ def read_md(text):
     for line in [x for t in text.splitlines() for x in circled(t)] + ['']:
         if line.strip().startswith('|'):
             cells = [plain(c.strip()) for c in line.strip().removeprefix('|').removesuffix('|').split('|')]
-            if not all(re.fullmatch(r':?-{2,}:?', c) for c in cells if c):
+            if not (all(re.fullmatch(r':?-{2,}:?', c) for c in cells if c) or len(rows) == 1 and all(re.fullmatch(r':?-+:?', c) for c in cells)):
                 rows.append(cells)
             continue
         if rows:
@@ -976,9 +978,9 @@ def tidy_units(units, name=''):
         if len(u['paras']) == 1 and not (u['items'] or u['tables'] or u['imgs']):      # '접수 → 심사 → 통보' · '신청서 1부, 계획서 1부, 등본 1부'
             one = u['paras'][0].rstrip(' .')
             arrows, commas = re.split(r'\s*(?:→|➔|⇒|->|▶)\s*', one), re.split(r',\s+', one)
-            if 3 <= len(arrows) <= 6 and all(1 < len(x) <= 26 for x in arrows) and not CHANGE.search(one):
+            if 3 <= len(arrows) <= 6 and all(1 < len(x) <= 26 or x in '끝' and x for x in arrows) and not CHANGE.search(one):
                 u = dict(u, items=[{'text': x, 'sub': []} for x in arrows], paras=[], flow=True)
-            elif (u['head'] or name) and 3 <= len(commas) <= 8 and all(1 < len(x) <= 22 for x in commas) and not re.search(r'(?:다|요|함|음|임)$', one) and re.search(r'서류|준비물|구비|지참|구성|품목|종류|목록|과목|재료', u['head'] or name):
+            elif (u['head'] or name) and 3 <= len(commas) <= 8 and all(1 < len(x) <= 22 for x in commas) and not re.search(r'(?:다|요|함|음|임)$', one) and re.search(r'서류|준비물|챙길|챙겨|가져올|필요한 것|장보기|구비|지참|구성|품목|종류|목록|과목|재료', u['head'] or name):
                 u = dict(u, items=[{'text': x, 'sub': []} for x in commas], paras=[])
         if not u['items'] and 2 <= len(u['paras']) <= 6 and not u['tables'] and all(map(ORDER.match, u['paras'])):
             u = dict(u, items=[{'text': t, 'sub': []} for t in u['paras']], paras=[])
@@ -1128,6 +1130,8 @@ def best_num(ns, t=''):
     """한 항목의 여러 수 가운데 말하려는 수: 백분율·배 → 큰돈 → 처음 것."""
     out = nums_in(re.sub(r'[(（][^()（）]*[)）]', ' ', t)) if t else []      # 괄호 속은 덧붙인 말
     ns = [n for n in ns if n in out] or ns
+    if len(ns) > 1 and ns[0][1] == ns[1][1] and re.search(re.escape(ns[0][0]) + r'\s*' + re.escape(ns[0][1]) + r'\s*(?:중|가운데)(?:에서?)?\s', t):      # '128곳 가운데 31곳이 비어 있다' 는 31곳
+        return ns[1]
     if re.search(r'→|에서\s*\d', t) and len(ns) > 1:       # '12명 → 31명' '41%에서 57%로' 는 바뀐 뒤의 값
         return ns[-1]
     if ns[-1][1] == '원' and len(ns) > 1 and re.search(re.escape(ns[-1][0]) + r'\s*원\s*$', t):      # '기본 30분 1,000원' 은 값이 1,000원
@@ -1878,7 +1882,7 @@ def plan_unit(u, part):
                                    items=[number_item(t, n, False) for t, n in pcts], notes=notes), '백분율 여러 개 → 인포그래픽 rings'
     people = re.search(r'^팀$|팀\s*(?:소개|구성)|팀원|운영진|창업자|구성원|(?:강사|발표자|연사)\s*소개|만든 사람', head_)
     reasons = len(numbered) < len(texts) and all(re.match(r'^[^—–]{2,18}\s[—–-]\s\S.{7,}', t) for t in texts)      # '추적 번호 누락 — …' 처럼 이름과 까닭을 적은 목록은 수만 남기지 않는다
-    telling = reasons or re.search(r'결론|시사점|제언|반성|문제점|한계|교훈', head_) and sum(bool(re.search(r'(?:[다요함됨임]|시작|필요|의존)\.?$', t)) for t in texts) * 2 > len(texts)      # 수가 아니라 하고 싶은 말
+    telling = reasons or len(numbered) < len(texts) and re.search(r'제안|대책|방안|할 일|과제|건의|요청', head_) or re.search(r'결론|시사점|제언|반성|문제점|한계|교훈', head_) and sum(bool(re.search(r'(?:[다요함됨임]|시작|필요|의존)\.?$', t)) for t in texts) * 2 > len(texts)      # 수가 아니라 하고 싶은 말
     bound = any(n[1] not in ('%', '퍼센트', '배') and re.search(re.escape(n[0]) + r'\s*' + re.escape(n[1]) + r'\s*(?:이내|이하|이상|미만|초과)\s+[가-힣]', t) for t, n in numbered)      # '일주일에 3시간 이상 가능한 분' 은 수를 떼면 말이 안 된다
     career = people or telling or bound or all(n[1] in ('년', '개월') for _, n in numbered) and all(re.match(r'^[^:：]{2,14}[:：]', t) for t in texts)      # '대표 홍길동: … 7년' 은 사람 소개
     if 2 <= len(numbered) <= 4 and len(numbered) >= len(texts) - 1 and big_ones and not career:
@@ -2154,7 +2158,7 @@ def unseen(blocks, deck):
         for t in [val] if isinstance(val, str) else [' '.join(r) for r in val] if kind == 'table' else []:
             for sent in re.split(r'(?<=[^\d\s][.!?])\s+', t):
                 ws = [w.strip('.,') for w in re.findall(r'[가-힣A-Za-z0-9.,%]+', re.sub(r'(?<=\d),(?=\d)', '', sent)) if len(w.strip('.,')) > 1]
-                if len(ws) >= 3 and sum(w[:max(2, len(w) - 1)] in seen for w in ws) * 2 < len(ws) and not (GREET.match(sent) or BYE.search(sent) or HELLO.match(sent)):
+                if len(ws) >= 3 and sum(w[:max(2, len(w) - 1)] in seen or bool(re.match(r'\d', w)) and re.match(r'\d[\d.]*', w).group(0) in seen for w in ws) * 2 < len(ws) and not (GREET.match(sent) or BYE.search(sent) or HELLO.match(sent)):
                     out.append(sent)
     return out
 

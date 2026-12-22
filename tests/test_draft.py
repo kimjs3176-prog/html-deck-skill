@@ -826,3 +826,14 @@ def test_mixed_numbered_lines_stay_one_list(tmp_path):
     assert (b['value'], b['unit']) == ('520', 'kcal')
     ss = slides('# 도서관\n## 배경\n우리는 도서관을 조용한 곳으로 배웠다. 그러나 최근 5년 사이 새로 연 곳의 절반이 이야기 공간을 두었다.\n', tmp_path)
     assert 'value' not in pick(ss, 'big')
+
+
+def test_one_dash_tables_part_of_whole_and_proposals(tmp_path):
+    ss = slides('# 시장\n## 지금\n- 가게 128곳 가운데 31곳이 비어 있다\n- 손님의 71%가 60대 이상이다\n## 세 가지 제안\n- 빈 가게를 청년에게 무료로\n- 주차장 1시간 무료\n- 비 가림 지붕 120m\n## 쓰는 법\n번호 입력 → 봉투 찍기 → 끝\n'
+                '## 견주기\n|  | 제때 | 앱 A |\n|---|:-:|:-:|\n| 가족 알림 | ✓ | ✓ |\n| 사진 등록 | ✓ |  |\n## 챙길 것\n면허증, 등산화, 비옷\n', tmp_path)[2:-1]
+    a, b, c, d, e = ss
+    assert (a['items'][0]['value'], a['items'][1]['value']) == ('31', '71')
+    assert b['layout'] == 'cards' and [x['title'] for x in b['cards']] == ['빈 가게를 청년에게 무료로', '주차장 1시간 무료', '비 가림 지붕 120m']
+    assert c['layout'] == 'steps' and [i['title'] for i in c['items']] == ['번호 입력', '봉투 찍기', '끝']
+    assert d['rows'] == [['가족 알림', '✓', '✓'], ['사진 등록', '✓', '']]
+    assert [x['title'] for x in e['cards']] == ['면허증', '등산화', '비옷']
