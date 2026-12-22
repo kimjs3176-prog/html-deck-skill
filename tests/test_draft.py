@@ -816,3 +816,13 @@ def test_then_and_now_and_changes_keep_their_words(tmp_path):
     assert [(i['label'], i['desc']) for i in c['items']] == [('방문자', '지난주 16,900명'), ('전환율', '지난주 3.6%')]
     assert [(x['title'], x['text']) for x in d['cards']] == [('1층 도구', '쟁기, 호미'), ('2층 부엌', '가마솥, 소반'), ('3층 놀이', '팽이, 연')]
     assert end['layout'] == 'ending' and '02-000-0000' in str(end)
+
+
+def test_mixed_numbered_lines_stay_one_list(tmp_path):
+    ss = slides('볶음밥 만들기\n\n재료 (2인분)\n밥 2공기, 김치 200g, 달걀 2개, 대파 1대, 식용유 2큰술\n\n만드는 순서\n1. 대파를 볶는다 (2분)\n2. 김치를 볶는다 (3분)\n3. 밥을 섞는다 (3분)\n4. 달걀을 올린다\n\n비결\n- 찬밥이 더 고슬고슬하다\n- 참기름을 두른다\n\n열량: 1인분 520kcal\n', tmp_path, 'txt')
+    s = pick(ss, 'steps')
+    assert s['title'] == '만드는 순서' and [i['title'] for i in s['items']] == ['대파를 볶는다', '김치를 볶는다', '밥을 섞는다', '달걀을 올린다'] and s['items'][0]['text'] == '2분'
+    b = pick(ss, 'big')
+    assert (b['value'], b['unit']) == ('520', 'kcal')
+    ss = slides('# 도서관\n## 배경\n우리는 도서관을 조용한 곳으로 배웠다. 그러나 최근 5년 사이 새로 연 곳의 절반이 이야기 공간을 두었다.\n', tmp_path)
+    assert 'value' not in pick(ss, 'big')

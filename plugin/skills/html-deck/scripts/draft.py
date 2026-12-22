@@ -37,6 +37,10 @@ class Roman(str):
     """'Ⅰ. …' 로 시작한 제목 — 문서 제목이 아니라 첫 부의 이름이다."""
 
 
+class Numbered(str):
+    """문장으로 끝나 목록으로 본 '1. …' 줄. 이어진 다른 번호 줄도 제목이 아니라 같은 목록이다."""
+
+
 def bare_head(t):
     """제목 앞의 차례 번호(Ⅰ. 1. 3.1 가. 제1장)를 뗀다."""
     t = re.sub(r'^제\s*\d{1,2}\s*[장절]\s*[.:]?\s*', '', t.strip()) or t
@@ -90,7 +94,7 @@ def classify_line(t, report=False, listed=False):
     if re.match(r'^(?:[①-⑳㉮-㉻⑴-⒇]|[(（]\s*(?:\d{1,2}|[가-하])\s*[)）])\s*\S', s):      # ① ㉮ ⑴ (1) (가)
         return ('li', 2 if report else 1, re.sub(r'^(?:[①-⑳㉮-㉻⑴-⒇]|[(（][^)）]*[)）])\s*', '', s))
     if re.match(r'^\d{1,3}[.)]\s+', s):            # '2027. 3. 12.' 는 날짜
-        return ('li', 1, re.sub(r'^\d{1,3}[.)]\s+', '', s))
+        return ('li', 1, Numbered(re.sub(r'^\d{1,3}[.)]\s+', '', s)))
     return ('quote' if CITE.match(s) else 'p', 0, s)
 
 
@@ -208,8 +212,9 @@ def shape(blocks, hashless=True):
             run += [j] if blocks[j][0] == 'n' else []
             j += 1
         led = j < len(blocks) and blocks[j][0] in ('li', 'p', 'table', 'img') and blocks[j - 1][0] != 'gap'      # 마지막 줄이 본문을 거느림
+        kin = j < len(blocks) and isinstance(blocks[j][2], Numbered) or k and isinstance(blocks[k - 1][2], Numbered) and not led      # '1. 볶는다 (2분)' 과 '2. 올린다' 가 섞인 목록
         for i in run:
-            blocks[i] = ('li', 1, blocks[i][2]) if len(run) > 1 and not led else ('h', 2, blocks[i][2])
+            blocks[i] = ('li', 1, blocks[i][2]) if kin or len(run) > 1 and not led else ('h', 2, blocks[i][2])
         k = j
     # '일시: … / 장소: …' 처럼 이름표가 붙은 줄이 이어지면 표
     pair = lambda b: b[0] == 'p' and re.match(r'^([가-힣A-Za-z][가-힣A-Za-z ·]{0,9}?)\s*[:：]\s*(\S.*)$', b[2]) and not QA.match(b[2])   # noqa: E731
@@ -1022,7 +1027,7 @@ def tidy_units(units, name=''):
 
 # ---------------------------------------------------------------- 3. 단위 → 레이아웃
 UNITS = ('% 퍼센트 %p 배 건 명 인분 개사 개소 개교 개국 개월 개 곳 원 천원 만원 백만원 천만원 억원 조원 억 조 톤 t kg g km cm mm m m² m³ km² cm² mL ml L ℃ °C ha ㎡ ㎥ 평 년 주 일 '
-         '실 석 면 학급 강좌 과목 필지 시간 분기 분 초 회 점 위 종 호 대 권 편 쪽 가구 세대 농가 기업 팀 kW MW GWh MB GB TB 표').split()
+         '실 석 면 학급 강좌 과목 필지 시간 분기 분 초 회 점 위 종 호 대 권 편 쪽 가구 세대 농가 기업 팀 kW MW GWh kcal W MB GB TB 표').split()
 # 긴 단위부터 맞춰 '3개월' 이 '3개' 로 읽히지 않게, '백만 원' 처럼 띄어 쓴 돈 단위도 하나로
 UNIT = '(' + '|'.join(re.sub(r'원$', r'\\s?원', re.escape(u)) if len(u) > 1 and u.endswith('원') else re.escape(u)
                       for u in sorted(UNITS, key=len, reverse=True)) + ')'
@@ -1091,6 +1096,8 @@ def nums_in(t):
         if unit in ('개월', '년') and re.match(r'\s*차', t[m.end():]) or unit == '년' and re.search(r"['’‘]\s*$", t[:m.start()]):
             continue
         if unit == '대' and re.fullmatch('[1-9]0', v) and re.search(r'(?:^|[,·(~]|특히|연령|이하|[1-9]0대)\s*$', t[:m.start()]):      # '20대는' 은 나이
+            continue
+        if unit == '년' and re.search(r'(?:최근|지난|앞으로|향후)\s*$', t[:m.start()]) and re.match(r'\s*(?:사이|동안|간|새)', t[m.end():]) or unit == '인분' and v == '1' and re.match(r'\s*\d', t[m.end():]):      # '최근 5년 사이' '1인분 520kcal' 은 잰 값이 아니라 기준
             continue
         if unit == '일' and re.search(r'\d\s*월\s*$', t[:m.start()]):      # 날짜
             continue
@@ -1162,7 +1169,7 @@ def lost_text(t, num, label):
     """이름표에 다 못 담은 말이 있으면 원래 문장을 설명으로 돌려준다."""
     tag = re.match(re.escape(label) + r'\s*[:：]\s*', t)      # '민원 처리 기간: 평균 7일 → 4일' 에서 이름표를 되풀이하지 않는다
     t = t[tag.end():] if tag else t
-    paren = re.fullmatch(r'\s*(?:약\s*|총\s*)?' + re.escape(num[0]) + r'\s*' + re.escape(num[1]) + r'\s*[(（]([^()（）]+)[)）]\s*\.?', t)      # '7개(신규 2개, 계속 5개)' → 괄호 안만
+    paren = re.fullmatch(r'\s*(?:' + re.escape(label) + r'\s+)?(?:약\s*|총\s*)?' + re.escape(num[0]) + r'\s*' + re.escape(num[1]) + r'\s*[(（]([^()（）]+)[)）]\s*\.?', t)      # '7개(신규 2개, 계속 5개)' → 괄호 안만
     if paren:
         return clip(paren.group(1), 44)
     left = re.sub(r'[\s,.:·()]', '', t).replace(re.sub(r'[\s,.]', '', num[0] + num[1]), '')

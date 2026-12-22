@@ -446,14 +446,14 @@ def L_cards(s, c):
     if not 1 <= len(cs) <= 6:
         raise DeckError('cards: 카드는 1~6장')
     cols = 3 if len(cs) == 6 else len(cs)
-    bare = 2 <= len(cs) <= 4 and not any(x.get(k) for x in cs for k in ('text', 'lottie', 'more'))
+    bare = 2 <= len(cs) <= 5 and not any(x.get(k) for x in cs for k in ('text', 'lottie', 'more'))
     if bare and not any(x.get('icon') or x.get('no') for x in cs):      # 제목뿐이면 번호를 붙여 빈 위쪽을 채운다
         cs = [x.copy() for x in cs]
         for k, x in enumerate(cs, 1):
             x['no'] = f'{k:02d}'
     room = '<svg viewBox="0 0 24 24"></svg>' if any(x.get('icon') for x in cs) else ''      # 어떤 칸만 아이콘이 없으면 빈 자리를 두어 제목 줄을 맞춘다
     body = ''.join(card(x, 1, 'flip', extra_ico=room) for x in cs)
-    return head(s) + bd(f'<div class="cards n{len(cs)}{" bare" if bare else ""}{" long" if bare and max(len(plain_text(x.get("title") or "")) for x in cs) > {2: 40, 3: 17, 4: 12}[len(cs)] else ""}" style="--n:{cols}">{body}</div>') + note(s, 2)
+    return head(s) + bd(f'<div class="cards n{len(cs)}{" bare" if bare else ""}{" long" if bare and max(len(plain_text(x.get("title") or "")) for x in cs) > {2: 40, 3: 17, 4: 12, 5: 7}[len(cs)] else ""}" style="--n:{cols}">{body}</div>') + note(s, 2)
 
 
 def L_steps(s, c):

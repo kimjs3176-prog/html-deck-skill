@@ -137,6 +137,8 @@ html.nomenu #hud { display: none; }
 .cards.bare.n4 .card.deck h3 { font-size: 42px; }
 .cards.bare.long .card.deck h3 { font-size: 42px; }
 .cards.bare.n4.long .card.deck h3 { font-size: 35px; }
+.cards.bare.n5 .card.deck h3 { font-size: 40px; }
+.cards.bare.n5.long .card.deck h3 { font-size: 33px; }
 .cards.bare .card.deck .ico { width: 92px; height: 92px; }
 .cards.bare .card.deck .no { font-size: 26px; }
 .cards.bare .card.deck > .no:first-child { font-size: 44px; letter-spacing: 0; }
