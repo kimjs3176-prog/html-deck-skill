@@ -725,10 +725,21 @@ def fold_heads(blocks, top):
 UNIT_LINE = re.compile(r'^[(（\[<]?\s*단위\s*[:：]\s*([^()（）\[\]<>]{1,16}?)\s*[)）\]>]?$')      # 표 위나 아래의 '(단위: 억원)'
 
 
+
+def lift_units(blocks):
+    """'연도별 예산 (단위: 억원)' 제목 바로 아래가 표이면 단위를 떼어 '(단위: 억원)' 줄로 내린다."""
+    out = []
+    for i, b in enumerate(blocks):
+        m = isinstance(b[2], str) and b[0] in ('h', 'li', 'p') and len(b[2]) <= 60 and next((x[0] for x in blocks[i + 1:i + 2]), '') == 'table' and (
+            re.match(r'^(\S.*?)\s*[(（\[<]\s*단위\s*[:：]\s*([^()（）\[\]<>]{1,16}?)\s*[)）\]>]$', b[2]) or re.match(r'^(\S.*?)\s*[(（]\s*(' + UNIT + r')\s*[)）]$', b[2]))
+        out += [(*b[:2], type(b[2])(m.group(1)), *b[3:]), ('p', 0, f'(단위: {m.group(2)})')] if m else [b]
+    return out
+
+
 def units_of(blocks):
     """가장 큰 제목은 부(section), 그 아래 제목·□ 요점 하나가 장 하나."""
     title, parts, cur_part, cur = None, [], None, None
-    blocks = [b for b in blocks if not (isinstance(b[2], str) and CLOSING.match(b[2]))]
+    blocks = lift_units([b for b in blocks if not (isinstance(b[2], str) and CLOSING.match(b[2]))])
     if blocks and blocks[-1][0] in ('p', 'li'):      # 공문의 마지막 '… 제출. 끝.'
         blocks[-1] = (*blocks[-1][:2], re.sub(r'(?<=\S)\s*[.)]?\s+끝\s*\.?$', '', blocks[-1][2]))
     if blocks:
@@ -1416,7 +1427,8 @@ def plan_unit(u, part):
                 hdr, body, sums = drop_totals(hdr, body)
                 hdr, body = turn_time(hdr, body)
                 ncol, numeric = len(hdr), list(range(1, len(hdr)))
-            if body and numeric and len(numeric) == ncol - 1 and 2 <= len(body) <= (12 if all(TIMED.match(r[0].strip()) for r in body) else 10) and len(numeric) <= 3:
+            share = len(numeric or []) > 1 and len(numeric) == ncol - 1 and bool(body) and all(99 <= sum(number(r[j]) for j in numeric) <= 101 and all(number(r[j]) >= 0 for j in numeric) for r in body)      # 줄마다 다 더해 100
+            if body and numeric and len(numeric) == ncol - 1 and 2 <= len(body) <= (12 if all(TIMED.match(r[0].strip()) for r in body) else 10) and len(numeric) <= (5 if share else 3):
                 yearish = all(re.fullmatch(r"(19|20)\d{2}.*|'\d{2}.*", r[0].strip()) for r in body)
                 timed = yearish or all(TIMED.match(r[0].strip()) for r in body)
                 ch = {'type': 'line' if yearish and len(body) >= 5 or timed and len(body) >= 7 else 'bar', 'labels': [r[0] for r in body],
@@ -1436,6 +1448,9 @@ def plan_unit(u, part):
                     ch['unit'] = units.pop()
                     for se in ch['series']:
                         se['name'] = re.sub(r'\s*[(（][^()（）]*[)）]\s*$', '', se['name']) or se['name']
+                if share and ch.get('unit') == '%':
+                    sums = '' if re.fullmatch(r'합계:.*', sums or '') and set(re.findall(r'\d+(?:\.\d+)?%?$', sums)) <= {'100', '100%', '100.0', '100.0%'} else sums      # '합계 100' 은 새 말이 아니다
+                    ch['type'], ch['stack'] = 'bar' if timed or max(len(r[0]) for r in body) <= 6 else 'hbar', True      # 줄마다 다 더해 100% — 몫의 변화
                 if len(numeric) == 1:
                     vals = [number(r[numeric[0]]) for r in body]
                     ch['highlight'] = len(body) - 1 if timed else vals.index(max(vals))      # 때의 흐름은 마지막, 항목끼리는 가장 큰 것

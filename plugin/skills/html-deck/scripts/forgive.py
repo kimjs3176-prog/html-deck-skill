@@ -97,8 +97,11 @@ def chart(s):
         if not ch.get('labels'):
             s.update(ch)
             return
-    ch = s['chart'] = rename(dict(ch), {'labels': ('categories', 'x'), 'data': ('values',)})
+    ch = s['chart'] = rename(dict(ch), {'labels': ('categories', 'x'), 'data': ('values',), 'stack': ('stacked',)})
     ch['type'] = CHART.get(str(ch.get('type') or 'bar').lower(), ch.get('type') or 'bar')
+    how = re.sub(r'[\s_-]', '', str(ch['type'])).lower()             # stacked · stacked-bar · 누적 · 누적 가로 막대
+    if re.search(r'stack|누적', how):
+        ch['type'], ch['stack'] = 'hbar' if re.search(r'hbar|barh|horizontal|가로', how) else 'bar', True
     se = ch.get('series')
     if not se and isinstance(ch.get('data'), list):
         se = [{'name': str(s.get('title') or ''), 'data': ch.pop('data')}]

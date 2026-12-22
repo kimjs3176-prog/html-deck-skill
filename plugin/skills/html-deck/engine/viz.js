@@ -35,8 +35,12 @@
     const nS = spec.series.length, nL = spec.labels.length, round = spec.type === 'donut' || spec.type === 'pie';
     const P = pal(round ? nL : nS), ink = css('--ink'), mute = css('--ink2') || css('--mute'), dim = css('--mute'), line = css('--line');
     const horiz = spec.type === 'hbar', isLine = spec.type === 'line';
+    /* 누적: 한 막대를 갈래로 나눈다. 다 더해 100% 이면 몫만, 아니면 막대 끝에 합계도 적는다 */
+    const stack = !!spec.stack && !isLine && !round && nS > 1;
+    const sums = stack ? spec.labels.map((_, i) => spec.series.reduce((n, s) => n + (s.data[i] || 0), 0)) : [], tall = Math.max(...sums, 0);
+    const whole = stack && spec.unit === '%' && sums.every(v => Math.abs(v - 100) < 1.5);
     const unit = spec.unit || '';
-    const W = (el && el.clientWidth) || 1600, many = nL * (isLine ? 1 : nS);
+    const W = (el && el.clientWidth) || 1600, many = nL * (isLine || stack ? 1 : nS);
     /* 글자 크기: 멀리서도 읽히게. 항목이 많거나 옆에 글이 있어 좁으면 한 단계 작게 */
     let F = many > 14 || W / nL < 90 && !horiz ? 22 : many > 8 || W < 900 ? 25 : 28;
     const slot = (W - 80) / nL - 12, word = Math.max(...spec.labels.flatMap(l => String(l).split(' ')).map(w => [...w].reduce((n, c) => n + (c > '\u1100' ? .92 : .58), 0)));
@@ -45,8 +49,8 @@
     /* 나란한 막대 위의 값이 옆 값과 부딪히지 않게: 막대 사이보다 넓으면 단위를 위로 올리고, 그래도 넓으면 글자를 줄인다 */
     const pitch = Math.min(110, (W - 60) / nL * (nL <= 3 ? .45 : .62) / (nS + .08 * (nS - 1))) * 1.08;
     const wide = u => Math.max(...spec.series.flatMap(s => s.data).map(v => [...Number(v).toLocaleString('en-US') + u].reduce((n, c) => n + (c > '\u1100' ? .92 : /[.,]/.test(c) ? .3 : .64), 0)));
-    const tight = every && !horiz && !isLine && !round && nS > 1;
-    const apart = every && unit.length > 2 || !every && !!unit || tight && !!unit && wide(unit) * F > pitch - 6;      // 긴 단위는 막대마다 되풀이하지 않고 위에 한 번
+    const tight = every && !horiz && !isLine && !round && !stack && nS > 1;
+    const apart = stack ? !!unit && unit !== '%' : every && unit.length > 2 || !every && !!unit || tight && !!unit && wide(unit) * F > pitch - 6;      // 긴 단위는 막대마다 되풀이하지 않고 위에 한 번
     const FV = tight ? Math.max(18, Math.min(F, Math.floor((pitch - 6) / wide(apart ? '' : unit)))) : F;
     const num = v => Number(v).toLocaleString('en-US') + (apart ? '' : unit);
     const base = {
@@ -90,8 +94,24 @@
       let prev = -1e9;
       spec.series.map((s, i) => [i, (hiV - s.data[end(s)]) / (hiV - loV || 1) * H]).sort((a, b) => a[1] - b[1]).forEach(([i, y]) => { const at = Math.max(y, prev + F * 1.1); push[i] = at - y; prev = at; });
     }
+    if (whole) val.max = 100;
     if (loV < 0 && !isLine) val.min = o => o.min - (o.max - o.min) * (horiz ? .16 : .12);      /* 음수 쪽 값이 놓일 자리 */
     const top = s => s.data.indexOf(Math.max(...s.data.filter(v => v != null)));
+    if (stack) {
+      const len = horiz ? W * .8 - 60 : H + 40, last = spec.labels.map((_, i) => spec.series.findLastIndex(s => s.data[i])), wideOf = v => [...num(v)].reduce((n, c) => n + (c > '\u1100' ? .92 : /[.,]/.test(c) ? .3 : .64), 0) * F;
+      const bars = spec.series.map((s, si) => {
+        const dark = lum(P[si]) < .26;                     /* 조각 위의 글은 그 색과 가장 뚜렷한 쪽으로 */
+        return { name: s.name, type: 'bar', stack: 'all', barMaxWidth: horiz ? 72 : 170, barCategoryGap: nL <= 3 ? '50%' : '34%',
+          data: s.data.map((v, i) => ({ value: v ?? 0, itemStyle: { borderColor: css('--bg'), borderWidth: 2, borderRadius: si !== last[i] ? 0 : horiz ? [0, 8, 8, 0] : [8, 8, 0, 0] },
+            /* 좁은 조각에는 적지 않는다(글이 옆 조각을 덮는다) */
+            label: { show: !!v && v / (whole ? 100 : tall) * len > (horiz ? wideOf(v) + 12 : F * 1.3) } })),
+          label: { show: true, position: 'inside', color: dark ? '#fff' : '#111', fontSize: F, fontWeight: 800, formatter: p => num(p.value) } };
+      });
+      if (!whole) bars.push({ name: (window.DECK || {}).lang ? 'Total' : '합계', type: 'line', data: sums.map(value => ({ value, label: { show: true } })), symbol: 'circle', symbolSize: 1, silent: true, lineStyle: { opacity: 0 }, itemStyle: { color: 'transparent' },
+        label: { show: true, position: horiz ? 'right' : 'top', distance: 12, color: ink, fontSize: F + 2, fontWeight: 900, formatter: p => num(p.value) } });
+      base.legend.data = spec.series.map(s => s.name);
+      return Object.assign(base, { xAxis: horiz ? val : cat, yAxis: horiz ? Object.assign(cat, { inverse: true }) : val, series: bars });
+    }
     return Object.assign(base, {
       xAxis: horiz ? val : cat, yAxis: horiz ? Object.assign(cat, { inverse: true }) : val,
       series: spec.series.map((s, si) => ({

@@ -229,16 +229,21 @@ def native_chart(sl, box):
     pie, line, hbar = kind in ('donut', 'pie'), kind == 'line', kind == 'hbar'
     rgb = lambda c: RGBColor(*(int(max(0, min(255, v))) for v in c))   # noqa: E731
     faint = lambda c, a: [v * a + b * (1 - a) for v, b in zip(c, box['bg'])]   # noqa: E731
+    stack = bool(sp.get('stack')) and kind in ('bar', 'hbar') and len(sp['series']) > 1
     vals, hi, unit = [v for s in sp['series'] for v in s['data'] if v is not None], sp.get('highlight'), str(sp.get('unit') or '')
     dec = max((len(f'{v:.6f}'.rstrip('0').split('.')[1]) for v in vals), default=0)
     fmt = ('#,##0' if not dec else 'General' if max(map(abs, vals)) < 1000 else '#,##0.' + '0' * min(dec, 3)) + ('"' + unit.replace('"', '') + '"' if unit and not box['unitApart'] else '')
     if box['unitApart'] and len(sp['series']) == 1:      # 위에 놓을 '단위' 줄의 자리
         box = dict(box, y=box['y'] + 36, h=box['h'] - 36, top=box['y'])
     data = CategoryChartData(number_format=fmt)
-    data.categories = [str(x) for x in sp['labels']]
+    sums = [sum(s['data'][k] or 0 for s in sp['series']) for k in range(len(sp['labels']))] if stack else []
+    whole = unit == '%' and all(abs(v - 100) < 1.5 for v in sums)
+    tot = 'Total' if box['say'].startswith('Chart') else '합계'
+    data.categories = [str(x) + (f'\n{tot} {round(sums[k], 3):,}' if stack and not whole else '') for k, x in enumerate(sp['labels'])]
     for j, s in enumerate(sp['series']):
         data.add_series(str(s.get('name') or f'값{j + 1 if j else ""}'), s['data'])
     t = {'bar': XL_CHART_TYPE.COLUMN_CLUSTERED, 'hbar': XL_CHART_TYPE.BAR_CLUSTERED, 'line': XL_CHART_TYPE.LINE_MARKERS, 'donut': XL_CHART_TYPE.DOUGHNUT, 'pie': XL_CHART_TYPE.PIE}[kind]
+    t = {'bar': XL_CHART_TYPE.COLUMN_STACKED, 'hbar': XL_CHART_TYPE.BAR_STACKED}[kind] if stack else t
     px, many = 6350, len(sp['series']) > 1
     fr = sl.shapes.add_chart(t, *(Emu(round(box[k] * px)) for k in 'xywh'), data)
     fr.name = '차트 · ' + ', '.join(str(x) for x in sp['labels'])[:24]
@@ -307,7 +312,7 @@ def native_chart(sl, box):
                 hole.set('val', '58')
         return
     shown = any(any(r) for r in box['values'])
-    every = all(all(r) for r in box['values'])
+    every = stack or all(all(r) for r in box['values'])
     ca, va = ch.category_axis, ch.value_axis
     look(ca.tick_labels.font, box['ink'], box['font'])
     ca.format.line.color.rgb, ca.has_major_gridlines = rgb(box['line']), False
@@ -326,7 +331,11 @@ def native_chart(sl, box):
         ca.reverse_order = True
     if not line:
         n = len(sp['labels'])
-        plot.gap_width, plot.overlap = {1: 300, 2: 220, 3: 190}.get(n, 90 if hbar else 110), -8 if many else 0
+        plot.gap_width, plot.overlap = {1: 300, 2: 220, 3: 190}.get(n, 90 if hbar else 110), 100 if stack else -8 if many else 0
+    if stack:
+        plot.gap_width = {1: 220, 2: 150, 3: 120}.get(len(sp['labels']), 60)
+        if whole:
+            va.maximum_scale = 100
     # 끝값이 붙은 선들: 맨 위 것은 위, 맨 아래 것은 아래, 사이 것은 오른쪽에 이름을 놓는다
     side = {}
     if line and many:
@@ -352,6 +361,12 @@ def native_chart(sl, box):
             se.format.fill.solid()
             se.format.fill.fore_color.rgb = rgb(c)
             se.invert_if_negative = False
+        if stack:
+            se.format.line.color.rgb, se.format.line.width = rgb(box['bg']), Pt(1)
+            for k in range(len(sp['labels'])):
+                if box['values'][j][k]:
+                    label(se.points[k], [255] * 3 if sum(w * (v / 255) ** 2.2 for w, v in zip((.2126, .7152, .0722), c)) < .26 else [20] * 3, box['font'], pos=XL_LABEL_POSITION.CENTER)
+            continue
         for k in range(len(sp['labels'])):
             on = hi is None or many or k == hi
             if not line and not on:

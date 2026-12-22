@@ -192,6 +192,7 @@ chart:
   unit: 건
   labels: [2022, 2023, 2024]
   series: [{name: 실적, data: [120, 340, 610]}]   # 값 개수 = labels 개수. 모르는 해는 null(0 으로 그리지 않고 비움)
+  stack: true          # (선택) bar·hbar 에서 갈래를 한 막대에 쌓는다(구성·몫의 변화). 합계는 막대 끝에 저절로, 다 더해 100% 면 몫만
   highlight: 2         # (선택) 이 막대만 강조색, 나머지는 흐리게 (계열 하나일 때)
 points: [옆에 놓을 설명, 한 줄씩]
 side: right            # 설명 위치 right | left

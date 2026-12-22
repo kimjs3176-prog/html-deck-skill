@@ -600,6 +600,10 @@ def check_chart(ch):
         se_copy['data'] = [None if g else _parse_float(v, f'chart: "{se.get("name", "")}" 값은 숫자여야 합니다') for v, g in zip(se['data'], gap)]
         series.append(se_copy)
     ch['series'] = series
+    if ch.get('stack') and (ch['type'] not in ('bar', 'hbar') or len(series) < 2):
+        ch.pop('stack')
+    if ch.get('stack') and any((v or 0) < 0 for se in series for v in se['data']):
+        raise DeckError('chart: stack(누적)에는 음수를 쓸 수 없습니다 — stack 을 빼세요')
     return ch
 
 
@@ -616,8 +620,8 @@ def L_chart(s, c):
     c.need.add('echarts')
     ch = check_chart(s.get('chart'))
     for k in ch:
-        if k not in ('type', 'unit', 'labels', 'series', 'highlight'):
-            near = difflib.get_close_matches(str(k), ['type', 'unit', 'labels', 'series', 'highlight'], 1, .6)
+        if k not in ('type', 'unit', 'labels', 'series', 'highlight', 'stack'):
+            near = difflib.get_close_matches(str(k), ['type', 'unit', 'labels', 'series', 'highlight', 'stack'], 1, .6)
             c.warn(f'chart: "{k}" 칸은 쓰이지 않습니다' + (f' ("{near[0]}" 를 쓰려던 것인가요?)' if near else ''))
     if len(ch['series']) > 4:
         c.warn(f'chart: 갈래(series)가 {len(ch["series"])}개라 색으로 구분하기 어렵습니다 — 4개까지로 줄이거나 장을 나누세요')

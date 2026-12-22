@@ -722,3 +722,11 @@ def test_bare_lines_with_years_or_values_become_one_slide():
     assert a['layout'] == 'steps' and len(a['items']) == 3
     assert b['title'] == '나이대별 만족도' and b['chart']['series'][0]['data'] == [65, 70, 74, 79]
     assert c['title'] == '내 신청에서 봅니다'
+
+
+def test_shares_become_stacked_bars_and_units_leave_the_heading(tmp_path):
+    a, b, c = slides('# 변화\n## 방식별 몫\n|연도|직접|위탁|\n|---|---|---|\n|2023|62%|38%|\n|2024|45%|55%|\n## 나이대별 이용 (단위: %)\n|구분|20대|30대|40대|50대|계|\n|---|---|---|---|---|---|\n|도시|25|30|25|20|100|\n|농촌|5|15|30|50|100|\n'
+                     '## 만족도 (점)\n|연도|전시|교육|\n|---|---|---|\n|2023|80|70|\n|2024|85|72|\n', tmp_path)[2:5]
+    assert a['chart']['stack'] and [s['name'] for s in a['chart']['series']] == ['직접', '위탁']
+    assert b['title'] == '나이대별 이용' and b['chart']['unit'] == '%' and b['chart']['stack'] and len(b['chart']['series']) == 4 and 'note' not in b
+    assert c['title'] == '만족도' and c['chart']['unit'] == '점' and 'stack' not in c['chart']

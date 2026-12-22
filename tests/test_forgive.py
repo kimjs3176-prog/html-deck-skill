@@ -98,3 +98,13 @@ def test_missing_chart_values_stay_empty(tmp_path):
     assert T('{layout: chart, chart: {labels: [가, 나], series: [{name: x, data: [30%, "-"]}]}}')['chart']['unit'] == '%'
     with pytest.raises(build.DeckError, match='비어 있습니다'):
         make(tmp_path, '{layout: chart, title: 몫, chart: {type: donut, labels: [가, 나], series: [{name: 몫, data: [1, null]}]}}')
+
+
+def test_stacked_chart_names(tmp_path):
+    two = 'labels: [가, 나], series: [{name: x, data: [3, 4]}, {name: y, data: [1, 2]}]'
+    for t, kind in (('stacked', 'bar'), ('누적 가로 막대', 'hbar'), ('stacked-bar', 'bar'), ('bar, stacked: true', 'bar')):
+        ch = T('{layout: chart, chart: {type: %s, %s}}' % (t, two))['chart']
+        assert ch['type'] == kind and ch['stack'] is True
+    with pytest.raises(build.DeckError, match='음수'):
+        make(tmp_path, '{layout: chart, title: 몫, chart: {type: bar, stack: true, labels: [가], series: [{name: x, data: [-1]}, {name: y, data: [2]}]}}')
+    assert 'stack' not in build.check_chart({'type': 'line', 'stack': True, 'labels': ['가'], 'series': [{'name': 'x', 'data': [1]}, {'name': 'y', 'data': [2]}]})
