@@ -358,3 +358,55 @@ def test_money_and_nested_numbers():
     s = {x['title']: x for x in deck['slides']}
     assert s['농가의 72%가 일손을 못 구한다']['value'] == '72' and s['팀']['layout'] == 'cards'
     assert [i['label'] for i in s['투자 요청']['items']] == ['개발', '마케팅', '운영'] and s['투자 요청']['note'] == '시드 5억원'
+
+
+def test_policy_school_and_review_drafts():
+    """상승률을 고리로 그리지 않고, '7시 30분' 을 30분으로 읽지 않고, 번호 제목을 □ 의 항목으로 삼지 않는다."""
+    deck, _ = draft.make_deck(draft.read_md("""Ⅰ. 추진 배경
+□ 일손 부족 심화
+ ○ 농가 인구 중 65세 이상 비율 52.6%(2023년) → 55.8%(2025년)
+ ○ 하루 평균 인건비 15만원으로 5년 전보다 38% 상승
+Ⅱ. 주요 내용
+1. 중개 시스템 구축
+ □ 날짜를 등록하면 자동 연결
+  ○ 거리와 경력을 기준으로 추천
+  ○ 문자로 결과 통보
+2. 이동·숙박 지원
+ □ 권역별 버스 24대 운영
+ □ 빈집을 고친 숙소 60실 제공(1박 1만원)
+Ⅲ. 향후 계획
+ ○ '27. 3월: 설계
+ ○ '27. 7월: 시범 운영(3개 군)
+"""), src='/x/plan.txt')
+    s = deck['slides']
+    assert s[0]['title'] == '발표 제목' and s[1]['items'] == ['추진 배경', '주요 내용', '향후 계획']
+    assert s[2]['layout'] == 'stats' and [(i['value'], i['label']) for i in s[2]['items']] == [('55.8', '농가 인구 중 65세 이상 비율'), ('38', '하루 평균 인건비')]
+    move = next(x for x in s if x['title'] == '이동·숙박 지원')
+    assert [(i['value'], i['unit']) for i in move['items']] == [('24', '대'), ('60', '실')]
+    assert s[-2]['layout'] == 'steps' and s[-2]['items'][1]['title'].startswith('시범 운영') and '(3개 군' not in s[-2]['items'][1]['title'].replace('(3개 군)', '')
+    assert draft.make_deck(draft.read_md('Ⅰ. 배경\n글\nⅡ. 계획\n글'), src='/x/인력중개_계획.hwpx')[0]['title'] == '인력중개 계획'
+    deck, _ = draft.make_deck(draft.read_md("""# 학부모 총회
+학사 일정을 안내드립니다.
+## 학교 현황
+- 학급 24학급, 학생 612명, 교직원 58명
+- 학급당 학생 수 25.5명
+## 달라지는 점
+- 아침 돌봄 확대 — 7시 30분부터 운영
+- 방과후 수업 — 강좌 18개에서 26개로 늘림
+- 휴대전화 — 등교하면 보관
+"""))
+    s = deck['slides']
+    assert s[0]['lead'] == '학사 일정을 안내드립니다' and [i['value'] for i in s[1]['items']] == ['24', '612', '58', '25.5']
+    assert [c['title'] for c in s[2]['cards']] == ['아침 돌봄 확대', '방과후 수업', '휴대전화']
+    deck, _ = draft.make_deck(draft.read_md("""실적 리뷰
+
+이번 분기 매출은 12억 4,000만원으로 지난 분기보다 18% 늘었습니다. 주문 수는 31,200건, 객단가는 39,700원입니다.
+
+잘된 점
+신규 고객이 지난 분기보다 32% 늘었습니다.
+앱 구매 비중이 41%에서 57%로 올랐습니다.
+반품률이 6.8%에서 4.9%로 내렸습니다.
+"""))
+    s = deck['slides']
+    assert [(i['value'], i['label']) for i in s[1]['items']] == [('12억 4,000만', '분기 매출'), ('31,200', '주문 수'), ('39,700', '객단가')]
+    assert [(i['value'], i['label']) for i in s[2]['items']] == [('32', '신규 고객'), ('57', '앱 구매 비중'), ('4.9', '반품률')]
