@@ -7,12 +7,14 @@ exports.read = () => {
   const NB = String.fromCharCode(160), boxes = new Map(), r = document.createRange();
   const css = el => getComputedStyle(el);
   /* 색: 그라디언트 글씨는 첫 색 */
-  const hex = c => { const m = String(c).match(/rgba?\(([^)]+)\)/); if (!m) return null; const v = m[1].split(/[ ,/]+/).map(Number); return { rgb: v.slice(0, 3).map(x => Math.round(x)), a: v.length > 3 ? v[3] : 1 }; };
+  const hex = c => { const w = String(c).match(/^color\(srgb ([^)]+)\)/); if (w) { const v = w[1].split(/[ /]+/).map(Number); return { rgb: v.slice(0, 3).map(x => Math.round(x * 255)), a: v.length > 3 ? v[3] : 1 }; }      /* color-mix 로 섞은 색 */
+    const m = String(c).match(/rgba?\(([^)]+)\)/); if (!m) return null; const v = m[1].split(/[ ,/]+/).map(Number); return { rgb: v.slice(0, 3).map(x => Math.round(x)), a: v.length > 3 ? v[3] : 1 }; };
   const upto = (el, stop, f) => { for (let n = el; n && n !== stop.parentElement; n = n.parentElement) { const v = f(n); if (v) return v; } return null; };
   const seen = el => { let o = 1; for (let n = el; n && n !== document.body; n = n.parentElement) { const c = css(n); if (c.display === 'none' || c.visibility === 'hidden') return 0; o *= +c.opacity; } return o; };
   /* 기울거나 세로로 쓴 글은 그림에 남긴다 */
+  const tilted = t => { const m = t.match(/^matrix3d\(([^)]+)\)/), v = m && m[1].split(',').map(Number); return !!v && [1, 2, 4, 6, 8, 9].some(i => Math.abs(v[i]) > .01); };      /* 원근만 남고 똑바로 선 카드는 그대로 읽는다 */
   const odd = el => upto(el, s, n => { const c = css(n), m = c.transform.match(/^matrix\(([^)]+)\)/), v = m ? m[1].split(',').map(Number) : null;
-    return c.writingMode !== 'horizontal-tb' || (v && (Math.abs(v[1]) > .01 || Math.abs(v[2]) > .01)) || (c.rotate !== 'none' && c.rotate !== '0deg') || c.transform.startsWith('matrix3d'); });
+    return c.writingMode !== 'horizontal-tb' || (v && (Math.abs(v[1]) > .01 || Math.abs(v[2]) > .01)) || (c.rotate !== 'none' && c.rotate !== '0deg') || tilted(c.transform); });
   const walk = document.createTreeWalker(s, NodeFilter.SHOW_TEXT);
   let tail = false;                                /* 바로 앞 글 토막이 띄어쓰기로 끝났는지 — '줄이고 <em>강조' */
   for (let n = walk.nextNode(); n; n = walk.nextNode()) {
@@ -22,12 +24,16 @@ exports.read = () => {
     const op = seen(el); if (op < .06) continue;
     let block = el.closest('[data-a=lines],[data-a=chars]');
     if (!block) { block = el; while (/^inline$|^contents$/.test(css(block).display) && block.parentElement !== s) block = block.parentElement; }
-    const c = css(el), clip = upto(el, block, x => { const q = css(x); return /text/.test(q.webkitBackgroundClip || q.backgroundClip) && q.backgroundImage !== 'none' ? q : null; });
+    const c = css(el), clip = upto(el, s, x => { const q = css(x); return /text/.test(q.webkitBackgroundClip || q.backgroundClip) && q.backgroundImage !== 'none' ? q : null; });
     const fill = hex(c.webkitTextFillColor), flat = hex(c.color);
-    let col = fill && fill.a > .05 ? fill : clip ? hex(clip.backgroundImage) || flat : flat;
-    if (!col) continue;
+    const tones = clip ? (clip.backgroundImage.match(/(?:rgba?|color)\([^)]+\)/g) || []).map(hex) : [], wash = tones.find(t => t.a >= .35) || tones[0];      /* 겹친 그라디언트면 처음 나오는 짙은 색 */
+    let col = fill && fill.a > .05 ? fill : wash || flat;
+    if (!col || col === wash && wash.a < .35) continue;      /* 뒤에 옅게 깔린 큰 숫자는 꾸밈이라 그림에 남긴다 */
     const zoom = el.currentCSSZoom || 1;
     const look = { size: parseFloat(c.fontSize) * zoom, bold: +c.fontWeight >= 600, color: col.rgb, a: +(col.a * op).toFixed(2), gap: (parseFloat(c.letterSpacing) || 0) * zoom, font: c.fontFamily.split(',')[0].replace(/["']/g, '').trim() };
+    /* 안쪽 그림자로 그은 강조 밑줄(grid·motion)은 글과 함께 늘고 줄게 진짜 밑줄로 */
+    const mark = el.closest('.hl'), rule = mark && /inset/.test(css(mark).boxShadow) && hex((css(mark).boxShadow.match(/(?:rgba?|color)\([^)]+\)/) || [''])[0]);
+    if (rule && rule.a > .05) { look.under = rule.rgb; mark.setAttribute('data-tmu', ''); }
     if (!boxes.has(block)) boxes.set(block, []);
     const words = boxes.get(block), re = /\S+/g;
     for (let m = re.exec(n.data); m; m = re.exec(n.data)) {
@@ -49,7 +55,7 @@ exports.read = () => {
         if (cr) put(cur, cr, gap && cr.left === rs[0].left);
       }
     }
-    el.setAttribute('data-tm', ''); if (clip) upto(el, block, x => { if (/text/.test(css(x).webkitBackgroundClip || '')) x.setAttribute('data-tmc', ''); return null; });
+    el.setAttribute('data-tm', ''); if (clip) upto(el, s, x => { if (/text/.test(css(x).webkitBackgroundClip || '')) x.setAttribute('data-tmc', ''); return null; });
   }
   const out = [];
   /* 표: 칸의 자리·바탕을 넘겨 파워포인트의 진짜 표로 다시 그린다. 칸 글은 아래 글 상자에 cell: [표, 줄, 칸] 으로 표시 */
@@ -80,7 +86,7 @@ exports.read = () => {
     const align = /center/.test(c.textAlign) || (lines.length > 1 && Math.max(...mid) - Math.min(...mid) < 2 && Math.max(...lines.map(q => q.l)) - l > 4) ? 'center' : /right|end/.test(c.textAlign) ? 'right' : 'left';
     const lh = lines.length > 1 ? (lines[lines.length - 1].y - lines[0].y) / (lines.length - 1) : (parseFloat(c.lineHeight) || big * 1.25) * (parseFloat(c.lineHeight) ? zoom : 1);
     const td = block.closest('.tbl .td');
-    out.push({ cell: (td && cells.get(td)) || undefined, x: f(l), y: f(lines[0].y), w: f(e - l), h: f(lines[lines.length - 1].y + lines[lines.length - 1].h - lines[0].y), align, lh: f(lh), title: block.matches('.slide > .title'),
+    out.push({ cell: (td && cells.get(td)) || undefined, x: f(l), y: f(lines[0].y), w: f(e - l), h: f(lines[lines.length - 1].y + lines[lines.length - 1].h - lines[0].y), align, lh: f(lh), title: block.matches('.slide > .title, .orgL > .title'),
       lines: lines.map(q => ({ x: f(q.l), y: f(q.y), w: f(q.r - q.l), h: f(q.h), runs: q.runs.map(u => Object.assign({ t: u.t }, u.look, { size: f(u.look.size), gap: +u.look.gap.toFixed(2) })) })) });
   });
   /* 차트: 값과 색을 그대로 넘겨 파워포인트의 진짜 차트로 다시 그린다 */
@@ -99,9 +105,9 @@ exports.read = () => {
   });
   return out;
 };
-/* read 가 읽은 글만 지운다 */
+/* read 가 읽은 글만 지운다. color 는 그대로 둔다: 글 앞의 짧은 선·점이 currentColor 로 그려진다 */
 exports.hide = () => {
   const y = document.createElement('style');
-  y.textContent = '[data-tm]{color:transparent!important;-webkit-text-fill-color:transparent!important;-webkit-text-stroke:0!important;text-shadow:none!important;filter:none!important;transition:none!important}[data-tmc]{background-image:none!important}[data-tmx]{visibility:hidden!important}[data-tmx] *{visibility:hidden!important}';
+  y.textContent = '[data-tm]{-webkit-text-fill-color:transparent!important;-webkit-text-stroke:0!important;text-shadow:none!important;filter:none!important;transition:none!important}[data-tmc]{background-image:none!important}[data-tmu]{box-shadow:none!important}[data-tmx]{visibility:hidden!important}[data-tmx] *{visibility:hidden!important}';
   document.head.appendChild(y);
 };

@@ -389,6 +389,9 @@ def to_pptx_edit(html_path, bare, texts, out):
         pull = (.06 if big else .03) if ko * 2 > len(run['t'].strip()) else .02 if ko else 0
         pr.set('spc', str(round((run['gap'] - run['size'] * pull) * 50)))
         pr.set('lang', 'ko-KR')
+        if run.get('under'):                                      # 강조 밑줄: 글을 고치면 따라 늘고 준다
+            pr.set('u', 'heavy')
+            etree.SubElement(etree.SubElement(etree.SubElement(pr, qn('a:uFill')), qn('a:solidFill')), qn('a:srgbClr')).set('val', '%02X%02X%02X' % tuple(run['under']))
         face = '바탕' if run['font'].startswith(SERIF) else '맑은 고딕'
         for tag in ('a:latin', 'a:ea', 'a:cs'):
             etree.SubElement(pr, qn(tag)).set('typeface', face)
@@ -413,7 +416,7 @@ def to_pptx_edit(html_path, bare, texts, out):
             lh, n = max(box['lh'], box['h'] if one else 0), len(box['lines'])
             mid = box['lines'][0]['y'] + box['lines'][0]['h'] / 2      # 첫 줄 가운데
             y, h = mid - lh / 2, lh * n
-            slack = box['w'] * .22 + 16                           # 글꼴이 바뀌어 조금 넓어져도 줄이 바뀌지 않게
+            slack = box['w'] * .3 + 16                           # 글꼴이 바뀌어 조금 넓어져도 줄이 바뀌지 않게
             left = box['x'] - {'left': 0, 'center': slack / 2, 'right': slack}[box['align']]
             if box['title'] and title is not None:
                 sh, title = title, None

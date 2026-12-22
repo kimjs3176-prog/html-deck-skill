@@ -116,3 +116,31 @@ def test_check_sees_clipped_text_and_columns_stay_even(tmp_path):
     r = check(str(bad))
     assert r.returncode == 1 and '1장 잘림' in r.stdout, r.stdout
     assert subprocess.run(['node', os.path.join(os.path.dirname(build.__file__), 'check.js'), h, '--slides', '1'], capture_output=True, text=True).returncode == 2
+
+
+def test_editable_pptx_keeps_gradient_titles_and_underlines(tmp_path):
+    """바탕을 글자 모양으로 오려 낸 제목(orbit)도 글로 옮기고, 강조 밑줄(grid)은 글과 함께 움직이는 진짜 밑줄로."""
+    pptx = pytest.importorskip('pptx')
+    if not shutil.which('node') or subprocess.run(['node', '-e', "require('fs').accessSync(require('playwright').chromium.executablePath())"], capture_output=True).returncode:
+        pytest.skip('node·Playwright 없음')
+    y = tmp_path / 'd.yaml'
+    y.write_text('title: 새 창구\nslides:\n  - {layout: cover, title: "창구를 모읍니다"}\n  - {layout: cards, title: "셋을 ==하나로==", cards: [{title: 접수}, {title: 심사}]}\n', encoding='utf-8')
+    got = {}
+    for th in ('orbit', 'grid'):
+        h = build.build(str(y), str(tmp_path / f'{th}.html'), th, warn=lambda m: None)[0]
+        r = subprocess.run([sys.executable, os.path.join(os.path.dirname(build.__file__), 'export.py'), h, '--pptx-edit', str(tmp_path / f'{th}.pptx')], capture_output=True, text=True, timeout=110)
+        assert r.returncode == 0, r.stderr[-800:]
+        got[th] = list(pptx.Presentation(str(tmp_path / f'{th}.pptx')).slides)
+    t = got['orbit'][0].shapes.title
+    assert t.text_frame.text == '창구를 모읍니다' and t.top > 0 and str(t.text_frame.paragraphs[0].runs[0].font.color.rgb) == 'FFFFFF'
+    runs = {r.text.strip(): r._r.rPr.get('u') for r in got['grid'][1].shapes.title.text_frame.paragraphs[0].runs}
+    assert runs == {'셋을': None, '하나로': 'heavy'}
+    # 색을 섞어 만든 글씨(color-mix)와 원근이 남은 카드의 글도 빠지지 않는다
+    y.write_text('title: 새 창구\nslides:\n  - {layout: infographic, type: cycle, title: 도는 구조, items: [{title: 수집}, {title: 분석}, {title: 실행}]}\n'
+                 '  - {layout: infographic, type: versus, title: 견주기, left: {name: 전}, right: {name: 후}, rows: [{label: 시간, left: 48, right: 15, unit: 분}, {label: 인력, left: 5, right: 2, unit: 명}]}\n', encoding='utf-8')
+    for th in ('stage', 'launch'):
+        h = build.build(str(y), str(tmp_path / f'{th}.html'), th, warn=lambda m: None)[0]
+        r = subprocess.run([sys.executable, os.path.join(os.path.dirname(build.__file__), 'export.py'), h, '--pptx-edit', str(tmp_path / f'{th}.pptx')], capture_output=True, text=True, timeout=110)
+        assert r.returncode == 0, r.stderr[-800:]
+        a, b = pptx.Presentation(str(tmp_path / f'{th}.pptx')).slides
+        assert {'수집', '분석', '실행'} <= {s.text_frame.text for s in a.shapes} and {'48분', '15분', '2명'} <= {s.text_frame.text for s in b.shapes}, th
