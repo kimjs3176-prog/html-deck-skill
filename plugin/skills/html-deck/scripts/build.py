@@ -9,7 +9,9 @@
 """
 import argparse
 import base64
+import difflib
 import functools
+import hashlib
 import math
 import html
 import io
@@ -17,6 +19,7 @@ import json
 import os
 import re
 import sys
+import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
@@ -27,10 +30,10 @@ except ImportError:  # pragma: no cover
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ENGINE, VENDOR, THEMES = (os.path.join(ROOT, d) for d in ('engine', 'vendor', 'themes'))
-THEME_NAMES = ['stage', 'keynote', 'launch', 'glass', 'zoom', 'classic', 'briefing', 'grid', 'data', 'editorial', 'tree', 'treelite', 'field', 'orbit', 'voyage', 'breeze', 'motion', 'maker', 'basic']
+THEME_NAMES = ['stage', 'keynote', 'launch', 'glass', 'zoom', 'classic', 'briefing', 'grid', 'data', 'editorial', 'tree', 'treelite', 'field', 'orbit', 'voyage', 'breeze', 'motion', 'maker', 'route', 'basic']
 HOVER = ('off', 'light', 'full')
 LAYOUTS = ['cover', 'section', 'question', 'big', 'agenda', 'cards', 'steps', 'compare', 'stats', 'chart', 'table',
-           'infographic', 'photos', 'spotlight', 'search', 'network', 'plan', 'quote', 'ending', 'embed', 'org']
+           'infographic', 'photos', 'screen', 'spotlight', 'search', 'network', 'plan', 'quote', 'ending', 'embed', 'org']
 
 
 class DeckError(Exception):
@@ -72,7 +75,7 @@ def attr(s):
     return html.escape(str(s or ''), quote=True)
 
 
-def A(kind, step=0, d=None, gap=None):
+def A(kind, step=0, d=None, gap=None, fx=None):
     """data-a 속성 묶음: 어떤 등장 효과를, 몇 번째 단계에."""
     s = f' data-a="{kind}"'
     if step:
@@ -81,6 +84,8 @@ def A(kind, step=0, d=None, gap=None):
         s += f' data-d="{d}"'
     if gap is not None:
         s += f' data-gap="{gap}"'
+    if fx:                                     # 그 그림에만 맞는 움직임(flow·stair·drop). 엔진이 모르면 kind 로 등장
+        s += f' data-fx="{fx}"'
     return s
 
 
@@ -360,7 +365,7 @@ def L_steps(s, c):
     it = s.get('items') or []
     if not 2 <= len(it) <= 6:
         raise DeckError('steps: 항목은 2~6개')
-    rail = (f'<svg class="rail" viewBox="0 0 1000 6" preserveAspectRatio="none"{A("draw", 1)}>'
+    rail = (f'<svg class="rail" viewBox="0 0 1000 6" preserveAspectRatio="none"{A("draw", 1, fx="flow")}>'
             '<line x1="0" y1="3" x2="1000" y2="3" stroke="var(--line2)" stroke-width="4" vector-effect="non-scaling-stroke"/></svg>')
     body, last = '', -1
     for k, x in enumerate(it):
@@ -399,7 +404,7 @@ def L_compare(s, c):
                 + (f'<h3>{rt(x.get("title"))}</h3>' if x.get('title') else '') + (f'<ul>{items}</ul>' if items else '')
                 + (f'<dl class="specs">{specs}</dl>' if specs else '') + foot + '</div>')
     arrow = f'<div class="arrow"{A("draw", 2)}><svg viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></svg></div>'
-    after = dict(s.get('after') or {})
+    after = (s.get('after') or Seen({})).copy()
     return head(s) + bd(f'<div class="compare">{side(s.get("before"), "before", 1, "left")}{arrow}{side(after, "after hot", 3, "right")}</div>') + note(s, 4)
 
 
@@ -492,7 +497,7 @@ def L_stats(s, c):
 def check_chart(ch):
     if not isinstance(ch, dict) or not ch.get('labels') or not ch.get('series'):
         raise DeckError('chart: labels 와 series 가 필요합니다')
-    ch = dict(ch)
+    ch = ch.copy()
     ch.setdefault('type', 'bar')
     if ch['type'] not in ('bar', 'hbar', 'line', 'donut', 'pie'):
         raise DeckError('chart.type 은 bar · hbar · line · donut · pie')
@@ -500,7 +505,7 @@ def check_chart(ch):
     for se in ch['series']:
         if not isinstance(se, dict) or len(se.get('data', [])) != len(ch['labels']):
             raise DeckError(f'chart: "{se.get("name", "") if isinstance(se, dict) else ""}" 값 개수가 labels 와 다릅니다')
-        se_copy = dict(se)
+        se_copy = se.copy()
         se_copy['data'] = [_parse_float(v, f'chart: "{se.get("name", "")}" 값은 숫자여야 합니다') for v in se['data']]
         series.append(se_copy)
     ch['series'] = series
@@ -519,6 +524,10 @@ def side_list(s, step):
 def L_chart(s, c):
     c.need.add('echarts')
     ch = check_chart(s.get('chart'))
+    for k in ch:
+        if k not in ('type', 'unit', 'labels', 'series', 'highlight'):
+            near = difflib.get_close_matches(str(k), ['type', 'unit', 'labels', 'series', 'highlight'], 1, .6)
+            c.warn(f'chart: "{k}" 칸은 쓰이지 않습니다' + (f' ("{near[0]}" 를 쓰려던 것인가요?)' if near else ''))
     box = f'<div class="chartbox" data-a="chart" data-step="1" data-chart="{attr(json.dumps(ch, ensure_ascii=False))}"></div>'
     side = side_list(s, 2)
     cols = '1fr' if not side else ('1.35fr 1fr' if s.get('side', 'right') == 'right' else '1fr 1.35fr')
@@ -545,6 +554,32 @@ def L_photos(s, c):
     if side:
         return head(s) + bd(f'<div class="split" style="--cols:{"1.5fr 1fr" if len(ps) < 3 else "1.8fr 1fr"}">{grid}{side}</div>') + note(s, 3)
     return head(s) + bd(grid) + note(s, 2)
+
+
+def L_screen(s, c):
+    """화면 따라 하기: 브라우저(또는 앱) 화면 그림 위에 누를 곳 번호, 옆에 순서, 아래에 요령."""
+    pins = s.get('steps') or []
+    if not 1 <= len(pins) <= 6:
+        raise DeckError('screen: steps(따라 할 순서) 1~6개 (text, x, y)')
+    d = image_data(s.get('image'), c.base, c.warn)
+    img = f'<img src="{d}" alt="{attr(s.get("caption") or s.get("title"))}">' if d else (
+        f'<div class="ph"><b>화면</b>{attr(os.path.basename(str(s["image"])))}</div>' if s.get('image') else
+        '<div class="wf" aria-hidden="true"><u class="n"></u><u class="h"></u><u></u><u></u><u class="b"></u><u class="b"></u><u class="b"></u></div>')
+    marks, lis = '', ''
+    for j, x in enumerate(pins, 1):
+        x = x if isinstance(x, dict) else {'text': x}
+        if x.get('x') is not None and x.get('y') is not None:
+            px, py = _parse_float(x['x'], 'screen: x 는 0~100'), _parse_float(x['y'], 'screen: y 는 0~100')
+            if not (0 <= px <= 100 and 0 <= py <= 100):
+                raise DeckError('screen: x·y 는 그림 안의 자리(왼쪽 위에서 %, 0~100)')
+            marks += f'<b data-p="{j}" class="pin{" hot" if x.get("hot") else ""}" style="left:{px:g}%;top:{py:g}%"{A("pop", 1, None, .18, "drop")}>{j}</b>'
+        mc, mh = more(x)
+        lis += f'<li data-p="{j}" class="{("hot" if x.get("hot") else "") + mc}"{A("left", 1, None, .1)}><b>{j}</b><span>{rt(x.get("text") or x.get("title"))}</span>{mh}</li>'
+    bar = f'<div class="bar"><i></i><i></i><i></i><span>{rt(s.get("url") or "", False)}</span></div>'
+    tip = s.get('tip')
+    tip = tip if isinstance(tip, dict) else {'text': tip} if tip else None
+    t = f'<div class="tip"{A("up", 2)}><h3>{rt(tip.get("title") or "알아두기", False)}</h3><p>{rt(tip.get("text"))}</p></div>' if tip else ''
+    return head(s) + bd(f'<div class="screen"><div class="win"{A("up")}>{bar}<div class="view"><div class="vi{"" if d else " wide"}">{img}{marks}</div></div></div><div class="how"><ol>{lis}</ol>{t}</div></div>') + note(s, 3)
 
 
 def L_search(s, c):
@@ -720,7 +755,7 @@ def ig_cycle(s, c):
         nodes += (f'<div class="cn{" hot" if x.get("hot") else ""}{mc}" style="left:{X:.2f}%;top:{Y:.2f}%"{A("pop", 1, None, .12)}>'
                   f'<b>{j + 1:02d}</b><h3>{rt(x.get("title"), False)}</h3>{mh}</div>')
     center = f'<div class="cc"{A("rise")}>{rt(s.get("center"))}</div>' if s.get('center') else ''
-    svg = (f'<svg viewBox="0 0 {2 * cx} {2 * cx}"{A("draw", 2)}><defs><marker id="{aid}" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">'
+    svg = (f'<svg viewBox="0 0 {2 * cx} {2 * cx}"{A("draw", 2, fx="flow")}><defs><marker id="{aid}" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">'
            f'<path d="M0 0L10 5L0 10z" fill="var(--ac1)" stroke="none"/></marker></defs>{arcs}</svg>')
     descs = ''.join(f'<li{A("left", 2)}><b>{j + 1:02d}</b>{rt((x if isinstance(x, dict) else {}).get("text"))}</li>' for j, x in enumerate(it) if isinstance(x, dict) and x.get('text'))
     side = f'<ul class="cdesc">{descs}</ul>' if descs else ''
@@ -801,7 +836,103 @@ def ig_matrix(s, c):
     return f'<div class="ig-matrix">{yl}<div class="mx">{cells}</div>{xl}</div>'
 
 
-IG = {'ratio': ig_ratio, 'rings': ig_rings, 'funnel': ig_funnel, 'cycle': ig_cycle, 'pyramid': ig_pyramid, 'versus': ig_versus, 'matrix': ig_matrix}
+def _dicts(it):
+    return [x if isinstance(x, dict) else {'title': x} for x in it]
+
+
+def ig_stairs(s, c):
+    """계단: 한 칸씩 올라가 마지막 칸에 깃발. 순서가 있고 뒤로 갈수록 완성에 가까워지는 일."""
+    it = _dicts(s.get('items') or [])
+    if not 3 <= len(it) <= 6:
+        raise DeckError('infographic stairs: items 3~6개 (낮은 칸 → 높은 칸)')
+    n, out = len(it), ''
+    for j, x in enumerate(it):
+        mc, mh = more(x)
+        flag = '<svg class="fl" viewBox="0 0 60 90"><path d="M8 90V6"/><path class="f" d="M8 8l46 17L8 42z"/></svg>' if j == n - 1 else ''
+        out += (f'<div class="sr{" hot" if x.get("hot") else ""}{mc}" style="--h:{.2 + .8 * j / (n - 1):.3f};--m:{round(100 * j / (n - 1))}%">'
+                f'<div class="sl"{A("up", 1, None, .16)}><b>{j + 1}</b><h3>{rt(x.get("title"))}</h3>' + (f'<p>{rt(x.get("text"))}</p>' if x.get('text') else '')
+                + f'</div><div class="sb"{A("up", 1, None, .16, "stair")}>{flag}</div>{mh}</div>')
+    return f'<div class="ig-stairs" style="--n:{n}">{out}</div>'
+
+
+def ig_branch(s, c):
+    """갈래길: 시작 → 물음 → 갈래 2~4개(각 0~2단계) → 끝."""
+    ps = s.get('paths') or []
+    if not 2 <= len(ps) <= 4 or not all(isinstance(p, dict) for p in ps) or not s.get('ask'):
+        raise DeckError('infographic branch: ask(물음)와 paths 2~4개 (label, steps, text)')
+    W, H, n = 1620, 640, len(ps)
+    start, end = s.get('start'), s.get('end')
+    qx, x0, x1, cy = (400 if start else 150), (590 if start else 340), (1370 if end else W - 20), H / 2
+    ys = [H * (j + .5) / n for j in range(n)]
+    lines, boxes = '', ''
+    at = lambda x, y, w: f'left:{x / W * 100:.2f}%;top:{y / H * 100:.2f}%;width:{w}px'   # noqa: E731
+    if start:
+        x = start if isinstance(start, dict) else {'title': start}
+        lines += f'<path d="M230 {cy}H{qx - 100}"/>'
+        boxes += f'<div class="bn s" style="{at(120, cy, 236)}"{A("pop")}><h3>{rt(x.get("title"))}</h3>' + (f'<p>{rt(x["text"])}</p>' if x.get('text') else '') + '</div>'
+    boxes += f'<div class="bq" style="{at(qx, cy, 212)}"{A("pop")}><i></i><h3>{rt(s["ask"])}</h3></div>'
+    for j, p in enumerate(ps):
+        y, st = ys[j], p.get('steps') or []
+        st = _dicts(st if isinstance(st, list) else [st])
+        if not 1 <= len(st) <= 2:
+            raise DeckError('infographic branch: 갈래마다 steps 1~2개')
+        w = 280 if len(st) == 2 else 420
+        right = x0 + 60 + len(st) * w + (len(st) - 1) * 36          # 마지막 상자의 오른쪽 끝
+        lines += f'<path d="M{qx + 100} {cy}C{qx + 160} {cy} {x0 - 60} {y} {x0} {y}H{x1 - 110 if end else right - 20}' + (f'C{x1 - 50} {y} {x1 - 40} {cy} {x1 + 20} {cy}' if end else '') + '"/>'
+        for k, x in enumerate(st):
+            cx = x0 + 60 + w / 2 + k * (w + 36)
+            mc, mh = more(x)
+            boxes += f'<div class="bn{" hot" if x.get("hot") or p.get("hot") else ""}{mc}" style="{at(cx, y, w)}"{A("up", 1, None, .12)}><h3>{rt(x.get("title"))}</h3>{mh}</div>'
+        if p.get('label'):
+            boxes += f'<b class="bl" style="{at(x0 + 24, y - 40, 60)}"{A("fade", 1)}>{rt(p["label"], False)}</b>'
+        if p.get('text'):
+            tx = (x0 + 410, y + 66, 700) if end else (right + 40 + (W - right - 40) / 2, y, W - right - 40)      # 끝이 없으면 풀이를 상자 오른쪽에
+            boxes += f'<p class="bt{"" if end else " r"}" style="{at(*tx)}"{A("fade", 1)}>{rt(p["text"])}</p>'
+    if end:
+        boxes += f'<div class="be" style="{at(x1 + 110, cy, 200)}"{A("pop", 2)}><h3>{rt(end)}</h3></div>'
+    return f'<div class="ig-branch"><svg viewBox="0 0 {W} {H}" preserveAspectRatio="none"{A("draw", 1, fx="flow")}>{lines}</svg>{boxes}</div>'
+
+
+def ig_lanes(s, c):
+    """역할 레인: 누가(줄) × 언제(칸) 무엇을 하나."""
+    cols, rows = s.get('cols') or [], s.get('rows') or []
+    if not 2 <= len(cols) <= 7 or not 2 <= len(rows) <= 5:
+        raise DeckError('infographic lanes: cols 2~7개, rows 2~5줄 (name, cells)')
+    out = f'<div class="lh"{A("fade", 1)}><span></span>' + ''.join(f'<div class="lc"><b>{j + 1}</b>{rt(x)}</div>' for j, x in enumerate(cols)) + '</div>'
+    for j, r in enumerate(rows):
+        cells = r.get('cells') if isinstance(r, dict) else None
+        if isinstance(cells, dict):                    # {3: 글} — 칸 번호(1부터)로 쓴 꼴
+            cells = {_parse_int(k, 0, 'lanes: cells 의 열쇠는 칸 번호'): v for k, v in cells.items()}
+            if any(not 1 <= k <= len(cols) for k in cells):
+                raise DeckError(f'lanes: 칸 번호는 1~{len(cols)}')
+            cells = [cells.get(k + 1) for k in range(len(cols))]
+        if not isinstance(cells, list) or len(cells) > len(cols):
+            raise DeckError(f'lanes {j + 1}줄: cells 는 칸 {len(cols)}개 이하의 목록이거나 {{칸 번호: 글}}')
+        tds = ''.join(f'<div class="lc{" on" if v else ""}">' + (f'<i{A("pop", 1, None, .05, "drop")}></i><p{A("fade", 1, None, .02)}>{rt(v)}</p>' if v else '') + '</div>' for v in cells + [None] * (len(cols) - len(cells)))
+        out += f'<div class="lr l{j + 1}{" hot" if r.get("hot") else ""}"><div class="ln"{A("left", 1, None, .05)}>{rt(r.get("name"), False)}</div>{tds}</div>'
+    return f'<div class="ig-lanes" style="--n:{len(cols)}">{out}</div>'
+
+
+def ig_parts(s, c):
+    """해부도: 왼쪽 문서(또는 물건)의 부분마다 선을 그어 오른쪽에 풀이."""
+    it = _dicts(s.get('items') or [])
+    if not 3 <= len(it) <= 8:
+        raise DeckError('infographic parts: items 3~8개 (title, text, badge)')
+    n, H, W = len(it), 660, 1620
+    top, step = 96, (H - 96 - 24) / n
+    lines = ''.join(f'<path d="M560 {top + step * (j + .5):.0f}C640 {top + step * (j + .5):.0f} 640 {H * (j + .5) / n:.0f} 720 {H * (j + .5) / n:.0f}"/>' for j in range(n))
+    strips = ''.join(f'<div data-p="{j + 1}" class="ap{" hot" if x.get("hot") else ""}"{A("left", 1, None, .08)}><b>{j + 1}</b><span>{rt(x.get("title"), False)}</span></div>' for j, x in enumerate(it))
+    anns = ''
+    for j, x in enumerate(it):
+        mc, mh = more(x)
+        anns += (f'<div data-p="{j + 1}" class="an{mc}"{A("up", 2, None, .08)}><b>{j + 1}</b><div><div class="ah"><h3>{rt(x.get("title"))}</h3>' + (f'<em>{rt(x["badge"], False)}</em>' if x.get('badge') else '') + '</div>'
+                 + (f'<p>{rt(x["text"])}</p>' if x.get('text') else '') + f'</div>{mh}</div>')
+    return (f'<div class="ig-parts" style="--n:{n}"><svg viewBox="0 0 {W} {H}" preserveAspectRatio="none"{A("draw", 1, fx="flow")}>{lines}</svg>'
+            f'<div class="ad"{A("up")}><h4>{rt(s.get("doc") or "구성", False)}</h4>{strips}</div><div class="as">{anns}</div></div>')
+
+
+IG = {'ratio': ig_ratio, 'rings': ig_rings, 'funnel': ig_funnel, 'cycle': ig_cycle, 'pyramid': ig_pyramid, 'versus': ig_versus, 'matrix': ig_matrix,
+      'stairs': ig_stairs, 'branch': ig_branch, 'lanes': ig_lanes, 'parts': ig_parts}
 
 
 def L_infographic(s, c):
@@ -809,8 +940,8 @@ def L_infographic(s, c):
     if kind not in IG:
         raise DeckError(f'infographic.type 은 {" · ".join(IG)} 중 하나')
     g = IG[kind](s, c)
-    side = side_list(s, 3)
-    if side and kind not in ('versus', 'cycle'):
+    side = '' if kind in ('versus', 'cycle', 'stairs', 'branch', 'lanes', 'parts') else side_list(s, 3)
+    if side:
         return head(s) + bd(f'<div class="split" style="--cols:1.5fr 1fr">{g}{side}</div>') + note(s, 4)
     return head(s) + bd(g) + note(s, 4)
 
@@ -882,6 +1013,34 @@ def b64(p):
     return base64.b64encode(read(p, 'rb')).decode()
 
 
+def plain_font(path):
+    """woff2 를 푼 글꼴의 경로. 푸는 데만 몇 초가 걸려 사용자 캐시 폴더(~/.cache/html-deck)에 한 번만 풀어 둔다.
+    폴더를 쓸 수 없으면 원본 경로를 그대로 돌려준다(느릴 뿐 결과는 같음). HTML_DECK_CACHE=off 로 끔."""
+    root = os.environ.get('HTML_DECK_CACHE') or os.path.join(os.environ.get('XDG_CACHE_HOME') or os.path.join(os.path.expanduser('~'), '.cache'), 'html-deck')
+    if root == 'off':
+        return path
+    tmp = None
+    try:
+        with open(path, 'rb') as f:
+            key = hashlib.sha256(f.read()).hexdigest()[:20]
+        full = os.path.join(root, f'{os.path.splitext(os.path.basename(path))[0]}-{key}.ttf')
+        if os.path.isfile(full):
+            return full
+        from fontTools.ttLib import TTFont
+        os.makedirs(root, exist_ok=True)
+        f = TTFont(path)
+        f.flavor = None
+        fd, tmp = tempfile.mkstemp(dir=root, suffix='.tmp')
+        with os.fdopen(fd, 'wb') as o:
+            f.save(o)
+        os.replace(tmp, full)                                  # 여러 빌드가 함께 돌아도 반쯤 쓴 파일을 읽지 않게
+        return full
+    except OSError:
+        if tmp and os.path.exists(tmp):
+            os.remove(tmp)
+        return path
+
+
 @functools.lru_cache(maxsize=16)      # 같은 원고를 여러 테마로 만들 때 되풀이하지 않게
 def subset_font(path, text):
     """쓴 글자만 남긴 woff2 (fontTools 있을 때). 없으면 원본."""
@@ -897,7 +1056,7 @@ def subset_font(path, text):
     opt.name_IDs = ['*']
     opt.notdef_outline = True
     opt.variations = None
-    f = TTFont(path)
+    f = TTFont(plain_font(path))
     sub = subset.Subsetter(options=opt)
     sub.populate(text=''.join(chars))
     sub.subset(f)
@@ -952,6 +1111,58 @@ def check_motion(m, theme):
     return m
 
 
+TOP = ['title', 'theme', 'template', 'accent', 'footer', 'hold', 'speed', 'steps', 'intro', 'hover', 'cursor', 'signature', 'fit', 'link', 'slides']   # 원고 맨 위에 쓰는 칸
+
+
+class Seen(dict):
+    """원고 칸 묶음. 어떤 칸을 찾아봤는지 적어 두었다가, 아무도 찾지 않은 칸(오타·이 레이아웃에 없는 칸)을 알려 준다."""
+    def __init__(self, d, asked=None):
+        super().__init__({k: seen_all(v) for k, v in d.items()})
+        self.asked = set() if asked is None else asked
+
+    def get(self, k, default=None):
+        self.asked.add(k)
+        return super().get(k, default)
+
+    def __getitem__(self, k):
+        self.asked.add(k)
+        return super().__getitem__(k)
+
+    def __contains__(self, k):
+        self.asked.add(k)
+        return super().__contains__(k)
+
+    def items(self):
+        self.asked.update(self.keys())
+        return super().items()
+
+    def copy(self):
+        c = Seen({}, self.asked)
+        c.update(self)
+        return c
+
+
+def seen_all(v):
+    return Seen(v) if isinstance(v, dict) else [seen_all(x) for x in v] if isinstance(v, list) else v
+
+
+def unused(v, where=''):
+    """쓰이지 않은 칸 → 알림 글 목록. 비슷한 이름이 있으면 함께 적는다."""
+    out = []
+    if isinstance(v, Seen):
+        for k in v.keys():
+            x = dict.__getitem__(v, k)
+            if k in v.asked:
+                out += unused(x, f'{where} {k}' if isinstance(x, (dict, list)) else where)
+            elif x not in (None, '', [], {}):
+                near = difflib.get_close_matches(str(k), [str(a) for a in v.asked if a not in v.keys()], 1, .6)
+                out.append(f'{where.strip()}{" — " if where.strip() else ""}"{k}" 칸은 화면에 나오지 않습니다' + (f' ("{near[0]}" 를 쓰려던 것인가요?)' if near else ''))
+    elif isinstance(v, list):
+        for j, x in enumerate(v, 1):
+            out += unused(x, f'{where} {j}번째')
+    return out
+
+
 def build(deck_path, out_path=None, theme=None, warn=print, minimal_font=True, template=None):
     base = os.path.dirname(os.path.abspath(deck_path))
     D = fix_keys(yaml.safe_load(read(deck_path)) or {})
@@ -964,6 +1175,10 @@ def build(deck_path, out_path=None, theme=None, warn=print, minimal_font=True, t
     slides = D.get('slides') or []
     if not slides:
         raise DeckError('slides 가 비어 있습니다')
+    for k in D:
+        if k not in TOP:
+            near = difflib.get_close_matches(str(k), TOP, 1, .6)
+            warn(f'원고 맨 위의 "{k}" 칸은 쓰이지 않습니다' + (f' ("{near[0]}" 를 쓰려던 것인가요?)' if near else ''))
     c = Ctx(base, warn)
     c.need.update(T.get('lib', []))
     secs = []
@@ -973,12 +1188,18 @@ def build(deck_path, out_path=None, theme=None, warn=print, minimal_font=True, t
         lay = s.get('layout')
         if lay not in RENDER:
             raise DeckError(f'{i}장: layout "{lay}" 은 없습니다 ({", ".join(LAYOUTS)})')
+        s = seen_all(s)
+        s.asked.update(('layout', 'title', 'notes'))
+        if isinstance(s.get('building'), dict):
+            s['building'] = dict(s['building'])                   # 건물 값은 3D 엔진이 읽는다
         try:
             inner = RENDER[lay](s, c)
         except DeckError as e:
             raise DeckError(f'{i}장({lay}) — {e}')
         title = re.sub(r'(\*\*|==)', '', str(s.get('title') or s.get('text') or s.get('kicker') or lay)).replace('\n', ' ')
         notes = rt(s.get('notes'), False) if s.get('notes') else ''
+        for w in unused(s):
+            warn(f'{i}장({lay}) {w}')
         secs.append(f'<section class="slide L-{lay}" data-layout="{lay}" data-title="{attr(title[:40])}" data-notes="{attr(notes)}">{inner}</section>')
     # 화면에 쓰인 글자 → 폰트 줄이기 (footer·HUD 고정 문구 포함)
     visible = re.sub(r'<[^>]+>', ' ', ''.join(secs)) + html.unescape(''.join(secs)) + str(D.get('footer') or '') + '빠른 이동메모 없음'

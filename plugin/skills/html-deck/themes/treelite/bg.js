@@ -78,6 +78,16 @@
       tl.call(done, null, 1.0);
       return tl;
     },
+    anims(A) {
+      /* 카드: 줄기에서 새순이 돋듯 아래 왼쪽을 축으로 펴짐 */
+      A.flip = (tl, el, t) => tl.fromTo(el, { autoAlpha: 0, scale: .72, rotation: -7, transformOrigin: '0% 100%' }, { autoAlpha: 1, scale: 1, rotation: 0, duration: MO.slow, ease: MO.settle }, t);
+      A.pop = (tl, el, t) => tl.fromTo(el, { autoAlpha: 0, scale: 0, rotation: -40 }, { autoAlpha: 1, scale: 1, rotation: 0, duration: MO.base, ease: 'back.out(1.7)' }, t);
+    },
+    /* 나무를 타고 올라감: 앞 장은 아래로 내려가고 새 장이 위에서 */
+    swap(T, out, inn, dir, tin) {
+      T.to(out, { autoAlpha: 0, y: 90 * dir, duration: MO.quick, ease: MO.exit }, 0);
+      T.fromTo(inn, { autoAlpha: 0, y: -110 * dir }, { autoAlpha: 1, y: 0, duration: MO.slow, ease: MO.settle, clearProps: 'transform' }, tin);
+    },
     pointer(x) { document.documentElement.style.setProperty('--px', ((x - .5) * 2).toFixed(3)); },
     go(i, N, dir, instant) {
       const to = gOf(i, N), sl = document.querySelectorAll('.slide')[i], lay = sl ? sl.dataset.layout : '';

@@ -181,6 +181,47 @@
     };
   }
 
+  /* ---------- 뜻이 있는 움직임: data-fx ----------
+     data-a(기본 등장)를 그 그림에 맞는 움직임으로 바꾼다. 모르는 이름이면 data-a 그대로. */
+  /* flow: 선이 그어진 뒤 빛 한 점이 길을 따라 한 번 달린다 — 어디서 시작해 어디로 가는지 보여 줌 */
+  A.flow = (tl, el, t) => {
+    if (!el._cmt) {
+      el._cmt = $$('path,line', el).filter(p => !p.closest('defs,marker') && p.getTotalLength).map(p => {
+        const c = p.cloneNode(false), L = p.getTotalLength(), n = Math.max(26, Math.min(90, L * .16));
+        ['marker-end', 'marker-start', 'marker-mid', 'style'].forEach(k => c.removeAttribute(k));
+        c.setAttribute('class', 'cmt'); c.style.strokeDasharray = `${n} ${L * 3}`; c._from = n; c._to = -L - 4;
+        return c;
+      });
+      A.draw(tl, el, t);                       /* 빛 점을 넣기 전에 불러야 선 긋기가 진짜 선만 잡는다 */
+      el._cmt.forEach(c => el.appendChild(c));
+      gsap.set(el._cmt, { autoAlpha: 0 });
+    }
+    const C = el._cmt, at = t + MO.slow;       /* 길이 거의 다 그어졌을 때 출발 */
+    tl.fromTo(C, { strokeDashoffset: j => C[j]._from }, { strokeDashoffset: j => C[j]._to, duration: MO.slow, ease: MO.move, stagger: .1 }, at);
+    tl.fromTo(C, { autoAlpha: 0 }, { autoAlpha: 1, duration: .12, stagger: .1 }, at);
+    tl.to(C, { autoAlpha: 0, duration: .15, stagger: .1 }, at + MO.slow - .15);
+    const fin = el._finish;
+    el._finish = () => { if (fin) fin(); gsap.set(C, { autoAlpha: 0 }); };
+    return tl;
+  };
+  /* stair: 바닥에서 솟아오른다. 꼭대기의 깃발은 다 오른 뒤 펼쳐짐 */
+  A.stair = (tl, el, t) => {
+    const pole = $('.fl', el), f = $('.f', el);
+    tl.set(el, { autoAlpha: 1 }, t);
+    tl.fromTo(el, { clipPath: 'inset(100% 0% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: MO.base, ease: MO.settle }, t);
+    tl.set(el, { clipPath: 'none' }, t + MO.base);
+    if (pole) tl.fromTo(pole, { autoAlpha: 0, y: 40 }, { autoAlpha: 1, y: 0, duration: MO.quick, ease: MO.enter }, t + MO.base);
+    if (f) tl.fromTo(f, { scaleX: 0, skewY: -14, transformOrigin: '0% 50%' }, { scaleX: 1, skewY: 0, duration: MO.base, ease: 'back.out(2.2)' }, t + MO.base + .2);
+    return tl;
+  };
+  /* drop: 위에서 내려꽂히고 닿은 자리에 물결 한 겹 — 여기를 누르라는 표시 */
+  A.drop = (tl, el, t) => {
+    if (!el._rip) { el._rip = document.createElement('u'); el._rip.className = 'rip'; el._rip.setAttribute('aria-hidden', 'true'); el.appendChild(el._rip); gsap.set(el._rip, { autoAlpha: 0 }); }
+    tl.fromTo(el, { autoAlpha: 0, y: -54, scale: 1.5 }, { autoAlpha: 1, y: 0, scale: 1, duration: MO.quick, ease: MO.exit }, t);
+    tl.fromTo(el._rip, { autoAlpha: .9, scale: 1 }, { autoAlpha: 0, scale: 2.7, duration: MO.base, ease: MO.enter, immediateRender: false }, t + MO.quick - .02);
+    return tl;
+  };
+
   /* 기관 소개(org): 3D 건물이 기초 → 골조 → 슬래브 → 외피 → 지붕 → 간판·조경 순서로 지어짐(engine/org3d.src.js).
      진행도 하나(p 0→1)로 3D 장면과 진행 판을 함께 그려 되감기·바로 완성·인쇄가 어긋나지 않는다.
      WebGL 이 없으면 건물 사진(있으면)을 보여 준다. */
@@ -366,6 +407,20 @@
     set(1);
   }
 
+  /* 마지막 두 어절은 빌드가 붙임 칸(nbsp)으로 묶는다. 칸이 좁아 그 묶음이 한 줄에 안 들어가면 낱말 가운데가 갈라지므로 풀어 준다 */
+  const NB = String.fromCharCode(160);
+  function unglue(s) {
+    $$('.title, .lead, blockquote, .note', s).forEach(el => {
+      if (!el.textContent.includes(NB)) return;
+      el.style.overflowWrap = 'normal';
+      const over = el.scrollWidth > el.clientWidth + 1;
+      el.style.overflowWrap = '';
+      if (!over) return;
+      const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      while (w.nextNode()) w.currentNode.data = w.currentNode.data.split(NB).join(' ');
+    });
+  }
+
   /* ---------- 장마다 타임라인 ---------- */
   const tls = [];
   function build(i) {
@@ -377,11 +432,12 @@
     let t = .15;
     tl.addLabel('L0', 0);
     for (let k = 0; k <= steps; k++) {
-      if (k > 0) { t = tl.duration() + (AUTO ? HOLD : .05); tl.addLabel('S' + k, t - .01); }
+      /* 제목 → 본문은 거의 붙여서(제목은 이미 자리를 잡았으므로 빈 화면으로 기다리지 않게), 그다음 단계부터 hold 만큼 쉼 */
+      if (k > 0) { t = tl.duration() + (AUTO ? (k === 1 ? HOLD * .2 : HOLD) : .05); tl.addLabel('S' + k, t - .01); }
       const group = els.filter(e => +(e.dataset.step || 0) === k);
       let at = t;
       group.forEach((el, j) => {
-        const fn = A[el.dataset.a] || A.up;
+        const fn = A[el.dataset.fx] || A[el.dataset.a] || A.up;
         const start = at + (+(el.dataset.d || 0));
         fn(tl, el, start);
         at += +(el.dataset.gap ?? .12);
@@ -593,6 +649,7 @@
   }
   function prev() { if (animating()) return; if (cur > 0) go(cur - 1, -1); }
   function skip() {
+    if (cur < 0) return;                   // 아직 첫 장을 열기 전
     if (busy && busy.progress() < 1) busy.progress(1);
     if (drive) drive.progress(1);
     introLock = false;                     // 오프닝 도중이면 뒤따라 올 첫 재생도 취소
@@ -724,7 +781,7 @@
   }
   function boot() {
     if (PRES) return;
-    slides.forEach(fitBody);
+    slides.forEach(unglue); slides.forEach(fitBody);
     MODE === 'present' ? startPresent() : startScroll();
   }
   (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(() => requestAnimationFrame(boot));

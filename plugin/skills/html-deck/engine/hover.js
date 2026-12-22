@@ -31,8 +31,8 @@
   root.dataset.hover = FULL ? 'full' : 'light';
 
   /* 오버 대상: 카드형(떠오름)과 줄형(배경 강조) */
-  const LIFT = '.card.deck,.numi,.tline .st,.rg,.py,.cn,.spec,.photos figure,.hero,.ig-ratio .pi';
-  const ROW = '.agenda .ag,.tbl .tr:not(.th),.fn,.vr,.side li,.cdesc li';
+  const LIFT = '.card.deck,.numi,.tline .st,.rg,.py,.cn,.spec,.photos figure,.hero,.ig-ratio .pi,.ig-branch .bn,.screen .pin';
+  const ROW = '.agenda .ag,.tbl .tr:not(.th),.fn,.vr,.side li,.cdesc li,.ig-stairs .sr,.ig-lanes .lr,.ig-parts :is(.ap,.an),.screen .how li';
   const SEL = LIFT + ',' + ROW;
   const TILT = '.card.deck,.numi,.rg,.spec,.photos figure,.hero';
 
@@ -66,6 +66,8 @@
     const p = el.parentElement;
     return p ? Array.from(p.children).filter(c => c !== el && c.matches(SEL)) : [];
   }
+  /* 번호로 짝지어진 것(화면의 번호 ↔ 순서, 문서의 칸 ↔ 풀이)은 함께 밝힌다 */
+  const mates = el => el.dataset.p ? Array.from(slideOf(el).querySelectorAll(`[data-p="${el.dataset.p}"]`)).filter(c => c !== el) : [];
   function enter(el) {
     if (cur === el) return;
     leave();
@@ -73,6 +75,7 @@
     cur = el;
     el.classList.add('hv-on');
     peers(el).forEach(p => p.classList.add('hv-dim'));
+    mates(el).forEach(p => p.classList.add('hv-mate'));
     const m = el.querySelector(':scope > .more, :scope .more');
     if (m) showTip(el, m);
   }
@@ -83,7 +86,7 @@
     el.style.rotate = ''; el.style.removeProperty('--gx'); el.style.removeProperty('--gy');
     if (el._persp) { el.parentElement.style.perspective = ''; el._persp = false; }
     const s = slideOf(el);
-    if (s) s.querySelectorAll('.hv-dim').forEach(p => p.classList.remove('hv-dim'));
+    if (s) s.querySelectorAll('.hv-dim,.hv-mate').forEach(p => p.classList.remove('hv-dim', 'hv-mate'));
     tip.classList.remove('on');
   }
   /* 3D 기울기 + 빛 반사 (full) — 화면 좌표 cx, cy 기준 */

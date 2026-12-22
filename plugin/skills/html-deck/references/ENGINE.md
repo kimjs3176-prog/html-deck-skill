@@ -31,6 +31,14 @@ scripts/check.js        Playwright 점검   scripts/export.py  PNG·PDF·미리�
 | type | 글자 타이핑 (`data-text`) |
 | chart · graph · lottie | ECharts · D3 관계도 · Lottie 재생 |
 
+### 뜻이 있는 움직임: `data-fx`
+그림의 뜻을 움직임으로 보여 줄 때 `data-a`에 덧붙인다(`A("draw", 1, fx="flow")`). `data-a`는 그대로 남아 글을 직접 그리는 테마(maker)가 쓴다.
+| 이름 | 움직임 | 쓰는 곳 |
+|---|---|---|
+| flow | 선이 그어진 뒤 빛 한 점이 처음부터 끝까지 한 번 달림. 색은 `--flow`(기본 `--ac2`) | 단계 선 · 갈래길 · 순환 · 해부도 |
+| stair | 바닥에서 솟고, 꼭대기에서 깃발이 펼쳐짐 | 계단 |
+| drop | 위에서 내려꽂히고 닿은 자리에 물결 한 겹 | 화면의 번호 · 역할 레인의 칸 |
+
 원칙: 이징은 `power3.out`(등장)·`power2.inOut`(이동), 한 박자에 주인공 하나, 무한 반복 없음, 큰 화면 전체 CSS blur 없음.
 
 ## 새 레이아웃

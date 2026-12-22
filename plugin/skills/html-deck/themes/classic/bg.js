@@ -43,6 +43,15 @@
     anims(A) {
       A.flip = (tl, el, t) => tl.fromTo(el, { autoAlpha: 0, y: 36, scale: .98 }, { autoAlpha: 1, y: 0, scale: 1, duration: MO.base, ease: MO.enter }, t);
     },
+    intro(done) {
+      const s = document.querySelector('.slide');
+      if ((window.DECK && DECK.intro === false) || !s || s.dataset.layout !== 'cover') { done(); return null; }
+      gsap.killTweensOf(['#cl .panel', '#cl .band']);
+      return gsap.timeline()
+        .fromTo('#cl .panel', { clipPath: P.full }, { clipPath: P.side, duration: MO.slow, ease: MO.wipe }, .1)
+        .fromTo('#cl .band', { clipPath: B.full }, { clipPath: B.side, duration: MO.slow, ease: MO.wipe }, .24)
+        .call(done, null, .85);
+    },
     go(i, N, dir, instant) {
       const s = document.querySelectorAll('.slide')[i], lay = s ? s.dataset.layout : '';
       const m = lay === 'section' ? 'full' : (lay === 'cover' || lay === 'ending') ? 'side' : 'none';

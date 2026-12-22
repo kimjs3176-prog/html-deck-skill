@@ -94,7 +94,7 @@ $ python3 scripts/draft.py examples/draft-sample.md --outline
 
 <p align="center"><img src="docs/previews/draft-classic.jpg" alt="초안(draft-sample.md)을 그대로 구조화해 만든 14장 — classic 테마" width="100%"></p>
 
-## 2. 인포그래픽 7종
+## 2. 인포그래픽 11종
 
 | `type` | 이럴 때 | 움직임 |
 |---|---|---|
@@ -105,13 +105,18 @@ $ python3 scripts/draft.py examples/draft-sample.md --outline
 | `pyramid` | 바탕에서 위로 쌓이는 효과 | 층이 차례로 |
 | `versus` | 기존 대비 새 방식 수치 | 가운데에서 양쪽으로 막대 |
 | `matrix` | 효과×난이도 같은 두 기준의 네 칸 | 칸이 튀어나옴 |
+| `lanes` | 누가(줄) × 언제(칸) 무엇을 하나 | 역할 이름표 뒤로 할 일이 점으로 |
+| `branch` | 조건에 따라 갈라지는 처리 | 물음에서 갈래 선이 뻗음 |
+| `stairs` | 끝까지 차근차근 오르는 순서 | 칸이 하나씩 높아지고 끝에 깃발 |
+| `parts` | 신청서·문서·물건의 부분별 풀이 | 부분마다 선이 그어지며 풀이 |
 
-여기에 세 레이아웃이 더 있습니다.
+여기에 네 레이아웃이 더 있습니다.
 - `big`: 한 장에 아주 큰 숫자 하나
 - `spotlight`: 제품 그림과 사양 공개
 - `table`: 비교표(✓/—, 추천 열 강조)
+- `screen`: 화면 그림 위에 누를 곳 번호, 옆에 순서(이용 방법 안내)
 
-## 3. 테마 19종
+## 3. 테마 20종
 
 같은 예시 원고(`examples/showcase.yaml`, `examples/sample.yaml`)를 테마만 바꿔 만들었습니다.
 
@@ -135,7 +140,7 @@ $ python3 scripts/draft.py examples/draft-sample.md --outline
 <tr><td><b>breeze</b> 맑은 유리 · 밝음<br><sub>흰 바탕에 번지는 연둣빛·하늘빛, 반투명한 단원 메뉴 막대, 둥근 흰 카드. 표지는 겹친 문서와 물방울, 마무리는 어두운 숲빛. 서비스·제도 소개, 신청 안내</sub><br><img src="docs/previews/showcase-breeze.jpg"></td>
 <td><b>motion</b> 카메라 워크 · 어두움<br><sub>먹빛 바탕의 모션그래픽형. 조리개가 열리는 표지, 장마다 다가가고 물러나는 카메라, 색 띠가 쓸고 가는 구분 장, 선이 터지는 큰 숫자. 행사 오프닝, 성과·홍보 발표. 채워 쓰는 원고는 <code>examples/motion.yaml</code></sub><br><img src="docs/previews/motion-motion.jpg"></td></tr>
 <tr><td><b>maker</b> 작성 과정 · 밝음<br><sub>슬라이드가 눈앞에서 만들어지는 연출. 마우스 커서가 도형·카드·차트를 끌어서 그리고, 글은 자판으로 한 글자씩 타이핑. 기획 과정 설명, 교육·워크숍. 채워 쓰는 원고는 <code>examples/maker.yaml</code></sub><br><img src="docs/previews/maker-maker.jpg"></td>
-<td></td></tr>
+<td><b>route</b> 길 안내 지도 · 밝음<br><sub>크림색 종이 지도와 등고선, 굵은 제목. 초록 면 위 점선 길에서 구분 장이 정류장이 되고 표식이 걸어감. 목차는 노선도, 단계는 굽이치는 길. 업무 절차·이용 방법 안내, 실습 교육. 채워 쓰는 원고는 <code>examples/route.yaml</code></sub><br><img src="docs/previews/route-route.jpg"></td></tr>
 </table>
 
 ### 모든 테마에 공통
@@ -143,6 +148,8 @@ $ python3 scripts/draft.py examples/draft-sample.md --outline
 |---|---|
 | 시그니처 — 이어지는 한 줄 | 선 하나가 장을 꿰뚫음. 내용 장은 제목 밑줄, 표지·구분·마무리는 제목 폭, 제목 없는 장은 아래 여백 선. 진한 부분 = 진행 정도. 은은하게, 테마는 색만 바꿈 (`signature: false`로 끔) |
 | 오프닝·구분·마무리의 한 줄 | 오프닝은 선이 먼저 그어지고 표지 글이 뒤따름. 구분 장은 지나온 부가 점으로 남음. 마지막 장은 선이 끝까지 찬 뒤 제목 밑으로 모여 닫힘 |
+| 테마다운 오프닝과 장 바꿈 | 20개 테마 모두 저마다의 오프닝·장 바꿈·등장을 갖춤 (editorial은 종이 넘기기, stage는 조명과 카메라, tree는 나무 타고 오르기 …). 오프닝은 `intro: false`로 끔 |
+| 뜻이 있는 움직임 | 갈래길·단계·순환·해부도는 빛 한 점이 길을 따라 달리고, 계단은 솟아올라 깃발이 펼쳐지고, 화면의 번호는 내려꽂히며 물결을 남김 |
 | 앞 장과 이어지는 글 | 목차 항목 → 구분 장 제목, 숫자 → 다음 장 큰 숫자처럼 같은 글이 이어지면 사라지지 않고 새 자리로 옮겨 감. 자동 (`link: false`로 끔) |
 | 마우스 오버 `light` | 올린 항목이 떠오르고 나머지는 물러남 · `more:` 풀이 말풍선 · 표·목차·막대 줄 강조 · 차트 값 풀이 (classic · briefing · editorial · zoom) |
 | 마우스 오버 `full` | light + 카드 3D 기울기·빛 반사 · 커서 조명 · 배경 시차 · 배경이 커서에 반응 (keynote · launch · glass · stage · tree · basic) |
@@ -177,9 +184,9 @@ slides:
 
 - **글자 표시:** `==강조==`, `**굵게**`, `\n` 줄바꿈을 씁니다.
 - **발표자 메모:** 모든 장에 `notes:`를 붙일 수 있습니다.
-- **더 보기:** 전체 형식은 [`references/WRITING.md`](plugin/skills/html-deck/references/WRITING.md)에 있습니다. 예시 원고는 [`sample.yaml`](plugin/skills/html-deck/examples/sample.yaml)(16장)과 [`showcase.yaml`](plugin/skills/html-deck/examples/showcase.yaml)(17장)입니다.
+- **더 보기:** 전체 형식은 [`references/WRITING.md`](plugin/skills/html-deck/references/WRITING.md)에 있습니다. 예시 원고는 [`sample.yaml`](plugin/skills/html-deck/examples/sample.yaml)(16장)과 [`showcase.yaml`](plugin/skills/html-deck/examples/showcase.yaml)(22장)입니다.
 
-## 레이아웃 21종
+## 레이아웃 22종
 
 | 레이아웃 | 쓰는 곳 |
 |---|---|
@@ -188,8 +195,8 @@ slides:
 | `agenda` | 목차. 지금 다룰 항목만 진하게 할 수 있음 |
 | `cards` `steps` `compare` `plan` | 특장점 카드, 경과 타임라인, 기존 → 개선, 계획 열 |
 | `stats` `chart` `table` | 큰 숫자 + 막대, ECharts 차트, 비교표 |
-| `infographic` | 위 7종 |
-| `photos` `spotlight` | 사진 1~4장, 제품 공개(가운데 그림 + 양옆 사양) |
+| `infographic` | 위 11종 |
+| `photos` `spotlight` `screen` | 사진 1~4장, 제품 공개(가운데 그림 + 양옆 사양), 화면 따라 하기(번호 + 순서) |
 | `search` `network` `embed` | 검색 장면, D3 관계도, Lottie·Spline |
 | `org` | 기관 소개: 건물 사진을 보고 적은 규모(층수·폭·유리·지붕·옆 동)로 3D 건물이 기초부터 지어지고, 끝나면 끌어서 360° 항공 시점 |
 
@@ -245,7 +252,7 @@ slides:
 - 대비 부족 — 화면을 실제로 찍어 글자 뒤 배경색을 재므로 캔버스·색 면·그림 위 글자도 정확히 봄 (24px 이상 3:1, 그 밖 4.5:1)
 - 깨진 그림(열리지 않거나 경로가 빈 그림)
 
-`--press`를 붙이면 실제 발표처럼 끝까지 넘기며 누른 횟수를 셉니다. `--no-contrast`는 대비 검사를 건너뜁니다. `--motion`(이것만은 `--motion-only`)은 움직임을 봅니다: 오프닝 2.5초·장 바꿈 1.5초·장 안 연출 8초를 넘는 곳, 장을 넘기는 도중 글자가 겹치는 곳. 시험은 `python3 -m pytest tests`로 돌립니다(19개 테마 빌드, 테마 공통 기준, 초안 구조화·맞춤 템플릿 규칙).
+`--press`를 붙이면 실제 발표처럼 끝까지 넘기며 누른 횟수를 셉니다. `--print`는 브라우저 인쇄에서 사라지는 글을 찾고, `--only 3,7-9`는 고친 장만 다시 봅니다. `--no-contrast`는 대비 검사를 건너뜁니다. `--motion`(이것만은 `--motion-only`)은 움직임을 봅니다: 오프닝 2.5초·장 바꿈 1.5초·장 안 연출 8초를 넘는 곳, 장을 넘기는 도중 글자가 겹치는 곳. 시험은 `python3 -m pytest tests`로 돌립니다(19개 테마 빌드, 테마 공통 기준, 초안 구조화·맞춤 템플릿 규칙).
 
 ## 라이선스
 

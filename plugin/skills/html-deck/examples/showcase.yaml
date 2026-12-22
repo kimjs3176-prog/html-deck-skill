@@ -1,5 +1,5 @@
-# 예시 원고 2 — 새 레이아웃 모음: 목차 · 한 방 · 제품 공개 · 인포그래픽 7종 · 표.
-# 신기술·신제품 소개를 '무엇 → 얼마나 → 어떻게 → 누구에게'로 말하는 16장. 둘째 장은 기관 소개(3D 건물이 지어짐). 글과 숫자는 모두 자리 표시입니다.
+# 예시 원고 2 — 새 레이아웃 모음: 목차 · 한 방 · 제품 공개 · 인포그래픽 11종 · 표 · 화면 따라 하기.
+# 신기술·신제품 소개를 '무엇 → 얼마나 → 어떻게 → 누구에게'로 말하는 22장. 둘째 장은 기관 소개(3D 건물이 지어짐). 글과 숫자는 모두 자리 표시입니다.
 title: 신기술 소개
 theme: launch          # 언팩 스타일. keynote · classic 으로 바꿔 보세요
 footer: 기관명 · 부서
@@ -168,6 +168,58 @@ slides:
       specs: [[처리 시간, 1.2시간], [투입 인력, 1명], [오류율, 0.4%]]
       value: 22%
       unit: 수작업 비중
+
+  - layout: infographic
+    type: lanes
+    kicker: 도입 절차
+    title: 누가 언제 ==무엇을 하나==
+    cols: [상담, 현장 확인, 계약, 설치, 점검]
+    rows:
+      - {name: 신청자, cells: {1: 상담 신청, 3: 계약 확인, 5: 사용 의견}}
+      - {name: 담당자, hot: true, cells: {1: 조건 안내, 2: 현장 방문, 3: 계약 작성, 5: 정기 점검}}
+      - {name: 설치팀, cells: {2: 설치 위치 확인, 4: 설치와 교육}}
+
+  - layout: infographic
+    type: branch
+    kicker: 도입 방식 고르기
+    title: 규모에 따라 ==길이 갈립니다==
+    start: {title: 상담 완료, text: 조건 확인을 마침}
+    ask: 현장이 두 곳 이상?
+    paths:
+      - {label: A, steps: [한 곳 설치], text: 바로 설치하고 한 달 뒤 점검}
+      - {label: B, steps: [시범 설치, 나머지 확대], text: 한 곳에서 확인한 뒤 넓힘, hot: true}
+    end: "사용\n시작"
+
+  - layout: infographic
+    type: stairs
+    kicker: 정착까지
+    title: 네 계단이면 ==현장에 자리 잡습니다==
+    items:
+      - {title: 설치, text: 하루}
+      - {title: 교육, text: 담당자 두 명}
+      - {title: 함께 운영, text: 첫 달}
+      - {title: 스스로 운영, text: 둘째 달부터}
+
+  - layout: infographic
+    type: parts
+    kicker: 신청서
+    title: 신청서는 ==네 칸==입니다
+    doc: 도입 신청서
+    items:
+      - {title: 기본 정보, text: 이름과 연락처, badge: 필수}
+      - {title: 현장 정보, text: 면적과 전기·통신 여건을 적습니다, badge: 필수, hot: true}
+      - {title: 희망 시기, text: 설치를 바라는 달}
+      - {title: 붙임, text: 현장 사진이 있으면 확인이 빨라집니다}
+
+  - layout: screen
+    kicker: 신청 방법
+    title: 화면에서 ==세 번==이면 끝납니다
+    url: 신청 화면 주소
+    steps:
+      - {text: 위쪽 메뉴에서 신청을 누릅니다, x: 50, y: 6}
+      - {text: 도입 조건을 읽습니다, x: 30, y: 25}
+      - {text: "맞는 방식의 **신청하기**를 누릅니다", x: 50, y: 78, hot: true}
+    tip: {title: 알아두기, text: 현장 사진을 미리 찍어 두면 한 번에 끝납니다.}
 
   - layout: big
     kicker: 한 문장으로

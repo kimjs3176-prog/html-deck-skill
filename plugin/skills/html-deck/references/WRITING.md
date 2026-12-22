@@ -6,7 +6,7 @@ theme: classic                        # classic · briefing · grid · data · k
 footer: 소속 · 이름                    # 화면 왼쪽 아래 작은 글씨 (선택)
 steps: auto                           # auto: 한 장에 한 번 누름 / click: 장 안 단계마다 누름
 speed: 1.1                            # 연출 속도 (1 = 기본, 클수록 빠름)
-hold: 0.7                             # auto에서 장 안 단계 사이 쉬는 초
+hold: 0.7                             # auto에서 장 안 단계 사이 쉬는 초 (제목 → 본문은 이 값의 1/5)
 accent: "#FF7A00"                     # (선택) 강조색 하나 → 테마 색 묶음(ac1·ac2·ac3·그라디언트·빛)을 바탕 대비에 맞춰 만듦
 template: deck.template.yaml          # (선택) 맞춤 템플릿(scripts/tailor.py) — 바탕 테마·색·속도·오버 단계. 여기 쓴 값이 이김
 intro: true                           # launch 테마 표지의 '빛이 열리는' 인트로 (false면 생략)
@@ -56,7 +56,7 @@ slides:
 짚은 항목은 떠오르고 `more:` 풀이가 말풍선으로 뜬다. 한 장에 한 번만 돌고 사라지며, 발표자가 마우스를 움직이면 바로 물러난다.
 그러니 **강조하고 싶은 카드에 `hot: true`, 질문이 나올 곳에 `more:`** 를 달아 두면 커서가 그곳을 짚어 준다.
 
-## 테마 19종
+## 테마 20종
 | 테마 | 느낌 | 어울리는 발표 |
 |---|---|---|
 | `stage` | 어두운 3D 무대, 카메라가 천천히 이동 | 면접·개인 발표 |
@@ -77,14 +77,15 @@ slides:
 | `breeze` | 흰 바탕에 연둣빛·하늘빛, 반투명 단원 메뉴 막대, 둥근 흰 카드, 오른쪽 위 옅은 큰 번호, 어두운 숲빛 마무리 | 서비스·제도 소개, 신청 안내, 이용 설명회 |
 | `motion` | 먹빛 바탕, 장마다 다른 카메라 움직임, 조리개 표지, 색 띠 구분 장, 화면 전체가 강조색인 한 문장 장. 채워 쓰는 원고 `examples/motion.yaml`(12장) | 행사 오프닝, 성과 발표, 홍보 발표 |
 | `maker` | 밝은 모눈 작업판. 커서가 도형·카드·차트를 끌어 그리고 글은 자판으로 한 글자씩 침(한 장 8초 안팎까지, `speed`로 조절). 채워 쓰는 원고 `examples/maker.yaml`(11장) | 기획·제작 과정 설명, 교육·워크숍 |
+| `route` | 크림색 종이 지도와 등고선, 굵은 제목, 초록 면 위 점선 길. 구분 장이 길 위의 정류장이 되어 표식이 걸어가고(정류장을 누르면 그 장으로), 목차는 노선도, 단계는 굽이치는 길. 채워 쓰는 원고 `examples/route.yaml`(13장) | 업무 절차·이용 방법 안내, 실습 교육, 신청·승인 가이드 |
 | `basic` | PixiJS 빛 입자·오로라, 커서를 피하는 입자와 별자리 선 | 가볍고 어두운 일반 발표 |
 
-처음 열 때 오프닝: launch(빛 열림)·orbit(고리 펼침)·breeze(문서와 물방울이 떠오름)·motion(위아래 띠와 조리개가 열림)·maker(작업판이 펼쳐지고 커서가 들어옴)·field(들판에서 떠오름)·zoom·voyage(전체에서 표지로 날아듦). 끄려면 원고 맨 위 `intro: false`.
+처음 열 때 오프닝: launch(빛 열림)·orbit(고리 펼침)·breeze(문서와 물방울이 떠오름)·motion(위아래 띠와 조리개가 열림)·maker(작업판이 펼쳐지고 커서가 들어옴)·route(초록 면이 들어오고 길이 그려짐)·field(들판에서 떠오름)·zoom·voyage(전체에서 표지로 날아듦). 끄려면 원고 맨 위 `intro: false`.
 
-마우스 오버: classic·briefing·editorial·zoom·voyage는 `light`(올린 항목이 떠오르고 나머지는 물러남, 풀이 말풍선, 줄 강조, 차트 풀이),
+마우스 오버: classic·briefing·editorial·zoom·voyage·maker·route는 `light`(올린 항목이 떠오르고 나머지는 물러남, 풀이 말풍선, 줄 강조, 차트 풀이),
 나머지는 `full`(+ 카드 3D 기울기와 빛 반사, 커서 조명, 배경 시차, 배경이 커서에 반응). 마우스를 2.5초 움직이지 않으면 조명·커서가 사라진다.
 
-## 레이아웃 21종
+## 레이아웃 22종
 
 ### cover — 표지
 ```yaml
@@ -204,7 +205,7 @@ side: right            # 설명 위치 right | left
 ```
 줄이 차례로 올라온다.
 
-### infographic — 인포그래픽 7종
+### infographic — 인포그래픽 11종
 모든 종류에 `kicker` `title` `lead` `note` `points`(옆 설명, ratio·rings·funnel·pyramid·matrix에서)를 함께 쓸 수 있다.
 
 **ratio — 픽토그램 (몇 중 몇)**
@@ -234,6 +235,30 @@ rows:
 ```
 **matrix — 2×2 매트릭스** — `axes: {x: 적용 난이도, y: 기대 효과}`, `items:` 4개(왼위·오른위·왼아래·오른아래 순, cards와 같은 칸 `icon` `title` `text` `hot`)
 
+**lanes — 역할 레인** (누가 × 언제 무엇을)
+```yaml
+type: lanes
+cols: [신청, 접수, 검토, 승인]           # 2~7칸
+rows:                                   # 2~5줄
+  - {name: 신청자, cells: {1: 신청서 작성, 4: 결과 확인}}      # 칸 번호: 할 일
+  - {name: 담당자, hot: true, cells: [null, 내용 확인, null, 승인·반려]}   # 목록으로 써도 됨
+```
+**branch — 갈래길** (조건에 따라 달라지는 처리)
+```yaml
+type: branch
+start: {title: 승인 대기, text: 접수를 마친 상태}    # (선택)
+ask: 검토가 필요한가?
+paths:                                              # 2~4갈래, 갈래마다 steps 1~2개
+  - {label: A, steps: [바로 승인], text: 한 줄 설명}
+  - {label: B, steps: [첫째 검토, 둘째 검토], hot: true}
+end: 승인 완료                                       # (선택) 없으면 갈래 풀이(text)가 상자 오른쪽에 크게 놓인다
+```
+**stairs — 계단** — `items:` 3~6개(`title` `text` `hot`), 낮은 칸부터. 마지막 칸에 깃발
+
+**parts — 해부도** — `doc:` 문서 이름, `items:` 3~8개(`title` `text` `badge: 필수` `hot`). 왼쪽 문서의 칸마다 선이 이어져 오른쪽에 풀이
+
+lanes·branch·stairs·parts 는 화면을 넓게 쓰므로 `points`(옆 설명)를 함께 쓰지 않는다.
+
 ### spotlight — 제품·결과물 공개
 ```yaml
 - layout: spotlight
@@ -252,6 +277,17 @@ photos:
 points: [옆 설명]
 ```
 사진이 없거나 경로가 틀리면 빗금 자리 표시로 남고 빌드가 알려 준다. 인터넷 주소 사진은 넣지 않는다.
+
+### screen — 화면 따라 하기
+```yaml
+image: assets/screen.png        # 화면 그림. 없으면 빈 화면 틀이 보인다 (자르지 않고 칸에 맞춰 줄임 — 가로로 긴 그림이 크게 보인다)
+url: 서비스 주소                 # (선택) 주소 줄 글
+steps:                          # 1~6개, 번호는 순서대로
+  - {text: 위쪽 메뉴에서 신청을 누릅니다, x: 50, y: 6}      # x·y = 그림 왼쪽 위에서 % (빼면 순서에만 보임)
+  - {text: 맞는 항목의 **신청하기**를 누릅니다, x: 50, y: 78, hot: true}
+tip: {title: 알아두기, text: 자주 헷갈리는 점}             # (선택) 글만 써도 됨
+```
+발표 중 순서에 마우스를 올리면 그림의 같은 번호가 함께 커진다. 화면 그림에 이름·전화번호 같은 개인정보가 보이면 가린 뒤 넣는다.
 
 ### search — 검색 장면
 ```yaml

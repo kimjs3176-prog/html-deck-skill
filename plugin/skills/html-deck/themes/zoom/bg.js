@@ -157,6 +157,11 @@
   }
   window.DeckBG = {
     persist: true,
+    anims(A) {
+      /* 카드: 지도 위에 스티커를 붙이듯 커다랗게 와서 딱 붙음 */
+      A.flip = (tl, el, t) => tl.fromTo(el, { autoAlpha: 0, scale: 1.3, rotation: 4 }, { autoAlpha: 1, scale: 1, rotation: 0, duration: MO.fast, ease: 'back.out(1.3)' }, t);
+      A.pop = (tl, el, t) => tl.fromTo(el, { autoAlpha: 0, scale: 1.9 }, { autoAlpha: 1, scale: 1, duration: MO.fast, ease: MO.settle }, t);
+    },
     init({ slides, scroll }) {
       if (scroll) { this.persist = false; return; }
       world = $('#world');
@@ -217,6 +222,7 @@
     intro(done) {
       /* 전체 지도 → 표지 */
       mark(0);
+      if (window.DECK && DECK.intro === false) { flyTo(frameCam(F[0]), 0); done(); return null; }
       flyTo(frameCam(F[0]), 2.4);
       return gsap.delayedCall(1.8, done);  /* 한 줄이 먼저 그어지고 글이 뒤따르므로 그만큼 일찍 */
     },

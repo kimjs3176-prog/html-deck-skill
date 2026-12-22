@@ -61,7 +61,7 @@ slides:
     title: 바뀐 점을 한 줄로, ==강조어==
     items:
       - {value: "1,250", unit: 건, label: 짧은 항목, delta: "+5.8%", trend: [620, 700, 680, 910, 1050, 1250]}
-      - {value: "12.5", unit: 배, label: 짧은 항목, desc: 목표 105% 달성, gauge: 0.82, hot: true}
+      - {value: "12.5", unit: 배, label: 짧은 항목, desc: 목표 105% 달성, gauge: 0.82}
       - {value: "0", unit: 원, label: 짧은 항목, desc: 한 줄 설명, meter: 0.3}
 
   - layout: chart

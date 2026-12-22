@@ -25,6 +25,7 @@ def test_every_theme_builds(tmp_path, theme, name):
 
 @pytest.mark.parametrize('theme,count,texts', [
     ('motion', 12, ('발표 제목 첫 줄', '설명 한 줄', '마무리 전에 남길 말', '감사합니다')),
+    ('route', 13, ('업무 이름', '신청서 작성', '붙임 서류', '검토가 필요한가?', '함께 확인', '감사합니다')),
     ('maker', 11, ('발표 제목 첫 줄', '둘째 단계', '설명 한 줄', '근거 한 줄', '감사합니다')),
 ])
 def test_starter_templates_show_every_filled_field(tmp_path, theme, count, texts):
@@ -50,6 +51,42 @@ def test_infographic_errors(tmp_path):
     p.write_text('slides:\n  - layout: table\n    columns: [a, b]\n    rows: [[1, 2, 3]]\n', encoding='utf-8')
     with pytest.raises(build.DeckError, match='칸 수'):
         build.build(str(p), str(tmp_path / 'x.html'), warn=lambda m: None)
+
+
+def test_new_guide_figures(tmp_path):
+    p, o = tmp_path / 'g.yaml', str(tmp_path / 'g.html')
+    def make(body):
+        p.write_text('slides:\n  - ' + body.strip().replace('\n', '\n    '), encoding='utf-8')
+        return open(build.build(str(p), o, 'classic', warn=lambda m: None)[0], encoding='utf-8').read()
+    # 칸 번호로 쓰든 목록으로 쓰든 같은 자리에 놓인다
+    a = make('layout: infographic\ntype: lanes\ncols: [가, 나, 다]\nrows: [{name: 갑, cells: {3: 일}}, {name: 을, cells: {1: 일}}]')
+    b = make('layout: infographic\ntype: lanes\ncols: [가, 나, 다]\nrows: [{name: 갑, cells: [null, null, 일]}, {name: 을, cells: [일]}]')
+    cut = lambda h: h[h.index('<div class="ig-lanes"'):h.index('</section>', h.index('<div class="ig-lanes"'))]
+    assert cut(a) == cut(b)
+    s = make('layout: screen\ntitle: 화면\nsteps: [{text: 하나, x: 10, y: 20}, 둘]')
+    assert s.count('class="pin') == 1 and 'class="wf"' in s
+    for bad, msg in (('layout: screen\nsteps: [{text: 하나, x: 130, y: 20}]', '0~100'), ('layout: screen\ntitle: 빈', '1~6개'),
+                     ('layout: infographic\ntype: lanes\ncols: [가, 나]\nrows: [{name: 갑, cells: {3: 일}}, {name: 을, cells: []}]', '칸 번호'),
+                     ('layout: infographic\ntype: branch\nask: 물음\npaths: [{label: A}, {label: B}]', 'steps'),
+                     ('layout: infographic\ntype: stairs\nitems: [하나, 둘]', 'stairs'), ('layout: infographic\ntype: parts\nitems: [하나]', 'parts')):
+        with pytest.raises(build.DeckError, match=msg):
+            make(bad)
+
+
+def test_unused_fields_are_reported(tmp_path):
+    p, got = tmp_path / 'u.yaml', []
+    p.write_text('titel: 오타\nslides:\n  - layout: cards\n    title: 카드\n    leed: 설명\n    cards: [{title: 가, txt: 사라질 글}, {title: 나, more: 풀이}]\n'
+                 '  - layout: infographic\n    type: versus\n    left: {name: 가}\n    right: {name: 나}\n    rows: [{label: 값, left: 1, right: 2}]\n    points: [옆 설명]\n'
+                 '  - layout: chart\n    chart: {labels: [가], series: [{name: 나, data: [1]}], units: 건}\n', encoding='utf-8')
+    build.build(str(p), str(tmp_path / 'u.html'), 'classic', warn=got.append)
+    for want in ('"titel"', '"title" 를', '1장(cards) "leed"', '"lead" 를', 'cards 1번째 — "txt"', '2장(infographic) "points"', '"units"'):
+        assert sum(want in w for w in got) == 1, want
+    assert len(got) == 5
+    # 예시 원고에는 버려지는 칸이 없다
+    for f in ('sample', 'showcase', 'motion', 'maker', 'route'):
+        got.clear()
+        build.build(os.path.join(EX, f + '.yaml'), str(tmp_path / 'e.html'), warn=got.append)
+        assert not [w for w in got if '칸은' in w], f
 
 
 def test_draft_report_structure():
@@ -148,7 +185,7 @@ def test_tailor_reads_genre_and_volume(tmp_path):
     edu = tailor.profile(_blocks('# 신청 안내 교육\n## 신청 방법\n- 절차를 단계별로 안내\n- 준비물 안내\n## 유의 사항\n- 기한\n', tmp_path))
     assert edu['genre'] == 'teach' and edu['density'] == 'airy'
     t = tailor.make_template(edu)
-    assert t['base'] == 'editorial' and t['hover'] == 'light' and t['tokens']['--ac1']
+    assert t['base'] == 'route' and t['hover'] == 'light' and 'tokens' not in t   # 초록·라임 한 벌이라 강조색을 따로 얹지 않는다
     big = '# 추진 현황 보고\n' + ''.join(f'## {i}. 분야\n' + '□ 과제 현황\n○ 점검 결과 12건, 전년 대비 5% 증가, 상반기 실적 보고\n' * 8 for i in range(1, 5))
     p = tailor.profile(_blocks(big, tmp_path))
     assert p['genre'] == 'report' and p['density'] == 'dense' and p['slides'] >= 30
@@ -346,3 +383,43 @@ def test_versus_keeps_values_and_only_scales_comparable_rows():
     assert markup.count('data-a="versus" data-step="2"') == 6
     assert '71%</span>' in markup and '%%' not in markup
     assert '-3</span>' in markup and '4~6</span>' in markup and '확인 중</span>' in markup
+
+
+def test_font_cache_gives_the_same_font(tmp_path, monkeypatch):
+    TTFont = pytest.importorskip('fontTools.ttLib').TTFont
+    src = os.path.join(build.THEMES, 'field', 'fonts', 'JetBrainsMono.woff2')
+    monkeypatch.setenv('HTML_DECK_CACHE', str(tmp_path / 'c'))
+    a = build.plain_font(src)
+    assert a.startswith(str(tmp_path)) and build.plain_font(src) == a and len(os.listdir(tmp_path / 'c')) == 1
+    f, g = TTFont(src), TTFont(a)
+    assert f.getBestCmap() == g.getBestCmap() and f.getGlyphOrder() == g.getGlyphOrder()
+    monkeypatch.setenv('HTML_DECK_CACHE', 'off')
+    assert build.plain_font(src) == src
+    (tmp_path / 'file').write_text('')
+    monkeypatch.setenv('HTML_DECK_CACHE', str(tmp_path / 'file' / 'x'))      # 폴더를 만들 수 없을 때
+    assert build.plain_font(src) == src
+
+
+def test_print_check_finds_text_lost_on_paper(tmp_path):
+    """브라우저가 있는 곳에서만: 인쇄 바탕이 빠지면 --print-only 가 잡아낸다."""
+    import shutil
+    if not shutil.which('node') or subprocess.run(['node', '-e', "require('fs').accessSync(require('playwright').chromium.executablePath())"], capture_output=True).returncode:
+        pytest.skip('node·Playwright 없음')
+    src = tmp_path / 'a.yaml'
+    src.write_text('slides:\n  - {layout: section, title: 첫째 장, no: 1}\n', encoding='utf-8')
+    out, *_ = build.build(str(src), str(tmp_path / 'd.html'), 'classic', warn=lambda m: None)
+    check = lambda f: subprocess.run(['node', os.path.join(ROOT, 'scripts', 'check.js'), str(f), '--print-only'], capture_output=True, text=True, timeout=90)
+    good = check(out)
+    assert good.returncode == 0, good.stdout + good.stderr
+    html = open(out, encoding='utf-8').read()
+    assert '[data-mode=print] #flow' in html
+    bad = tmp_path / 'bad.html'
+    bad.write_text(html.replace('[data-mode=print] #flow', '[data-mode=none] #flow'), encoding='utf-8')
+    r = check(bad)
+    assert r.returncode == 1 and '인쇄하면 안 보임' in r.stdout and '첫째' in r.stdout
+
+
+def test_tree_still_pictures_have_a_place():
+    """느린 PC·?flat 에서 쓰는 장면 그림 칸은 크기가 있어야 보인다 (빈 <i> 는 0×0)"""
+    css = open(os.path.join(build.THEMES, 'tree', 'tokens.css'), encoding='utf-8').read()
+    assert re.search(r'#bgstill i\{[^}]*position:absolute;inset:0', css)

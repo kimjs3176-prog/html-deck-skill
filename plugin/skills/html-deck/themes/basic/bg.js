@@ -1,7 +1,7 @@
 /* 기본(파티클): PixiJS로 빛 입자 · 이어지는 선 · 오로라 덩어리. 장이 넘어가면 카메라가 입자 사이로 옆걸음 */
 (function () {
   const PAL = [0x3DE0FF, 0x7B61FF, 0xFF4D8D, 0xC8FF3D];
-  const cam = { x: 0, y: 0 }, M = { x: -999, y: -999, on: 0, px: 0, py: 0 }; let app = null, P = [], B = [], G = null;
+  const cam = { x: 0, y: 0 }, FX = { k: 0, warp: 0 }, M = { x: -999, y: -999, on: 0, px: 0, py: 0 }; let app = null, P = [], B = [], G = null;
   const rnd = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(7);
   function glow(r) {
     const c = document.createElement('canvas'); c.width = c.height = r * 2; const g = c.getContext('2d');
@@ -32,6 +32,9 @@
         s.ox = (s.ox || 0) + ((push ? ex / el * push : 0) - (s.ox || 0)) * .12;
         s.oy = (s.oy || 0) + ((push ? ey / el * push : 0) - (s.oy || 0)) * .12;
         s.x = x + s.ox; s.y = y + s.oy;
+        /* 오프닝: 화면 가운데 한 점(k=1)에서 제자리(k=0)로 · 장 바꿈: 가까운 입자일수록 길게 늘어남 */
+        if (FX.k) { const a = FX.k * 5 * s.z, dx = s.x - 960, dy = s.y - 540, c = Math.cos(a), n = Math.sin(a), q = 1 - FX.k; s.x = 960 + (dx * c - dy * n) * q; s.y = 540 + (dx * n + dy * c) * q; }
+        const z = .18 + s.z * .45; s.scale.set(z * (1 + FX.warp * s.z * 7), z * (1 - FX.warp * .35));
       }
       G.clear();
       for (let a = 0; a < P.length; a++) for (let b = a + 1; b < P.length; b++) {
@@ -53,7 +56,25 @@
       if (!window.PIXI || document.documentElement.classList.contains('flat')) { el.style.display = 'none'; return; }
       start(el).catch(e => { console.warn('pixi', e); el.style.display = 'none'; });
     },
+    anims(A) {
+      /* 카드: 흩어진 빛이 모이듯 밝고 흐린 데서 또렷하게 */
+      A.flip = (tl, el, t) => tl.fromTo(el, { autoAlpha: 0, y: 40, scale: .9, filter: 'blur(14px) brightness(2)' }, { autoAlpha: 1, y: 0, scale: 1, filter: 'blur(0px) brightness(1)', duration: MO.base, ease: MO.settle, clearProps: 'filter' }, t);
+      A.pop = (tl, el, t) => tl.fromTo(el, { autoAlpha: 0, scale: .3 }, { autoAlpha: 1, scale: 1, duration: MO.fast, ease: 'back.out(2)' }, t);
+    },
+    intro(done) {
+      if ((window.DECK && DECK.intro === false) || !app && !window.PIXI) { done(); return null; }
+      return gsap.timeline()
+        .fromTo(FX, { k: 1 }, { k: 0, duration: MO.long, ease: MO.settle }, .1)
+        .fromTo('#bgfx', { opacity: 0 }, { opacity: 1, duration: MO.quick, ease: MO.soft }, .1)
+        .call(done, null, .8);
+    },
+    swap(T, out, inn, dir, tin) {
+      T.to(FX, { warp: 1, duration: MO.quick, ease: MO.exit }, 0).to(FX, { warp: 0, duration: MO.slow, ease: MO.enter }, tin);
+      T.to(out, { autoAlpha: 0, x: -130 * dir, duration: MO.quick, ease: MO.exit }, 0);
+      T.fromTo(inn, { autoAlpha: 0, x: 170 * dir }, { autoAlpha: 1, x: 0, duration: MO.slow, ease: MO.settle, clearProps: 'transform' }, tin);
+    },
     go(i, N, dir, instant) {
+      if (instant) { gsap.killTweensOf(FX); FX.k = FX.warp = 0; gsap.set('#bgfx', { opacity: 1 }); }
       const tx = -i * 300, ty = (i % 3 - 1) * 90;
       if (instant) { cam.x = tx; cam.y = ty; } else gsap.to(cam, { x: tx, y: ty, duration: MO.cam, ease: MO.move });
       B.forEach((s, k) => { const a = i * 1.3 + k * 2.1; const to = { x: 960 + Math.cos(a) * 640, y: 540 + Math.sin(a * 1.4) * 300 }; instant ? Object.assign(s, to) : gsap.to(s, { ...to, duration: 2.4, ease: 'sine.inOut' }); });

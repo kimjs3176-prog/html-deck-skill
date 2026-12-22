@@ -30,7 +30,15 @@
       A.zoom = (tl, el, t) => tl.fromTo(el, { autoAlpha: 0, scale: 1.08, filter: 'blur(12px)' }, { autoAlpha: 1, scale: 1, filter: 'blur(0px)', duration: S2.duration, ease: S2.ease, clearProps: 'filter' }, t);
       A.rise = (tl, el, t) => tl.fromTo(el, { autoAlpha: 0, scale: .82, filter: 'blur(20px)' }, { autoAlpha: 1, scale: 1, filter: 'blur(0px)', duration: S2.duration, ease: S2.ease, clearProps: 'filter' }, t);
     },
-    go(i, N, dir, instant) { return 0; },
+    /* 어둠 속에서 조명 한 줄기가 좁게 켜졌다가 무대 폭으로 넓어짐 */
+    intro(done) {
+      if (window.DECK && DECK.intro === false) { done(); return null; }
+      return gsap.timeline()
+        .fromTo(this._kl, { scaleX: .06, scaleY: 1.5, opacity: 0, filter: 'blur(10px) brightness(9)' }, { opacity: 1, duration: MO.quick, ease: MO.soft }, .15)
+        .to(this._kl, { scaleX: 1, scaleY: 1, filter: 'blur(10px) brightness(1)', duration: MO.long, ease: MO.settle, clearProps: 'filter' }, .45)
+        .call(done, null, .85);
+    },
+    go(i, N, dir, instant) { if (instant && this._kl) gsap.set(this._kl, { scaleX: 1, scaleY: 1, opacity: 1, clearProps: 'filter' }); return 0; },
     swap(T, out, inn, dir, tin) {
       T.to(out, { autoAlpha: 0, scale: .965, filter: 'blur(8px)', duration: MO.quick, ease: MO.exit }, 0);
       T.fromTo(inn, { autoAlpha: 0, scale: 1.035 }, { autoAlpha: 1, scale: 1, duration: MO.base, ease: MO.enter, clearProps: 'transform' }, tin);
