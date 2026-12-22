@@ -2,3 +2,4 @@ pyyaml>=6.0
 pillow>=10
 fonttools>=4.40   # (선택) 쓴 글자만 남겨 파일 줄이기
 brotli>=1.1       # (선택) fonttools의 woff2 저장
+python-pptx>=1.0  # (선택) 파워포인트로 내보내기

@@ -20,6 +20,10 @@
       s.wx = rnd() * 2400 - 240; s.wy = rnd() * 1300 - 110; s.z = z; s.vx = (rnd() - .5) * .25; s.vy = (rnd() - .5) * .18;
       app.stage.addChild(s); P.push(s);
     }
+    /* 느린 PC: 장이 자리 잡으면 배경을 멈춰 둠(engine/deck.js 의 deckHold) */
+    const hold = on => on ? app.ticker.stop() : app.ticker.start();
+    addEventListener('deck-hold', e => hold(e.detail));
+    if (window.deckHold) setTimeout(() => hold(window.deckHold), 300);
     app.ticker.add(t => {
       const d = t.deltaTime;
       for (const s of P) {
@@ -47,6 +51,7 @@
   }
   let idle = 0;
   window.DeckBG = {
+    heavy: true,
     pointer(x, y, full) {
       M.x = x * 1920; M.y = y * 1080; M.on = 1; M.px = x * 2 - 1; M.py = y * 2 - 1;
       clearTimeout(idle); idle = setTimeout(() => { M.on = 0; }, 2500);

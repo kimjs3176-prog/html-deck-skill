@@ -20,7 +20,7 @@
 마우스를 올리면 항목이 떠오르고 나머지는 물러나며, 원고에 적어 둔 풀이(`more:`)가 말풍선으로 뜹니다.
 마우스를 잡지 않아도 **자동 커서**가 장마다 강조 항목(`hot`)과 풀이가 있는 항목을 차례로 짚어 줍니다 — 리모컨만으로 발표해도 같은 연출이 납니다.
 
-> **English** — A Claude Code plugin that turns a draft report (.md .txt .docx .hwpx .pdf) or a short YAML talk script into one offline HTML presentation.
+> **English** — A Claude Code plugin that turns a draft report (.md .txt .docx .hwp .hwpx .odt .pptx .xlsx .pdf) or a short YAML talk script into one offline HTML presentation.
 > Twelve themes (classic report, policy briefing, architectural grid, data dashboard, Keynote-style, product-launch style, interactive glass, zoom canvas, editorial, 3D stage, 3D tree, particles) sharing one signature motion — a single continuous line that threads every slide — plus hover interactions, twenty layouts including
 > seven infographic types, built with GSAP, Motion, OGL, Rough Notation, Lenis, PixiJS, Anime.js, Lottie, ECharts, D3, Three.js and Tailwind/DaisyUI.
 
@@ -55,8 +55,10 @@ python3 $D/scripts/build.py $D/examples/showcase.yaml --theme keynote -o out/key
 # 점검·내보내기 (Node.js 18+ · Playwright)
 npm i -D playwright && npx playwright install chromium
 node $D/scripts/check.js deck.html --press
+python3 $D/scripts/facts.py deck.yaml 초안.hwpx                    # 장에 쓴 숫자가 원문에 있는지 맞춰 봄
 python3 $D/scripts/export.py deck.html --pdf deck.pdf --sheet 미리보기.jpg
 python3 $D/scripts/export.py deck.html --pptx deck.pptx               # 파워포인트(장마다 완성 화면 + 발표자 노트, pip install python-pptx)
+python3 $D/scripts/export.py deck.html --pptx-edit deck-고침용.pptx   # 글을 파워포인트에서 고칠 수 있는 파일(글은 글상자, 차트·표는 파워포인트 것, 카드는 배경 그림)
 ```
 
 PDF·PPTX·미리보기에는 이번 실행에서 완전히 캡처한 장만 사용합니다. 브라우저 오류나 캡처 누락이 있으면 기존 결과를 덮어쓰지 않습니다. `--png` 폴더를 다시 쓰면 앞 번호 PNG만 갱신하며, 다른 PNG는 지우지 않습니다.
@@ -67,7 +69,7 @@ PDF·PPTX·미리보기에는 이번 실행에서 완전히 캡처한 장만 사
 **맞춤 템플릿** — `scripts/tailor.py`는 초안의 성격(보고·제안·정책·성과·기술 공개·데이터·교육·강연·시연·디자인)과 분량(글자 수·요점·숫자·표)을 진단해, 12개 테마 중 하나를 바탕으로 강조색(바탕 대비 3:1 이상 자동 보정)·연출 속도·오버 단계·분량 기준을 맞춘 `*.template.yaml`을 만듭니다. 새 테마가 아니라 바탕 테마의 기준(시그니처 한 줄·한 장 한 누름·점검)을 그대로 물려받습니다.
 
 `scripts/draft.py`는 초안을 읽어 장 단위로 나누고, 내용의 생김새를 보고 레이아웃을 고릅니다.
-- **읽는 형식:** `.md` `.txt` `.docx` `.hwpx` `.pdf`(pdftotext가 있을 때)
+- **읽는 형식:** `.md` `.txt` `.docx` `.hwp` `.hwpx` `.odt` `.pptx`(기존 파워포인트) `.xlsx` `.csv`(표 → 차트) `.pdf`(pdftotext가 있을 때. 한글에서 PDF로 저장한 문서의 제목·목록·표도 되살립니다)
 - **알아보는 보고서 머리표:**
   - 제목: `Ⅰ.` `1.` `가.`
   - 장 하나가 되는 요점: `□`
@@ -94,7 +96,7 @@ $ python3 scripts/draft.py examples/draft-sample.md --outline
 
 <p align="center"><img src="docs/previews/draft-classic.jpg" alt="초안(draft-sample.md)을 그대로 구조화해 만든 14장 — classic 테마" width="100%"></p>
 
-## 2. 인포그래픽 11종
+## 2. 인포그래픽 13종
 
 | `type` | 이럴 때 | 움직임 |
 |---|---|---|
@@ -109,6 +111,8 @@ $ python3 scripts/draft.py examples/draft-sample.md --outline
 | `branch` | 조건에 따라 갈라지는 처리 | 물음에서 갈래 선이 뻗음 |
 | `stairs` | 끝까지 차근차근 오르는 순서 | 칸이 하나씩 높아지고 끝에 깃발 |
 | `parts` | 신청서·문서·물건의 부분별 풀이 | 부분마다 선이 그어지며 풀이 |
+| `gantt` | 할 일마다 다른 기간(추진 일정) | 막대가 시작한 달부터 자라고, 한때의 일은 마름모로 꽂힘 |
+| `hierarchy` | 추진 체계·조직도 | 총괄에서 갈래로 선이 뻗고 분과가 떠오름 |
 
 여기에 네 레이아웃이 더 있습니다.
 - `big`: 한 장에 아주 큰 숫자 하나
@@ -195,7 +199,7 @@ slides:
 | `agenda` | 목차. 지금 다룰 항목만 진하게 할 수 있음 |
 | `cards` `steps` `compare` `plan` | 특장점 카드, 경과 타임라인, 기존 → 개선, 계획 열 |
 | `stats` `chart` `table` | 큰 숫자 + 막대, ECharts 차트, 비교표 |
-| `infographic` | 위 11종 |
+| `infographic` | 위 13종 |
 | `photos` `spotlight` `screen` | 사진 1~4장, 제품 공개(가운데 그림 + 양옆 사양), 화면 따라 하기(번호 + 순서) |
 | `search` `network` `embed` | 검색 장면, D3 관계도, Lottie·Spline |
 | `org` | 기관 소개: 건물 사진을 보고 적은 규모(층수·폭·유리·지붕·옆 동)로 3D 건물이 기초부터 지어지고, 끝나면 끌어서 360° 항공 시점 |
@@ -207,8 +211,9 @@ slides:
 | → · Space · PageDown | 다음 장. 한 장에 한 번 누르며, 애니메이션 중에는 입력을 받지 않음 |
 | ← · PageUp | 이전 |
 | 숫자 + Enter | 그 장으로 |
-| M · N · F | 빠른 이동 목록 · 발표자 메모 · 전체 화면 |
-| P | 발표자 보기 — 새 창에 지금 장·다음 장·메모·경과 시간·시계. 두 창 어느 쪽에서 넘겨도 함께 움직임 (T 시간 다시, + − 메모 글자 크기) |
+| M · N · F · B | 빠른 이동 목록 · 발표자 메모 · 전체 화면 · 화면 잠깐 끄기 |
+| 휴대전화 | 옆으로 밀어 넘기기 · 쪽 번호를 눌러 목록 |
+| P | 발표자 보기 — 새 창에 지금 장·다음 장·메모·경과 시간·시계. 두 창 어느 쪽에서 넘겨도 함께 움직임 (T 시간 다시, + − 메모 글자 크기). 원고에 `minutes: 15`를 적으면 남은 시간과 빠르기도 나옴 |
 | Shift + → | 지금 장의 연출 건너뛰기 |
 | O · 휠 · 장 클릭 | (zoom 테마) 전체 보기 · 둘러보기 · 그 장으로 날아가기 |
 

@@ -42,8 +42,8 @@
   function build() {
     svg = document.querySelector('#tl svg'); dawn = document.querySelector('#tl .dawn'); stars = document.querySelector('#tl .stars');
     /* 땅 */
-    el('path', { d: `M0 ${Y0 + 6} Q960 ${Y0 - 26} 1920 ${Y0 + 10} L1920 1080 L0 1080Z`, fill: '#050A10' }, svg);
-    el('path', { d: `M0 ${Y0 + 6} Q960 ${Y0 - 26} 1920 ${Y0 + 10}`, fill: 'none', stroke: 'rgba(200,255,61,.18)', 'stroke-width': 2 }, svg);
+    el('path', { d: `M-1600 ${Y0 + 60} L0 ${Y0 + 6} Q960 ${Y0 - 26} 1920 ${Y0 + 10} L2400 ${Y0 + 22} L2400 1500 L-1600 1500Z`, fill: '#050A10' }, svg);
+    el('path', { d: `M-1600 ${Y0 + 60} L0 ${Y0 + 6} Q960 ${Y0 - 26} 1920 ${Y0 + 10} L2400 ${Y0 + 22}`, fill: 'none', stroke: 'rgba(200,255,61,.18)', 'stroke-width': 2 }, svg);
     const under = el('g', {}, svg);
     for (let k = 0; k < 5; k++) root(under, X0, Y0 + 4, Math.PI / 2 + (k - 2) * .45, 70 + R() * 40, 4, 0, .06 + k * .015);
     seed = el('ellipse', { cx: X0, cy: Y0 + 2, rx: 11, ry: 7, fill: '#C8FF3D', opacity: .9 }, svg);

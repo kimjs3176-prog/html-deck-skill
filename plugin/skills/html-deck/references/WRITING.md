@@ -6,6 +6,8 @@ theme: classic                        # classic · briefing · grid · data · k
 footer: 소속 · 이름                    # 화면 왼쪽 아래 작은 글씨 (선택)
 steps: auto                           # auto: 한 장에 한 번 누름 / click: 장 안 단계마다 누름
 speed: 1.1                            # 연출 속도 (1 = 기본, 클수록 빠름)
+minutes: 15                           # (선택) 발표 시간(분) — 발표자 보기(P)에 남은 시간과 빠르기(알맞음·늦음·빠름)가 나온다
+lang: en                              # (선택) 화면 글의 언어. 화면 글에 한글이 없으면 저절로 en — "완료·비교 항목·단위" 같은 붙박이 글이 영어로 나온다
 hold: 0.7                             # auto에서 장 안 단계 사이 쉬는 초 (제목 → 본문은 이 값의 1/5)
 accent: "#FF7A00"                     # (선택) 강조색 하나 → 테마 색 묶음(ac1·ac2·ac3·그라디언트·빛)을 바탕 대비에 맞춰 만듦
 template: deck.template.yaml          # (선택) 맞춤 템플릿(scripts/tailor.py) — 바탕 테마·색·속도·오버 단계. 여기 쓴 값이 이김
@@ -13,7 +15,7 @@ intro: true                           # launch 테마 표지의 '빛이 열리�
 hover: light                          # (선택) 마우스 오버 연출 off · light · full — 없으면 테마 기본값
 signature: true                       # (선택) 시그니처 '이어지는 한 줄' — false면 끔
 link: true                            # (선택) 앞 장과 같은 글을 이어지게 — false면 끔
-fit: true                             # (선택) 본문 크기 자동 맞춤 — 내용이 적으면 키우고 넘치면 줄임. false면 끔
+fit: true                             # (선택) 크기 자동 맞춤 — 본문은 적으면 키우고 넘치면 줄임, 조금 넘치는 제목은 한 줄로, 긴 숫자는 칸에 맞춤. false면 끔
 cursor: auto                          # (선택) 자동 커서 — 마우스를 안 잡아도 장마다 핵심 항목을 짚어 줌. off면 끔
 slides:
   - layout: cover
@@ -26,6 +28,8 @@ slides:
 | `==강조==` | 테마 그라디언트 색 글씨 (classic·editorial은 강조색 + 손글씨 밑줄) |
 | `**굵게**` | 굵은 글씨 |
 | `"첫 줄\n둘째 줄"` | 줄바꿈 (YAML에서는 큰따옴표 안에서 `\n`) |
+
+쓴 글자는 그대로 나옵니다(`10:30`, `3.10`, `+15`). 뜻이 분명한 다른 이름(`cards` 장의 `items`, 견줌의 `left`·`right`, `cards: [가, 나]` 같은 글만 쓴 목록)은 알아서 맞춰 읽습니다. 읽지 못하는 줄은 빌드가 줄 번호와 고치는 법을 알려 줍니다. 한 줄 묶음 안의 물음표·쉼표(`{title: 시작할까요?, value: 1,250}`)와 낱말에 붙은 `#1`도 글로 읽습니다. 콜론 뒤에 빈칸이 있는 글, `*`·`%`·`"` 로 시작하는 글은 따옴표로 감싸세요.
 
 - 각 줄의 마지막 두 어절은 자동으로 붙어서, 마지막 줄에 한 단어만 남지 않는다.
 - 모든 장에 `notes:`(발표자 메모, 발표 중 N 키)를 붙일 수 있다.
@@ -156,7 +160,7 @@ keynote·launch는 표지를 가운데 정렬로, `ring`은 제목 위 작은 �
 cards:
   - {no: "01", icon: search, title: 단계 이름, text: 한 줄 설명, hot: true}
 ```
-`icon`: search · doc · link · users · chart · bolt · leaf · rocket · shield · clock · target · check · gear · chat · globe · star · money · ai · farm · patent · building · arrow.
+`icon`: search · doc · link · users · chart · bolt · leaf · rocket · shield · clock · target · check · gear · chat · globe · star · money · ai · farm · patent · building · arrow · drop(물) · sun · cloud · temp(온도) · calendar · phone · mail · book · truck · heart · pin(장소) · home · camera · lock · warn(주의) · bell · tool · food · edit · mic · gift · flag · cycle · box. 비슷한 이름(`water` `people` `물` `교육` …)도 알아듣는다.
 `hot: true`는 위쪽 강조선. 6장은 3×2로 놓인다.
 
 ### steps — 단계(타임라인) 2~6개
@@ -187,7 +191,8 @@ chart:
   type: bar            # bar · hbar(가로) · line · donut · pie
   unit: 건
   labels: [2022, 2023, 2024]
-  series: [{name: 실적, data: [120, 340, 610]}]   # 값 개수 = labels 개수
+  series: [{name: 실적, data: [120, 340, 610]}]   # 값 개수 = labels 개수. 모르는 해는 null(0 으로 그리지 않고 비움)
+  stack: true          # (선택) bar·hbar 에서 갈래를 한 막대에 쌓는다(구성·몫의 변화). 합계는 막대 끝에 저절로, 다 더해 100% 면 몫만
   highlight: 2         # (선택) 이 막대만 강조색, 나머지는 흐리게 (계열 하나일 때)
 points: [옆에 놓을 설명, 한 줄씩]
 side: right            # 설명 위치 right | left
@@ -205,7 +210,7 @@ side: right            # 설명 위치 right | left
 ```
 줄이 차례로 올라온다.
 
-### infographic — 인포그래픽 11종
+### infographic — 인포그래픽 13종
 모든 종류에 `kicker` `title` `lead` `note` `points`(옆 설명, ratio·rings·funnel·pyramid·matrix에서)를 함께 쓸 수 있다.
 
 **ratio — 픽토그램 (몇 중 몇)**
@@ -252,6 +257,26 @@ paths:                                              # 2~4갈래, 갈래마다 st
   - {label: A, steps: [바로 승인], text: 한 줄 설명}
   - {label: B, steps: [첫째 검토, 둘째 검토], hot: true}
 end: 승인 완료                                       # (선택) 없으면 갈래 풀이(text)가 상자 오른쪽에 크게 놓인다
+```
+**gantt — 추진 일정** (할 일마다 언제부터 언제까지. 기간이 겹칠 때. 차례대로만 가면 `steps`)
+```yaml
+type: gantt
+cols: [1월, 2월, 3월, 4월, 5월, 6월]     # 2~12칸 (월·분기·주차)
+now: 3월                                 # (선택) 지금 자리에 세로선
+rows:                                    # 1~8줄. from·to 는 칸 이름 또는 번호(1부터, 2.5 = 둘째 칸 가운데)
+  - {name: 수요 조사, from: 1월, to: 2월, status: done, text: 대상 120곳}
+  - {name: 개발·시험, from: 2.5, to: 5월, hot: true}      # status: done · now · next · plan
+  - {name: 시범 운영, bars: [[3월, 3월], [5월, 6월]]}      # 나뉜 기간
+  - {name: 최종 보고, at: 6월, text: 결과 공유회}          # 한때에 끝나는 일은 마름모
+```
+**hierarchy — 추진 체계·조직도**
+```yaml
+type: hierarchy
+top: [{title: 총괄 책임, text: 본부장}, {title: 사업 관리, text: 기획팀}]   # 1~2단 (하나면 글만 써도 됨)
+aside: {title: 자문단, text: 외부 전문가 7명}                              # (선택) 옆에서 돕는 곳, 점선
+groups:                                                                   # 2~5갈래, items 는 5개까지
+  - {title: 기획 분과, text: 4명, items: [수요 조사, 성과 관리]}
+  - {title: 개발 분과, hot: true, items: [설계·개발, 시험]}
 ```
 **stairs — 계단** — `items:` 3~6개(`title` `text` `hot`), 낮은 칸부터. 마지막 칸에 깃발
 

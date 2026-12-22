@@ -12,6 +12,9 @@
   'use strict';
   const QS = new URLSearchParams(location.search);
   const CFG = window.DECK || {};
+  /* 줄바꿈(br)에서 앞뒤 낱말이 붙지 않은 글 */
+  const spoken = el => { const c = el.cloneNode(true); c.querySelectorAll('br').forEach(b => b.replaceWith(' ')); return c.textContent.replace(/\s+/g, ' ').trim(); };
+  const L = (ko, en) => (CFG.lang ? en : ko);      /* 영어 덱(lang: en)의 안내 글 */
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
   const stage = $('#stage'), slides = $$('.slide'), N = slides.length;
@@ -87,7 +90,8 @@
       if (!el._split) {
         el.dataset.br = el.querySelectorAll('br').length;
         /* reduceWhiteSpace:false — 기본값은 붙임 칸(nbsp)까지 보통 칸으로 바꿔 '외톨이 줄' 방지를 없앤다 */
-        try { el._split = SplitText.create(el, { type: 'lines', mask: 'lines', linesClass: 'sl', reduceWhiteSpace: false }); }
+        const whole = spoken(el);
+        try { el._split = SplitText.create(el, { type: 'lines', mask: 'lines', linesClass: 'sl', reduceWhiteSpace: false }); if (el.hasAttribute('aria-label')) el.setAttribute('aria-label', whole); }
         catch (e) { el._split = false; return A.up(tl, el, t); }
       }
       tl.set(el, { autoAlpha: 1 }, t);
@@ -107,7 +111,21 @@
     count: (tl, el, t) => {
       const to = +el.dataset.to, o = { v: 0 };
       tl.fromTo(el, { autoAlpha: 0, y: 20 }, { autoAlpha: 1, y: 0, duration: MO.fast, ease: MO.enter }, t);
-      return tl.to(o, { v: to, duration: MO.long, ease: MO.enter, onUpdate: () => { el.textContent = fmt(o.v, el); }, onStart: () => { el.textContent = fmt(0, el); } }, t);
+      /* 세는 동안은 모든 숫자를 같은 폭으로 두고 끝값의 자리를 미리 비워 단위가 흔들리지 않게,
+         다 세면 1 처럼 좁은 숫자의 벌어진 틈을 부드럽게 좁힌다 */
+      let wide = 0, tight = 0;
+      const dur = MO.long, free = () => { el.style.display = el.style.minWidth = el.style.fontVariantNumeric = ''; };
+      tl.to(o, { v: to, duration: dur, ease: MO.enter, onUpdate: () => { el.textContent = fmt(o.v, el); },
+        onStart: () => {
+          el.textContent = fmt(to, el);
+          tight = el.offsetWidth;
+          el.style.fontVariantNumeric = 'tabular-nums';
+          wide = el.offsetWidth;
+          if (wide) { el.style.display = 'inline-block'; el.style.minWidth = wide + 'px'; }
+          el.textContent = fmt(0, el);
+        } }, t);
+      return tl.to({ k: 0 }, { k: 1, duration: MO.fast, ease: MO.settle, onStart: () => { el.style.fontVariantNumeric = ''; },
+        onUpdate: function () { if (wide) el.style.minWidth = wide + (tight - wide) * this.ratio + 'px'; }, onComplete: free }, t + dur);
     },
     /* 막대 채우기 */
     bar: (tl, el, t) => { tl.set(el, { autoAlpha: 1 }, t); return tl.fromTo(el, { scaleX: 0, transformOrigin: '0 50%' }, { scaleX: +(el.dataset.v || 1), duration: MO.slow, ease: MO.enter }, t); },
@@ -248,7 +266,10 @@
     el._finish = () => draw(1);
   };
   /* 테마가 등장 효과를 바꿀 수 있음: DeckBG.anims(A) 안에서 A.lines = A.blur 처럼 */
+  const up0 = A.up;
   if (BG.anims) { try { BG.anims(A); } catch (e) { console.warn(e); } }
+  /* 피라미드 층은 모양이 clip-path 라서, 등장에 clip-path 를 쓰고 지우는 테마(editorial)에서도 기본 등장을 쓴다 */
+  if (A.up !== up0) { const own = A.up; A.up = (tl, el, t) => (el.matches('.ps') ? up0 : own)(tl, el, t); }
   if (MODE !== 'present') BG.persist = false;
 
   /* ---------- 손글씨 강조 ----------
@@ -264,7 +285,7 @@
         Object.assign(d.style, { position: 'absolute', left: (r.left - br.left) / k + 'px', top: (r.top - br.top) / k + 'px', width: r.width / k + 'px', height: r.height / k + 'px', pointerEvents: 'none' });
         B.appendChild(d);
         const cfg = Object.assign({ type: 'underline', animate: !RM, animationDuration: 700, padding: 2, strokeWidth: 4, iterations: 1 }, typeof BG.mark === 'function' ? BG.mark(em, j) : BG.mark);
-        const a = RoughNotation.annotate(d, cfg); a.show();
+        const a = RoughNotation.annotate(d, cfg); a.show(); (a._svg || d.parentNode.querySelector('.rough-annotation'))?.setAttribute('aria-hidden', 'true');
         if (a._svg) { a._svg.style.transform = `scale(${1 / k})`; a._svg.style.transformOrigin = '0 0'; }
         B._marks.push(a, d);
       });
@@ -379,7 +400,77 @@
      크기는 offset* (확대 전 값) × 배율로 재므로 무대 확대·축소와 무관하다. 원고의 fit: false 로 끔. */
   const FIT_LAYOUTS = ['agenda', 'cards', 'steps', 'compare', 'stats', 'table', 'plan', 'infographic'];
   const FIT_MAX = { airy: 1.4, normal: 1.3, dense: 1.15 }[document.documentElement.dataset.density] || 1.3;
+  /* 제목 맞춤: 본문 장은 조금 넘쳐 한 줄이 더 생길 때만 줄여서 줄 수를 지키고(본문 자리가 남게),
+     표지·구분·마무리처럼 제목이 주인공인 장은 내용이 화면을 벗어날 때 줄인다 */
+  const OWN = ['cover', 'section', 'ending', 'question', 'big', 'spotlight'];
+  function fitTitle(s) {
+    const t = $(':scope > .title', s);
+    if (!t || CFG.fit === false || s.dataset.layout === 'org') return;
+    const f0 = parseFloat(getComputedStyle(t).fontSize), size = k => { t.style.fontSize = k === 1 ? '' : Math.floor(f0 * k) + 'px'; };
+    let bad, low;
+    if (OWN.includes(s.dataset.layout)) {
+      const kids = Array.from(s.children).filter(c => c.offsetHeight && !/absolute|fixed/.test(getComputedStyle(c).position));
+      bad = () => Math.min(...kids.map(c => c.offsetTop)) < 56 || Math.max(...kids.map(c => c.offsetTop + c.offsetHeight)) > 1030;
+      low = .5;
+    } else {
+      const want = $$('br', t).length + 1;
+      bad = () => { const c = getComputedStyle(t); return Math.round((t.offsetHeight - parseFloat(c.paddingTop) - parseFloat(c.paddingBottom)) / parseFloat(c.lineHeight)) > want; };
+      low = Math.max(.66, Math.min(.775, 56 / f0));
+    }
+    if (!bad()) return;
+    for (let k = .95; k >= low; k -= .05) { size(k); if (!bad()) return; }
+    if (low > .6) size(1);                    /* 줄여도 두 줄이면 원래 크기로 */
+  }
+  /* 큰 숫자가 제 칸보다 길면 네 칸을 같은 비율로 줄인다(칸마다 크기가 달라 보이지 않게) */
+  function fitNums(s) {
+    const vs = $$('.nums .v, .L-big .big .v', s.parentNode).filter(v => s.contains(v)), r = document.createRange();
+    if (!vs.length) return;
+    const z = s.getBoundingClientRect().width / s.offsetWidth || 1;
+    const fit = () => Math.min(1, ...vs.map(v => { r.selectNodeContents(v); const w = r.getBoundingClientRect().width / z; return w > 0 ? (v.closest('.big') ? 1560 : v.clientWidth) / (w + 4) : 1; }));
+    /* 길이가 달라 크기가 들쭉날쭉한 숫자들은 한 크기로 맞춘다. 너무 작아지면 원래대로 둔다 */
+    const f0 = vs.map(v => parseFloat(getComputedStyle(v).fontSize)), top = Math.max(...f0);
+    if (Math.min(...f0) < top) {
+      vs.forEach(v => { v.style.fontSize = top + 'px'; });
+      const f = Math.floor(top * fit());
+      const even = f >= top * .42;
+      vs.forEach(v => { v.style.fontSize = even ? f + 'px' : ''; v.style.lineHeight = even ? 1.08 : ''; });
+    }
+    const k = fit();
+    if (k < 1) vs.map(v => parseFloat(getComputedStyle(v).fontSize)).forEach((f, j) => { vs[j].style.fontSize = Math.max(34, Math.floor(f * k)) + 'px'; });
+    /* 숫자가 작아진 만큼 윗줄을 긋고 이름표를 키워 장이 비어 보이지 않게 */
+    const box = vs[0].closest('.nums');
+    /* 셋 이상이고 값이 길어('4조 2,000억원') 많이 작아졌으면 옆으로 나누지 않고 한 줄에 하나씩 크게 놓는다 */
+    const size = () => Math.min(...vs.map(v => parseFloat(getComputedStyle(v).fontSize)));
+    if (box && vs.length > 2 && size() < 96 && vs.some(v => v.textContent.trim().length > 5) && !$('.meter, .spark, .gauge', box)) {
+      box.classList.add('list');
+      vs.forEach(v => { v.style.fontSize = '116px'; v.style.lineHeight = 1.08; });
+      const q = fit();
+      if (q < 1) vs.forEach(v => { v.style.fontSize = Math.max(34, Math.floor(116 * q)) + 'px'; });
+      return;
+    }
+    if (box) box.classList.toggle('low', Math.max(...vs.map(v => parseFloat(getComputedStyle(v).fontSize))) < Math.max(top * .9, 101));
+  }
+  /* 견줌 표의 수와 고리 안의 수: 자리보다 길면 줄을 바꾸거나 고리에 닿지 않고 작아진다 */
+  function fitCells(s) {
+    if (CFG.fit === false) return;
+    const r = document.createRange();
+    $$('.ig-versus .vb .vv, .ig-rings .rv', s).forEach(v => {
+      const ring = v.matches('.rv'), z = v.offsetWidth ? v.getBoundingClientRect().width / v.offsetWidth : 1;
+      const room = ring ? v.clientWidth * .66 : v.clientWidth;
+      for (let k = 0; k < 4 && room > 0; k++) {      /* 단위 글자는 덜 줄어 한 번에 맞지 않는다 */
+        r.selectNodeContents(v);
+        const w = r.getBoundingClientRect().width / z;
+        if (w <= room) break;
+        v.style.fontSize = Math.max(22, Math.floor(parseFloat(getComputedStyle(v).fontSize) * room / w * .98)) + 'px';
+      }
+    });
+  }
   function fitBody(s) {
+    if (CFG.fit !== false && s.dataset.layout === 'spotlight') {      /* 제목이 두 줄이면 가운데 그림을 남은 높이에 맞춰 줄인다 */
+      const b = $(':scope > .bd', s), h = b && $('.hero', b), left = b && b.clientHeight - parseFloat(getComputedStyle(b).paddingTop);
+      if (h && h.offsetHeight > left && left > 320) h.style.height = Math.floor(left) + 'px';
+      return;
+    }
     if (CFG.fit === false || !FIT_LAYOUTS.includes(s.dataset.layout)) return;
     const bd = $(':scope > .bd', s), el = bd && bd.firstElementChild;
     if (!el) return;
@@ -393,31 +484,57 @@
     /* 큰 숫자가 칸을 밀어 열 너비가 들쭉날쭉해지는지 */
     const kids = Array.from(el.children).filter(c => c.matches('.numi, .card, .st, .rg'));
     const uneven = () => { const w = kids.map(c => c.offsetWidth); return w.length ? Math.max(...w) - Math.min(...w) : 0; };
+    const cut = () => $$('.numi .v', el).some(v => v.scrollWidth > v.clientWidth + 2);
     /* 단계 제목은 칸이 좁아 두 줄까지 허용 */
     const base = lines().map((n, j) => heads[j].matches('.tline h3') ? Math.max(n, 2) : n), h1 = high(1), u1 = uneven();
     const set = z => { el.style.zoom = z === 1 ? '' : z; };
     if (h1 > H + 1) {
+      if (el.matches('.tbl')) { el.classList.add('tight'); if (high(1) <= H) return; }     /* 표는 글자보다 줄 간격을 먼저 줄인다 */
       for (let z = .95; z >= .795; z -= .05) { set(+z.toFixed(2)); if (high(z) <= H) return; }
       return;                                  /* 더 줄이면 못 읽으니 여기까지 — check.js 가 제목 침범·넘침으로 알림 */
     }
     for (let z = FIT_MAX; z > 1.01; z -= .05) {
       set(+z.toFixed(2));
-      if (high(z) <= H * .86 && wide(z) <= W + 2 && uneven() <= u1 + 2 && lines().every((n, j) => n <= base[j])) return;
+      if (high(z) <= H * .86 && wide(z) <= W + 2 && uneven() <= u1 + 2 && !cut() && lines().every((n, j) => n <= base[j])) return;
     }
     set(1);
   }
 
   /* 마지막 두 어절은 빌드가 붙임 칸(nbsp)으로 묶는다. 칸이 좁아 그 묶음이 한 줄에 안 들어가면 낱말 가운데가 갈라지므로 풀어 준다 */
   const NB = String.fromCharCode(160);
+  /* 풀기 전에: 나란한 카드·단계의 제목이면 형제들과 함께 조금(18%까지) 줄여 묶음째 들어가게 한다 */
+  function shrink(el, nodes, room) {
+    const row = el.matches('h3') && el.closest('.cards, .tline');
+    if (!row || CFG.fit === false) return false;
+    const r = document.createRange(), z = el.getBoundingClientRect().width / el.offsetWidth || 1, keep = el.style.whiteSpace;
+    el.style.whiteSpace = 'nowrap';
+    const w = Math.max(...nodes.map(n => { r.setStart(n, n.data.lastIndexOf(' ', n.data.indexOf(NB)) + 1); r.setEnd(n, n.data.length); return r.getBoundingClientRect().width / z; }));
+    el.style.whiteSpace = keep;
+    const q = room / w * .985, fs = parseFloat(getComputedStyle(el).fontSize) * q;
+    if (!(q > .82 && q < 1 && fs >= 24)) return false;
+    $$('h3', row).forEach(h => { h.style.fontSize = Math.min(fs, parseFloat(getComputedStyle(h).fontSize)).toFixed(1) + 'px'; });
+    return true;
+  }
   function unglue(s) {
-    $$('.title, .lead, blockquote, .note', s).forEach(el => {
-      if (!el.textContent.includes(NB)) return;
+    const w = document.createTreeWalker(s, NodeFilter.SHOW_TEXT), boxes = new Map();
+    while (w.nextNode()) {
+      if (!w.currentNode.data.includes(NB)) continue;
+      let el = w.currentNode.parentElement;
+      while (el !== s && getComputedStyle(el).display === 'inline') el = el.parentElement;
+      boxes.has(el) ? boxes.get(el).push(w.currentNode) : boxes.set(el, [w.currentNode]);
+    }
+    boxes.forEach((nodes, el) => {
       el.style.overflowWrap = 'normal';
-      const over = el.scrollWidth > el.clientWidth + 1;
+      /* 상자의 장식이 아니라 글이 차지한 자리만 잰다 */
+      const r = document.createRange(), cs = getComputedStyle(el), b = el.getBoundingClientRect(), z = b.width / el.offsetWidth || 1;
+      const right = b.right - parseFloat(cs.paddingRight) * z, left = b.left + parseFloat(cs.paddingLeft) * z;
+      const over = nodes.some(n => { r.selectNodeContents(n); return Array.from(r.getClientRects()).some(q => q.right > right + 1.5 || q.left < left - 1.5); });
       el.style.overflowWrap = '';
-      if (!over) return;
-      const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-      while (w.nextNode()) w.currentNode.data = w.currentNode.data.split(NB).join(' ');
+      if (over && !el.style.textWrap && shrink(el, nodes, (right - left) / z)) return;
+      if (over) {
+        nodes.forEach(n => { n.data = n.data.split(NB).join(' '); });
+        el.style.textWrap = 'balance';   /* 풀고 나면 마지막 낱말만 남기 쉽다 */
+      }
     });
   }
 
@@ -425,6 +542,8 @@
   const tls = [];
   function build(i) {
     if (tls[i]) return tls[i];
+    /* 가운데 맞춤(-50%)은 비율로 못 박는다: 높이가 소수점이면 GSAP 이 픽셀로 읽었다가 움직임이 끝날 때 0 으로 되돌려 상자가 처진다 */
+    [['.ig-branch :is(.bn,.bt.r),.ig-cycle .cc', -50], ['.ig-branch .bl', -100], ['.ig-branch .bt:not(.r)', 0]].forEach(([q, y]) => { const el = $$(q, slides[i]); if (el.length) gsap.set(el, { xPercent: -50, yPercent: y, x: 0, y: 0 }); });
     const s = slides[i], tl = gsap.timeline({ paused: true });
     const els = $$('[data-a]', s);
     els.forEach(el => gsap.set(el, { autoAlpha: 0 }));
@@ -584,8 +703,37 @@
     sigGo(n, 'first', 0);
     gsap.delayedCall(.35 / SPEED, start);
   }
+  /* 그래픽카드가 없는 PC: 배경 3D 가 화면을 붙잡아 글까지 끊긴다. 화면 속도를 재서 느리면(초당 14장 아래가 이어지면)
+     배경은 장이 바뀔 때 새 자리만 그리고 멈춘다. ?still(점검·그림 저장)도 같다. 배경 쪽은 window.deckHold 를 본다 */
+  const heavy = () => !!(window.fieldWorld || window.bg3d && window.bg3d.go || BG.heavy);
+  let slow = QS.has('still'), holdT = 0;
+  const hold = on => { if (window.deckHold === on) return; window.deckHold = on; dispatchEvent(new CustomEvent('deck-hold', { detail: on })); };
+  function rest() {
+    if (!slow || !heavy()) return;
+    hold(false); const id = ++holdT, t0 = performance.now(); let k = 0;
+    const tick = () => { if (id !== holdT) return; if (++k >= 4 && performance.now() - t0 > 500) hold(true); else requestAnimationFrame(tick); };
+    requestAnimationFrame(tick);
+  }
+  function watchSpeed() {
+    if (slow || PRES || !heavy()) return;
+    let bad = 0, from = 0, last = 0, gaps = [];
+    const tick = t => {
+      if (document.hidden) { from = 0; gaps = []; return void setTimeout(() => requestAnimationFrame(tick), 1000); }
+      if (!from) from = t; else gaps.push(t - last);
+      last = t;
+      if (t - from > 1400 && gaps.length > 2) {
+        const mid = gaps.sort((a, b) => a - b)[gaps.length >> 1];
+        bad = mid > 70 ? bad + 1 : 0; from = 0; gaps = [];
+        if (bad >= 2) { slow = true; Deck.slow = true; return rest(); }
+        if (!bad && t > 30000) return;                       /* 반 분 동안 괜찮으면 그만 잰다 */
+      }
+      requestAnimationFrame(tick);
+    };
+    setTimeout(() => requestAnimationFrame(tick), 2500);     /* 처음 여는 동안의 끊김은 세지 않음 */
+  }
   function enter(n, dir, instant) {
     const prev = cur; cur = n;
+    rest();
     if (unlink) unlink();
     /* BG.persist: 모든 장이 한 캔버스에 늘 보이는 테마(줌 캔버스) — 장을 숨기지 않고 테마가 맡음 */
     if (!BG.persist) slides.forEach((s, j) => { if (j !== n && j !== prev) { s.classList.remove('on'); gsap.set(s, { autoAlpha: 0 }); } });
@@ -593,7 +741,7 @@
     const B = slides[n];
     const tl = build(n); tl.pause(0);
     let travel = 0;
-    try { travel = paced(() => BG.go(n, N, dir, instant || RM)) || 0; } catch (e) { console.warn(e); }
+    try { travel = paced(() => BG.go(n, N, dir, instant || RM || slow && heavy())) || 0; } catch (e) { console.warn(e); }
     document.documentElement.dataset.slide = n + 1;
     document.documentElement.dataset.layout = B.dataset.layout;
     if (instant || RM || prev < 0) {
@@ -641,13 +789,17 @@
     slides.forEach(s => { s.classList.remove('on'); if (!BG.persist) gsap.set(s, { autoAlpha: 0, y: 0 }); });
     cur = -2; enter(n, 1, true);
   }
+  /* B: 화면을 잠깐 검게(청중의 눈을 발표자에게). 다시 B 나 넘김 키를 누르면 그 장 그대로 돌아온다 */
+  const black = on => document.documentElement.classList.toggle('black', on);
+  const lit = () => document.documentElement.classList.contains('black') && !black(false);
   function next() {
+    if (lit()) return;
     if (animating()) return;
     const tl = build(cur);
     if (!AUTO && step < tl._steps) { playStep(step + 1); return; }
     if (cur < N - 1) go(cur + 1, 1);
   }
-  function prev() { if (animating()) return; if (cur > 0) go(cur - 1, -1); }
+  function prev() { if (lit() || animating()) return; if (cur > 0) go(cur - 1, -1); }
   function skip() {
     if (cur < 0) return;                   // 아직 첫 장을 열기 전
     if (busy && busy.progress() < 1) busy.progress(1);
@@ -662,16 +814,32 @@
   /* ---------- 화면 표시 (쪽 번호 · 진행 막대 · 빠른 이동) ---------- */
   const pg = $('#pg'), bar = $('#bar i'), menu = $('#menu'), notes = $('#notes');
   let buf = '', bufT = 0;
+  /* 화면 읽기 프로그램: 장마다 이름을 달고, 장이 바뀌면 '3 / 16 제목' 을 읽어 준다. 꾸밈 그림은 건너뛴다 */
+  const live = document.createElement('div'); live.id = 'live'; live.setAttribute('role', 'status');
+  const bgw = $('#bgwrap'); if (bgw) bgw.setAttribute('aria-hidden', 'true');
+  slides.forEach((s, j) => {
+    s.setAttribute('role', 'group'); s.setAttribute('aria-roledescription', L('슬라이드', 'slide'));
+    s.setAttribute('aria-label', `${j + 1} / ${N}` + (s.dataset.title ? ' ' + s.dataset.title : ''));
+  });
+  if (MODE === 'present' && !QS.has('embed')) document.body.append(live);
+  let said = -1;
+  function speak() {
+    if (said === cur || !slides[cur]) return;
+    $$('svg:not([aria-hidden]):not([role])', slides[cur]).forEach(x => x.setAttribute('aria-hidden', 'true'));
+    if (said >= 0) live.textContent = slides[cur].getAttribute('aria-label');      /* 처음 장은 문서 제목과 함께 읽힌다 */
+    said = cur;
+  }
   function ui() {
+    speak();
     if (pg) pg.innerHTML = buf ? `<b>${buf}</b> ▸ Enter` : `<b>${String(cur + 1).padStart(2, '0')}</b> / ${String(N).padStart(2, '0')}`;
     if (bar) bar.style.transform = `scaleX(${(cur + 1) / N})`;
-    if (notes && notes.classList.contains('on')) notes.innerHTML = slides[cur]?.dataset.notes || '<i>메모 없음</i>';
+    if (notes && notes.classList.contains('on')) notes.innerHTML = slides[cur]?.dataset.notes || `<i>${L('메모 없음', 'No notes')}</i>`;
     $$('#menu li').forEach((li, j) => li.classList.toggle('cur', j === cur));
   }
   if (menu) {
     const h4 = document.createElement('h4');
     const kbd = document.createElement('kbd'); kbd.className = 'kbd kbd-sm'; kbd.textContent = 'M';
-    h4.append('빠른 이동 ', kbd);
+    h4.append(L('빠른 이동 ', 'Go to slide '), kbd);
     const ol = document.createElement('ol');
     slides.forEach((s, j) => {
       const li = document.createElement('li'), b = document.createElement('b');
@@ -691,15 +859,42 @@
     else if (['ArrowLeft', 'PageUp', 'Backspace', 'ArrowUp'].includes(e.key)) { e.preventDefault(); prev(); }
     else if (e.key === 'Home') { e.preventDefault(); if (!animating()) go(0, -1); }
     else if (e.key === 'End') { e.preventDefault(); if (!animating()) go(N - 1, 1); }
+    else if (e.key === 'b' || e.key === 'B' || e.key === '.') black();
     else if (e.key === 'm' || e.key === 'M') menu && menu.classList.toggle('on');
     else if (e.key === 'n' || e.key === 'N') { notes && notes.classList.toggle('on'); ui(); }
     else if (e.key === 'f' || e.key === 'F') { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); }
-    else if (e.key === 'Escape') { menu && menu.classList.remove('on'); }
+    else if (e.key === 'Escape') { menu && menu.classList.remove('on'); black(false); }
   });
   addEventListener('click', e => {
     if (MODE !== 'present' || PRES || e.target.closest('#menu,#hud a,button')) return;
+    if (e.target.closest('#pg') && menu) { menu.classList.toggle('on'); return; }      // 쪽 번호를 누르면 빠른 이동(키보드 없는 기기)
+    if (menu && menu.classList.contains('on')) { menu.classList.remove('on'); return; }
     e.clientX < innerWidth * .25 ? prev() : next();
   });
+
+  /* ---------- 손가락: 옆으로 밀어 넘기기 ---------- */
+  if (MODE === 'present' && !PRES && 'ontouchstart' in window) {
+    document.documentElement.classList.add('touch');
+    let t0 = null;
+    const zoomed = () => window.visualViewport && visualViewport.scale > 1.05;      // 두 손가락으로 키워 보는 중에는 넘기지 않음
+    addEventListener('touchstart', e => { t0 = e.touches.length === 1 && !zoomed() && !e.target.closest('#menu,.bld.is3d') ? e.touches[0] : null; }, { passive: true });
+    addEventListener('touchend', e => {
+      if (!t0 || e.touches.length) return;
+      const t = e.changedTouches[0], dx = t.clientX - t0.clientX, dy = t.clientY - t0.clientY; t0 = null;
+      if (Math.abs(dx) > 44 && Math.abs(dx) > Math.abs(dy) * 1.4) dx < 0 ? next() : prev();
+    }, { passive: true });
+    /* 세로로 든 휴대전화: 장이 작게 보이므로 돌려 보라고 한 번 알림 */
+    if (!QS.has('still') && innerHeight > innerWidth && innerWidth < 900) {
+      const tip = document.createElement('button'); tip.id = 'turn'; tip.type = 'button'; tip.textContent = L('가로로 돌리면 크게 보입니다 · 옆으로 밀어 넘기기', 'Rotate for a larger view · Swipe to move');
+      const off = () => tip.remove();
+      tip.onclick = () => {
+        off();
+        const el = document.documentElement;
+        if (el.requestFullscreen) el.requestFullscreen().then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape')).catch(() => {});
+      };
+      document.body.append(tip); setTimeout(off, 7000); addEventListener('orientationchange', off, { once: true });
+    }
+  }
 
   /* ---------- 차트 (ECharts) ---------- */
   const charts = {
@@ -736,7 +931,7 @@
   };
 
   /* ---------- 공개 API ---------- */
-  const Deck = window.Deck = Object.assign(window.Deck || {}, { slides, N, go, jump, next, prev, skip, charts, graphs, lotties, build, animating, timing, speed: SPEED, mode: MODE });
+  const Deck = window.Deck = Object.assign(window.Deck || {}, { slides, N, go, jump, next, prev, skip, black, charts, graphs, lotties, build, animating, timing, speed: SPEED, mode: MODE });
   Object.defineProperties(Deck, { busy: { get: () => busy, configurable: true }, persist: { get: () => !!BG.persist, configurable: true }, cur: { get: () => cur, configurable: true }, step: { get: () => step, configurable: true } });
 
   /* ---------- 시작 ---------- */
@@ -744,6 +939,7 @@
     try { BG.init && BG.init({ N, slides, stage }); } catch (e) { console.warn('bg init', e); }
     const rawS = Number(QS.get('s'));
     const s0 = QS.get('s') && Number.isFinite(rawS) ? Math.max(0, Math.min(N - 1, Math.trunc(rawS) - 1)) : 0;
+    watchSpeed();
     if (QS.has('still')) { cur = -1; enter(s0, 1, true); return; }
     if (s0 > 0) { cur = -1; enter(s0, 1, true); /* 바로 시작한 장도 연출 재생 */ const tl = build(s0); tl.pause(0); playStep(0); }
     else enter(0, 1);
@@ -781,7 +977,7 @@
   }
   function boot() {
     if (PRES) return;
-    slides.forEach(unglue); slides.forEach(fitBody);
+    slides.forEach(unglue); slides.forEach(fitTitle); slides.forEach(fitNums); slides.forEach(fitBody); slides.forEach(fitCells); slides.forEach(unglue);
     MODE === 'present' ? startPresent() : startScroll();
   }
   (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(() => requestAnimationFrame(boot));

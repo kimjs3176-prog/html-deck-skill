@@ -48,13 +48,14 @@ def test_draft_chart_units_only_when_written(tmp_path):
         md = '# 제목\n\n## 성과\n\n□ 실적\n\n| 연도 | ' + ' | '.join(hdr) + ' |\n|---' * 1 + '|---' * len(hdr) + '|\n'
         md += ''.join(f'| {y} | ' + ' | '.join(row) + ' |\n' for y in (2023, 2024))
         deck, _ = draft.make_deck(read(md, tmp_path))
-        return next(x for x in deck['slides'] if x['layout'] == 'chart')['chart']
+        x = next(x for x in deck['slides'] if x['layout'] in ('chart', 'infographic'))
+        return x.get('chart') or x
     a = chart(['매출(억원)'], ['1,250.5'])
     assert a['unit'] == '억원' and a['series'][0] == {'name': '매출', 'data': [1250.5, 1250.5]}
     assert chart(['달성률'], ['85%'])['unit'] == '%'
     assert 'unit' not in chart(['실적'], ['12'])
     mixed = chart(['매출(억원)', '건수'], ['3', '4'])
-    assert 'unit' not in mixed and mixed['series'][0]['name'] == '매출(억원)'
+    assert mixed['type'] == 'versus' and [(r['label'], r['unit']) for r in mixed['rows']] == [('매출', '억원'), ('건수', '건')]      # 단위가 다르면 한 축에 그리지 않는다
 
 
 def test_template_accent_is_refitted_when_theme_changes(tmp_path):
@@ -77,7 +78,7 @@ def test_tailor_matches_theme_json_metadata():
         assert (1 if theme in tailor.DARK else 0) == meta['dark'], theme
 
 
-def test_draft_edge_cases_and_section_numbers(tmp_path):
+def test_draft_edge_cases(tmp_path):
     md = (
         '# 문서 제목\n\n'
         '머리말 본문\n\n'
@@ -87,8 +88,7 @@ def test_draft_edge_cases_and_section_numbers(tmp_path):
         '## 셋째\n\n- 다\n- 라\n'
     )
     deck, _ = draft.make_deck(read(md, tmp_path), 'classic')
-    sec_nos = [s['no'] for s in deck['slides'] if s['layout'] == 'section']
-    assert sec_nos == ['01', '02', '03']
+    assert [s['items'] for s in deck['slides'] if s['layout'] == 'agenda'] == [['첫째', '둘째', '셋째']]
     # 생성된 YAML 이 build.py 에서 오류 없이 빌드되어야 함
     y = tmp_path / 'edge.yaml'
     y.write_text(draft.dump_yaml(deck, [], 'edge.md'), encoding='utf-8')

@@ -126,11 +126,12 @@ html[data-theme=basic] {
 .ig-versus .vb .vs.r .vt { grid-column: 1; grid-row: 1; }
 .ig-versus .vb .vs.r .vv { grid-row: 1; }
 .ig-versus .vs:is(.l,.r) .vv { color: var(--cmp-text); font-size: 40px; line-height: 1.13; white-space: normal; overflow-wrap: anywhere; }
+.ig-versus .vb .vs:is(.l,.r) .vv { white-space: nowrap; overflow-wrap: normal; }
 .ig-versus[data-rows="6"] .vs:is(.l,.r) .vv { font-size: 34px; }
 html[data-theme=launch] .ig-versus .vs.r .vv {
   color: color-mix(in srgb, var(--cmp-text) 66%, var(--ac1));
 }
-.ig-versus .vv small { font-size: 21px; font-weight: 700; margin-inline-start: 5px; white-space: nowrap; }
+.ig-versus .vv small { font-size: clamp(19px, .62em, 21px); font-weight: 700; margin-inline-start: 5px; white-space: nowrap; }
 .ig-versus .vs i.vt { position: relative; display: block; width: 100%; height: var(--cmp-bar); border-radius: 2px; background: var(--cmp-track); overflow: hidden; }
 .ig-versus .vs i.vf {
   position: absolute; top: 0; left: 0; width: var(--w); height: 100%; border-radius: inherit;

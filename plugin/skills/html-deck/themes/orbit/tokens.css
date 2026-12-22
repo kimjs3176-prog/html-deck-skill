@@ -40,7 +40,7 @@ html[data-theme=orbit] .L-cover .title{margin:26px auto 8px;font-size:124px;font
 html[data-theme=orbit] .L-cover .title.short{font-size:300px;line-height:.9;letter-spacing:-.06em}
 html[data-theme=orbit] .L-cover .title .hl{background:none;-webkit-text-fill-color:transparent}
 @keyframes obSweep{0%{background-position:150% 0,0 0}55%,100%{background-position:-60% 0,0 0}}
-html[data-theme=orbit] .L-cover .en{font-size:44px;font-weight:300;letter-spacing:.32em;color:#E7E9F5;margin-top:0}
+html[data-theme=orbit] .L-cover .en{text-wrap:balance;font-size:44px;font-weight:300;letter-spacing:.32em;color:#E7E9F5;margin-top:20px}
 html[data-theme=orbit] .L-cover .lead{margin:44px auto 0;font-size:40px;font-weight:700;letter-spacing:-.03em;background:var(--grad);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent}
 html[data-theme=orbit] .L-cover .who{position:absolute;left:0;right:0;bottom:60px;justify-content:center;gap:36px;margin:0;font-size:22px;color:#E7E9F5}
 html[data-theme=orbit] .L-cover .who span{color:#9AA1B3}
@@ -52,6 +52,10 @@ html[data-theme=orbit] #pg{display:flex;align-items:center;gap:12px;right:120px;
 html[data-theme=orbit] #pg::before{content:"";width:60px;height:3px;border-radius:3px;background:linear-gradient(90deg,#A5B4FF var(--obp,0%),rgba(255,255,255,.12) var(--obp,0%))}
 html[data-theme=orbit] #bar{display:none}
 /* 카드: 어두운 유리 + 빛 가장자리 */
+html[data-theme=orbit] .numi{padding:36px 38px 38px}
+html[data-theme=orbit] .numi .v{font-size:122px}
+html[data-theme=orbit] .numi .v.m{font-size:88px}
+html[data-theme=orbit] .numi .v.s{font-size:60px}
 html[data-theme=orbit] .card.deck,html[data-theme=orbit] .numi,html[data-theme=orbit] .compare .side{background:var(--card);border:1px solid rgba(255,255,255,.08);border-radius:36px;box-shadow:0 0 0 1px rgba(255,255,255,.08) inset,0 40px 80px -40px rgba(0,0,0,.9);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
 html[data-theme=orbit] .card.deck.hot{background:linear-gradient(150deg,rgba(109,123,255,.18),rgba(168,85,247,.08));border-color:rgba(124,108,255,.7)}
 html[data-theme=orbit] .badge.deck{background:linear-gradient(135deg,#4F5BFF,#7C3AED);color:#fff;border:0}

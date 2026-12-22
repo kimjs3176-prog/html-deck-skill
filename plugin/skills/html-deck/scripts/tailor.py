@@ -68,7 +68,7 @@ def _count(text, words):
 def profile(blocks):
     """블록 → 진단(분량·성격·숫자 성향·구조)."""
     title, parts = draft.units_of(blocks)
-    text = ' '.join(b[2] if isinstance(b[2], str) else ' '.join(' '.join(r) for r in b[2]) for b in blocks)
+    text = ' '.join(b[2] if isinstance(b[2], str) else ' '.join(' '.join(r) for r in b[2]) if b[0] == 'table' else b[2][0] for b in blocks)
     chars = len(re.sub(r'\s', '', text))
     units = [u for p in parts for u in p['units']]
     named = [p for p in parts if p['name']]
@@ -90,7 +90,7 @@ def profile(blocks):
     # 분량 → 밀도
     density = 'airy' if chars < 1500 and len(units) <= 8 else 'dense' if chars > 6000 or len(units) > 22 or tables >= 4 else 'normal'
     # 발표 장 수 기준: 표지·목차·구분·마무리 + 요점 수. 한 장 약 1분
-    frame = 2 + (1 + len(named) if len(named) >= 3 else 0)
+    frame = 2 + (len(named) >= 3) + (len(named) if draft.divided(parts) else 0)
     slides = frame + len(units)
     return {
         'title': title or '', 'chars': chars, 'parts': len(named), 'units': len(units), 'items': items, 'tables': tables,
@@ -235,7 +235,7 @@ def report(p, tpl):
 
 def main():
     ap = argparse.ArgumentParser(description='초안 진단 → 맞춤 템플릿', formatter_class=argparse.RawDescriptionHelpFormatter, epilog=__doc__)
-    ap.add_argument('src', help='초안 (.md .txt .docx .hwpx .pdf)')
+    ap.add_argument('src', help='초안 (.md .txt .docx .hwpx .pptx .pdf)')
     ap.add_argument('-o', '--out', help='맞춤 템플릿 저장 경로 (.template.yaml)')
     ap.add_argument('--base', choices=THEMES, help='바탕 테마를 직접 정함')
     ap.add_argument('--accent', help='강조색을 직접 정함 (#RRGGBB)')

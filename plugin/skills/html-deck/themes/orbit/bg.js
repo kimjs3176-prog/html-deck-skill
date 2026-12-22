@@ -13,7 +13,7 @@
     secs = [];
     all.forEach((s, i) => { if (s.dataset.layout === 'section') secs.push({ i, t: s.dataset.title || '' }); });
     if (!secs.length) return;
-    nav = document.createElement('nav'); nav.id = 'obnav'; nav.setAttribute('aria-label', '단원 메뉴');
+    nav = document.createElement('nav'); nav.id = 'obnav'; nav.setAttribute('aria-label', (window.DECK || {}).lang ? 'Sections' : '단원 메뉴');
     const tt = (document.title || '').trim();
     nav.innerHTML = `<button type="button" class="lg" data-go="0"><i></i>${tt.replace(/[<>&]/g, '').slice(0, 18)}</button><span class="nv">` +
       secs.map((x, j) => `<button type="button" data-go="${x.i}"><em>${j + 1}</em>${x.t.replace(/[<>&]/g, '').replace(/^\d+\s*/, '').slice(0, 14)}</button>`).join('') +

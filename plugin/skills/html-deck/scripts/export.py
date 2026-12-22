@@ -3,10 +3,12 @@
 
     python3 scripts/export.py out/deck.html --pdf out/deck.pdf
     python3 scripts/export.py out/deck.html --pptx out/deck.pptx     # 장마다 완성 화면 + 발표자 노트
+    python3 scripts/export.py out/deck.html --pptx-edit out/deck-고침용.pptx   # 글은 글상자라 파워포인트에서 고칠 수 있음
     python3 scripts/export.py out/deck.html --png out/slides --sheet out/미리보기.jpg
 
-PPTX 는 장마다 완성 화면(16:9 전체)을 한 장씩 넣고, 원고의 notes 를 발표자 노트로 옮깁니다.
-글자를 고칠 땐 원고(YAML)를 고쳐 다시 만드세요(그림이라 PPT 안에서 글자 편집은 안 됨).
+--pptx 는 장마다 완성 화면(16:9 전체)을 한 장씩 넣고, 원고의 notes 를 발표자 노트로 옮깁니다(보이는 그대로).
+--pptx-edit 는 글을 글상자로, 차트·표를 파워포인트의 차트·표로 옮겨 고칠 수 있습니다. 카드·그림은 배경 그림 안에 있고, 글꼴은 맑은 고딕으로 바뀝니다.
+PDF 에는 보이지 않는 글이 함께 들어가 찾기·복사가 되고, 장 제목이 책갈피가 됩니다.
 
 3D 배경까지 그대로 찍기 위해 브라우저(Playwright)로 장마다 완성 화면을 찍어 모읍니다.
 """
@@ -14,6 +16,7 @@ import argparse
 from contextlib import ExitStack
 import json
 import os
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -21,6 +24,8 @@ import sys
 import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import pdftext  # noqa: E402
 
 
 def main():
@@ -30,21 +35,23 @@ def main():
     ap.add_argument('--png', help='장 그림을 둘 폴더')
     ap.add_argument('--sheet', help='16장을 한 장에 모은 미리보기(jpg)')
     ap.add_argument('--pptx', help='파워포인트 파일(장마다 완성 화면 + 발표자 노트)')
+    ap.add_argument('--pptx-edit', help='글을 고칠 수 있는 파워포인트(글은 글상자, 차트·표는 파워포인트 것, 나머지는 배경 그림)')
     a = ap.parse_args()
-    if not (a.pdf or a.png or a.sheet or a.pptx):
-        sys.exit('--pdf · --pptx · --png · --sheet 중 하나 이상을 주세요')
+    if not (a.pdf or a.png or a.sheet or a.pptx or a.pptx_edit):
+        sys.exit('--pdf · --pptx · --pptx-edit · --png · --sheet 중 하나 이상을 주세요')
     try:
         run_export(a)
     except (OSError, RuntimeError, subprocess.SubprocessError) as e:
         sys.exit(f'내보내기 실패: {e}')
 
 
-def capture(html, shots, report):
+def capture(html, shots, report, texts=None, bare=None):
     from PIL import Image
 
     r = subprocess.run(
         ['node', os.path.join(HERE, 'check.js'), html, '--shots', str(shots),
-         '--no-contrast', '--capture-report', str(report)], text=True, capture_output=True,
+         '--no-contrast', '--capture-report', str(report)]
+        + (['--texts', str(texts)] if texts else []) + (['--bare', str(bare)] if bare else []), text=True, capture_output=True,
     )
     if r.stdout.strip():
         print(r.stdout.strip())
@@ -73,24 +80,30 @@ def capture(html, shots, report):
     return files
 
 
-def save_pdf(files, out):
-    from PIL import Image
-    pages = []
-    try:
-        for f in files:
-            with Image.open(f) as im:
-                pages.append(im.convert('RGB'))
-        pages[0].save(out, format='PDF', save_all=True, append_images=pages[1:], resolution=144)
-    finally:
-        for im in pages:
-            im.close()
+def slide_meta(html_path):
+    """장마다 (제목, 발표자 노트), 그리고 문서 제목"""
+    import html as H
+    import re
+    with open(html_path, encoding='utf-8') as f:
+        src = f.read()
+    meta = []
+    for t, n in re.findall(r'<section class="slide[^"]*"[^>]*?data-title="([^"]*)" data-notes="([^"]*)"', src):
+        n = re.sub(r'<br\s*/?>', '\n', H.unescape(n))
+        meta.append((re.sub(r'<[^>]+>|==|\*\*', '', H.unescape(t)).strip(), re.sub(r'<[^>]+>', '', n).strip()))
+    doc = re.search(r'<title>(.*?)</title>', src, re.S)
+    return meta, H.unescape(doc.group(1)).strip() if doc else ''
 
 
 def run_export(a):
     with ExitStack() as stack:
         tmp = Path(stack.enter_context(tempfile.TemporaryDirectory(prefix='deckshots_')))
         shots = tmp / 'shots'
-        files = capture(a.html, shots, tmp / 'report.json')
+        edit = getattr(a, 'pptx_edit', None)
+        words, bare = tmp / 'texts.json', tmp / 'bare'
+        files = capture(a.html, shots, tmp / 'report.json', words if a.pdf or edit else None, bare if edit else None)
+        texts = json.loads(words.read_text(encoding='utf-8')) if words.is_file() else []
+        if edit and (len(texts) != len(files) or any(not (bare / f.name).is_file() for f in files)):
+            raise RuntimeError('글의 자리를 읽지 못했습니다')
 
         # Build every requested output first; replace final files individually
         # only after all formats succeeded. Existing/unrelated PNGs are not inputs.
@@ -108,9 +121,12 @@ def run_export(a):
             return candidate
 
         if a.pdf:
-            save_pdf(files, stage(a.pdf))
+            meta, doc = slide_meta(a.html)
+            pdftext.write(files, stage(a.pdf), texts, [t for t, _ in meta], doc)
         if a.pptx:
             to_pptx(a.html, files, stage(a.pptx))
+        if edit:
+            to_pptx_edit(a.html, [bare / f.name for f in files], texts, stage(edit))
         if a.sheet:
             subprocess.run([sys.executable, os.path.join(HERE, 'sheet.py'), str(shots), str(stage(a.sheet))],
                            check=True, capture_output=True, text=True)
@@ -120,36 +136,343 @@ def run_export(a):
                 shutil.copyfile(f, stage(folder / f.name))
         for candidate, dest in destinations.values():
             os.replace(candidate, dest)
-        for label, output in [('PDF', a.pdf), ('PPTX', a.pptx), ('미리보기', a.sheet), ('PNG', a.png)]:
+        for label, output in [('PDF', a.pdf), ('PPTX', a.pptx), ('글을 고칠 수 있는 PPTX', edit), ('미리보기', a.sheet), ('PNG', a.png)]:
             if output:
                 print(f'{label}: {output}')
 
 
-def to_pptx(html_path, pngs, out):
-    """장 그림을 16:9 파워포인트로. 제목은 장 이름(개요 보기)으로, notes 는 발표자 노트로."""
-    import html as H
-    import re
+def open_pptx():
     try:
         from pptx import Presentation
         from pptx.util import Emu
     except ImportError:
         sys.exit('PPTX 로 내보내려면 python-pptx 가 필요합니다: pip install python-pptx')
-    with open(html_path, encoding='utf-8') as f:
-        src = f.read()
-    meta = [(H.unescape(t), H.unescape(n)) for t, n in re.findall(r'<section class="slide[^"]*"[^>]*?data-title="([^"]*)" data-notes="([^"]*)"', src)]
     prs = Presentation()
     prs.slide_width, prs.slide_height = Emu(12192000), Emu(6858000)
+    return prs
+
+
+def to_pptx(html_path, pngs, out):
+    """장 그림을 16:9 파워포인트로. 제목은 장 이름(개요 보기)으로, notes 는 발표자 노트로."""
+    prs, (meta, _) = open_pptx(), slide_meta(html_path)
     blank = prs.slide_layouts[6]
     for i, png in enumerate(pngs):
         sl = prs.slides.add_slide(blank)
         pic = sl.shapes.add_picture(os.fspath(png), 0, 0, prs.slide_width, prs.slide_height)
         t, n = meta[i] if i < len(meta) else ('', '')
         pic.name = (t or f'{i + 1}장')[:60]
-        n = re.sub(r'<br\s*/?>', '\n', n)
-        n = re.sub(r'<[^>]+>', '', n).strip()
         if n:
             sl.notes_slide.notes_text_frame.text = n
     os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
+    prs.save(os.fspath(out))
+
+
+SERIF = ('SerifEmb', 'Noto Serif', 'Nanum Myeongjo', 'Gowun Batang', 'serif')
+
+
+def native_table(sl, box, words, style_run):
+    """표 한 개를 파워포인트 표로: 줄과 칸을 더하거나 뺄 수 있다. 바탕·줄·정렬은 화면과 같게."""
+    from lxml import etree
+    from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
+    from pptx.oxml.ns import qn
+    from pptx.util import Emu
+    px, rows, cols = 6350, box['rows'], box['cols']
+    fr = sl.shapes.add_table(len(rows), len(cols), *(Emu(round(v * px)) for v in (box['x'], box['y'], sum(cols), sum(rows))))
+    fr.name, t = '표', fr.table
+    t.horz_banding = False
+    for part, sizes in ((t.columns, cols), (t.rows, rows)):
+        for k, v in enumerate(sizes):
+            setattr(part[k], 'width' if part is t.columns else 'height', Emu(round(v * px)))
+
+    def paint(up, c, a):
+        clr = etree.SubElement(etree.SubElement(up, qn('a:solidFill')), qn('a:srgbClr'))
+        clr.set('val', '%02X%02X%02X' % tuple(max(0, min(255, v)) for v in c))
+        if a < .995:
+            etree.SubElement(clr, qn('a:alpha')).set('val', str(round(a * 100000)))
+    for r, row in enumerate(box['cells']):
+        for c, look in enumerate(row):
+            cell = t.cell(r, c)
+            cell.margin_left, cell.margin_right = Emu(round(look['l'] * px)), Emu(round(look['r'] * (.25 if look['align'] == 'left' else .8) * px))      # 글이 조금 넓어져도 줄이 바뀌지 않게
+            cell.margin_top = cell.margin_bottom = Emu(6 * px)       # 글꼴 높이가 달라도 줄이 늘어나지 않게 작게
+            cell.vertical_anchor = MSO_ANCHOR.MIDDLE
+            para = cell.text_frame.paragraphs[0]
+            para.alignment = {'left': PP_ALIGN.LEFT, 'center': PP_ALIGN.CENTER, 'right': PP_ALIGN.RIGHT}[look['align']]
+            runs = [run for b in words if b['cell'][1:] == [r, c] for j, ln in enumerate(b['lines']) for run in (ln['runs'] if not j else [dict(ln['runs'][0], t=' ' + ln['runs'][0]['t']), *ln['runs'][1:]])]
+            if look['ok'] and not runs:
+                runs = [{'t': '✓', 'size': 34, 'bold': True, 'color': look['ok'], 'a': 1, 'gap': 0, 'font': ''}]
+            for run in runs:
+                style_run(para.add_run(), run)
+            pr = cell._tc.get_or_add_tcPr()
+            for side in 'LRTB':
+                ln = etree.SubElement(pr, qn('a:ln' + side))
+                if box['line'] and (side == 'T' and r or side == 'B' and r < len(rows) - 1):
+                    ln.set('w', '9525')
+                    paint(ln, box['line'], 1)
+                else:
+                    ln.set('w', '0')
+                    etree.SubElement(ln, qn('a:noFill'))
+            if look['fill']['a'] > .01:
+                paint(pr, look['fill']['rgb'], look['fill']['a'])
+            else:
+                etree.SubElement(pr, qn('a:noFill'))
+
+
+def native_chart(sl, box):
+    """차트 한 개를 파워포인트 차트로(마우스 오른쪽 단추 → 데이터 편집). 색·강조·값 표시는 화면과 같게."""
+    from lxml import etree
+    from pptx.chart.data import CategoryChartData
+    from pptx.dml.color import RGBColor
+    from pptx.enum.chart import XL_CHART_TYPE, XL_LABEL_POSITION, XL_LEGEND_POSITION, XL_MARKER_STYLE, XL_TICK_LABEL_POSITION
+    from pptx.oxml.ns import qn
+    from pptx.util import Emu, Pt
+    sp, kind = box['chart'], box['chart']['type']
+    pie, line, hbar = kind in ('donut', 'pie'), kind == 'line', kind == 'hbar'
+    rgb = lambda c: RGBColor(*(int(max(0, min(255, v))) for v in c))   # noqa: E731
+    faint = lambda c, a: [v * a + b * (1 - a) for v, b in zip(c, box['bg'])]   # noqa: E731
+    stack = bool(sp.get('stack')) and kind in ('bar', 'hbar') and len(sp['series']) > 1
+    vals, hi, unit = [v for s in sp['series'] for v in s['data'] if v is not None], sp.get('highlight'), str(sp.get('unit') or '')
+    dec = max((len(f'{v:.6f}'.rstrip('0').split('.')[1]) for v in vals), default=0)
+    fmt = ('#,##0' if not dec else 'General' if max(map(abs, vals)) < 1000 else '#,##0.' + '0' * min(dec, 3)) + ('"' + unit.replace('"', '') + '"' if unit and not box['unitApart'] else '')
+    if box['unitApart'] and len(sp['series']) == 1:      # 위에 놓을 '단위' 줄의 자리
+        box = dict(box, y=box['y'] + 36, h=box['h'] - 36, top=box['y'])
+    data = CategoryChartData(number_format=fmt)
+    sums = [sum(s['data'][k] or 0 for s in sp['series']) for k in range(len(sp['labels']))] if stack else []
+    whole = unit == '%' and all(abs(v - 100) < 1.5 for v in sums)
+    tot = 'Total' if box['say'].startswith('Chart') else '합계'
+    data.categories = [str(x) + (f'\n{tot} {round(sums[k], 3):,}' if stack and not whole else '') for k, x in enumerate(sp['labels'])]
+    for j, s in enumerate(sp['series']):
+        data.add_series(str(s.get('name') or f'값{j + 1 if j else ""}'), s['data'])
+    t = {'bar': XL_CHART_TYPE.COLUMN_CLUSTERED, 'hbar': XL_CHART_TYPE.BAR_CLUSTERED, 'line': XL_CHART_TYPE.LINE_MARKERS, 'donut': XL_CHART_TYPE.DOUGHNUT, 'pie': XL_CHART_TYPE.PIE}[kind]
+    t = {'bar': XL_CHART_TYPE.COLUMN_STACKED, 'hbar': XL_CHART_TYPE.BAR_STACKED}[kind] if stack else t
+    px, many = 6350, len(sp['series']) > 1
+    fr = sl.shapes.add_chart(t, *(Emu(round(box[k] * px)) for k in 'xywh'), data)
+    fr.name = '차트 · ' + ', '.join(str(x) for x in sp['labels'])[:24]
+    fr._element.nvGraphicFramePr.cNvPr.set('descr', box['say'])
+    ch = fr.chart
+
+    def look(font, color, size, bold=True):
+        font.size, font.bold = Pt(round(size / 2, 1)), bold
+        font.color.rgb = rgb(color)
+        pr = font._element
+        for tag in ('a:latin', 'a:ea'):
+            for old in pr.findall(qn(tag)):
+                pr.remove(old)
+            etree.SubElement(pr, qn(tag)).set('typeface', '맑은 고딕')
+
+    def label(point, color, size, cat=False, ser=False, pos=None):
+        """점 하나의 값 이름표를 따로 꾸민다"""
+        d = point.data_label
+        look(d.font, color, size)
+        e = d._get_or_add_dLbl()
+        for tag, v in (('showLegendKey', 0), ('showVal', 1), ('showCatName', cat), ('showSerName', ser), ('showPercent', 0), ('showBubbleSize', 0)):
+            x = e.find(qn('c:' + tag))
+            if x is not None:
+                x.set('val', str(int(v)))
+        old = e.find(qn('c:numFmt'))
+        if old is None:                           # 순서: idx · layout · tx · numFmt · spPr · txPr …
+            old = etree.Element(qn('c:numFmt'))
+            at = next(x for x in e if x.tag in (qn('c:spPr'), qn('c:txPr'), qn('c:dLblPos'), qn('c:showLegendKey')))
+            at.addprevious(old)
+        old.set('formatCode', fmt)
+        old.set('sourceLinked', '0')
+        if cat or ser:
+            sep = e.find(qn('c:separator'))
+            if sep is None:
+                sep = etree.SubElement(e, qn('c:separator'))
+            sep.text = '\n' if cat else '  '
+        if pos is not None:
+            d.position = pos
+    look(ch.font, box['ink'], box['font'])
+    ch.has_title = False
+    ch.has_legend = many and not pie
+    if ch.has_legend:
+        ch.legend.position, ch.legend.include_in_layout = XL_LEGEND_POSITION.TOP, False
+        look(ch.legend.font, box['ink'], 25)
+        ch.legend._element.insert(1, etree.fromstring(f'<c:layout xmlns:c="{qn("c:x")[1:-2]}"><c:manualLayout><c:xMode val="edge"/><c:yMode val="edge"/><c:x val="0"/><c:y val="0"/></c:manualLayout></c:layout>'))
+    plot = ch.plots[0]
+    if pie:
+        plot.vary_by_categories, plot.has_data_labels = True, True
+        dl = plot.data_labels
+        dl.show_category_name, dl.show_value, dl.show_percentage, dl.number_format, dl.number_format_is_linked = True, True, False, fmt, False
+        look(dl.font, box['ink'], box['font'])
+        dark = lambda c: (.299 * c[0] + .587 * c[1] + .114 * c[2]) < 150   # noqa: E731
+        for k in range(len(sp['labels'])):
+            c = box['colors'][k] if hi is None else box['colors'][0] if k == hi else faint(box['dim'], .3 + .12 * (k % 3))
+            pt = plot.series[0].points[k]
+            pt.format.fill.solid()
+            pt.format.fill.fore_color.rgb = rgb(c)
+            pt.format.line.color.rgb, pt.format.line.width = rgb(box['bg']), Pt(2)
+            if kind == 'donut':                   # 도넛의 이름표는 조각 위에 놓인다
+                label(pt, [255] * 3 if dark(c) else [20] * 3, min(box['font'], 24), cat=True)
+        if kind == 'pie':
+            dl.position = XL_LABEL_POSITION.OUTSIDE_END
+        else:
+            hole = plot._element.find(qn('c:holeSize'))
+            if hole is not None:
+                hole.set('val', '58')
+        return
+    shown = any(any(r) for r in box['values'])
+    every = stack or all(all(r) for r in box['values'])
+    ca, va = ch.category_axis, ch.value_axis
+    look(ca.tick_labels.font, box['ink'], box['font'])
+    ca.format.line.color.rgb, ca.has_major_gridlines = rgb(box['line']), False
+    ca.major_tick_mark = va.major_tick_mark = -4142               # 눈금 없음
+    va.has_major_gridlines, va.visible = not every, not every
+    va.format.line.fill.background()
+    if min(vals) >= 0:
+        va.minimum_scale = 0
+    else:                                                         # 음수 막대가 항목 이름을 덮지 않게 이름은 맨 아래(왼쪽)에
+        ca.tick_label_position = XL_TICK_LABEL_POSITION.LOW
+    if not every:
+        va.major_gridlines.format.line.color.rgb = rgb(faint(box['line'], .7))
+        look(va.tick_labels.font, box['mute'], 22, False)
+        va.tick_labels.number_format, va.tick_labels.number_format_is_linked = '#,##0' + ('.0' if max(vals) < 5 else ''), False
+    if hbar:
+        ca.reverse_order = True
+    if not line:
+        n = len(sp['labels'])
+        plot.gap_width, plot.overlap = {1: 300, 2: 220, 3: 190}.get(n, 90 if hbar else 110), 100 if stack else -8 if many else 0
+    if stack:
+        plot.gap_width = {1: 220, 2: 150, 3: 120}.get(len(sp['labels']), 60)
+        if whole:
+            va.maximum_scale = 100
+    # 끝값이 붙은 선들: 맨 위 것은 위, 맨 아래 것은 아래, 사이 것은 오른쪽에 이름을 놓는다
+    side = {}
+    if line and many:
+        ends = sorted(((next((v for v in reversed(s['data']) if v is not None), 0), j) for j, s in enumerate(sp['series'])), reverse=True)
+        near, group = (max(vals) - min(0, min(vals)) or 1) * box['font'] * 1.3 / max(box['h'] - 120, 1), [ends[0]]
+        for e in ends[1:] + [None]:
+            if e and group[-1][0] - e[0] < near:
+                group.append(e)
+                continue
+            for k, (_, j) in enumerate(group):
+                side[j] = XL_LABEL_POSITION.ABOVE if k == 0 else XL_LABEL_POSITION.BELOW if k == len(group) - 1 else XL_LABEL_POSITION.RIGHT
+            group = [e]
+    for j, se in enumerate(plot.series):
+        c = box['colors'][j % len(box['colors'])]
+        if line:
+            se.smooth = False
+            se.format.line.color.rgb, se.format.line.width = rgb(c), Pt(2.5)
+            se.marker.style, se.marker.size = XL_MARKER_STYLE.CIRCLE, 7
+            se.marker.format.fill.solid()
+            se.marker.format.fill.fore_color.rgb = rgb(c)
+            se.marker.format.line.color.rgb = rgb(c)
+        else:
+            se.format.fill.solid()
+            se.format.fill.fore_color.rgb = rgb(c)
+            se.invert_if_negative = False
+        if stack:
+            se.format.line.color.rgb, se.format.line.width = rgb(box['bg']), Pt(1)
+            for k in range(len(sp['labels'])):
+                if box['values'][j][k]:
+                    label(se.points[k], [255] * 3 if sum(w * (v / 255) ** 2.2 for w, v in zip((.2126, .7152, .0722), c)) < .26 else [20] * 3, box['font'], pos=XL_LABEL_POSITION.CENTER)
+            continue
+        for k in range(len(sp['labels'])):
+            on = hi is None or many or k == hi
+            if not line and not on:
+                pt = se.points[k]
+                pt.format.fill.solid()
+                pt.format.fill.fore_color.rgb = rgb(faint(box['dim'], .45))
+            if shown and not every and box['values'][j][k]:      # 값이 많으면 화면처럼 몇 곳만
+                label(se.points[k], box['ink'], box['font'], ser=line and many, pos=side.get(j, XL_LABEL_POSITION.ABOVE) if line else XL_LABEL_POSITION.OUTSIDE_END)
+            elif every and not on:
+                label(se.points[k], box['mute'], box['font'], pos=XL_LABEL_POSITION.ABOVE if line else XL_LABEL_POSITION.OUTSIDE_END)
+        if every:
+            dl = se.data_labels
+            dl.show_value, dl.number_format, dl.number_format_is_linked = True, fmt, False
+            dl.position = XL_LABEL_POSITION.ABOVE if line else XL_LABEL_POSITION.OUTSIDE_END
+            look(dl.font, box['ink'], box['font'])
+    if unit and box['unitApart']:
+        tb = sl.shapes.add_textbox(Emu(round((box['x'] + box['w'] - 320) * px)), Emu(round((box.get('top', box['y'] + 4)) * px)), Emu(320 * px), Emu(34 * px))
+        tb.name, tf = '단위', tb.text_frame
+        tf.margin_left = tf.margin_right = tf.margin_top = tf.margin_bottom = 0
+        tf.word_wrap = True
+        p = tf.paragraphs[0]
+        p.alignment, r = 3, p.add_run()
+        r.text = ('Unit: ' if box['say'].startswith('Chart') else '단위: ') + unit
+        look(r.font, box['mute'], 22)
+
+
+def to_pptx_edit(html_path, bare, texts, out):
+    """글을 고칠 수 있는 파워포인트: 글을 지운 장 그림을 슬라이드 배경으로 깔고, 글은 같은 자리의 글상자로 옮긴다.
+    제목은 제목 개체라 개요 보기에도 나온다. 차트는 파워포인트 차트로 다시 그려 값을 고칠 수 있고, 그림·카드 모양은 배경 그림 안에 있다."""
+    from lxml import etree
+    prs, (meta, _) = open_pptx(), slide_meta(html_path)
+    from pptx.dml.color import RGBColor
+    from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
+    from pptx.oxml.ns import qn
+    from pptx.util import Emu, Pt
+    px = 6350                                                     # 1920px = 12192000 EMU
+
+    def style_run(r, run):
+        r.text = run['t']
+        f = r.font
+        f.size, f.bold = Pt(max(1, round(run['size'] / 2, 1))), run['bold']
+        f.color.rgb = RGBColor(*(max(0, min(255, c)) for c in run['color']))
+        pr = r._r.get_or_add_rPr()
+        if run['a'] < .98:
+            clr = pr.find('.//' + qn('a:srgbClr'))
+            etree.SubElement(clr, qn('a:alpha')).set('val', str(round(run['a'] * 100000)))
+        # 한글은 맑은 고딕이 더 넓어 조금 더 좁힌다. 숫자는 폭이 비슷하므로 그대로(더 좁히면 서로 겹친다)
+        ko, big = len(re.findall('[가-힣]', run['t'])), run['size'] >= 48
+        pull = (.06 if big else .03) if ko * 2 > len(run['t'].strip()) else .02 if ko else 0
+        pr.set('spc', str(round((run['gap'] - run['size'] * pull) * 50)))
+        pr.set('lang', 'ko-KR')
+        if run.get('under'):                                      # 강조 밑줄: 글을 고치면 따라 늘고 준다
+            pr.set('u', 'heavy')
+            etree.SubElement(etree.SubElement(etree.SubElement(pr, qn('a:uFill')), qn('a:solidFill')), qn('a:srgbClr')).set('val', '%02X%02X%02X' % tuple(run['under']))
+        face = '바탕' if run['font'].startswith(SERIF) else '맑은 고딕'
+        for tag in ('a:latin', 'a:ea', 'a:cs'):
+            etree.SubElement(pr, qn(tag)).set('typeface', face)
+    A, P, R = (qn(x + ':x')[1:-2] for x in 'apr')
+    for i, png in enumerate(bare):
+        sl = prs.slides.add_slide(prs.slide_layouts[5])           # 제목만
+        rid = sl.part.get_or_add_image_part(os.fspath(png))[1]
+        sl._element.cSld.insert(0, etree.fromstring(
+            f'<p:bg xmlns:p="{P}" xmlns:a="{A}" xmlns:r="{R}"><p:bgPr><a:blipFill dpi="0" rotWithShape="1"><a:blip r:embed="{rid}"/><a:srcRect/>'
+            '<a:stretch><a:fillRect/></a:stretch></a:blipFill><a:effectLst/></p:bgPr></p:bg>'))
+        title = sl.shapes.title
+        for box in texts[i] if i < len(texts) else []:
+            if 'chart' in box:
+                native_chart(sl, box)
+                continue
+            if 'table' in box:
+                native_table(sl, box, [b for b in texts[i] if (b.get('cell') or [None])[0] == box['table']], style_run)
+                continue
+            if box.get('cell'):
+                continue
+            one = len(box['lines']) == 1
+            lh, n = max(box['lh'], box['h'] if one else 0), len(box['lines'])
+            mid = box['lines'][0]['y'] + box['lines'][0]['h'] / 2      # 첫 줄 가운데
+            y, h = mid - lh / 2, lh * n
+            slack = box['w'] * .3 + 16                           # 글꼴이 바뀌어 조금 넓어져도 줄이 바뀌지 않게
+            left = box['x'] - {'left': 0, 'center': slack / 2, 'right': slack}[box['align']]
+            if box['title'] and title is not None:
+                sh, title = title, None
+            else:
+                sh = sl.shapes.add_textbox(0, 0, 0, 0)
+            sh.left, sh.top, sh.width, sh.height = (Emu(round(v * px)) for v in (left, y, box['w'] + slack, h))
+            tf = sh.text_frame
+            tf.margin_left = tf.margin_right = tf.margin_top = tf.margin_bottom = 0
+            tf.word_wrap = True
+            tf.vertical_anchor = MSO_ANCHOR.MIDDLE if one else MSO_ANCHOR.TOP
+            para = tf.paragraphs[0]
+            para.alignment = {'left': PP_ALIGN.LEFT, 'center': PP_ALIGN.CENTER, 'right': PP_ALIGN.RIGHT}[box['align']]
+            if not one:
+                para.line_spacing = Pt(round(lh / 2, 1))
+            for j, ln in enumerate(box['lines']):
+                if j:
+                    para.add_line_break()
+                for run in ln['runs']:
+                    style_run(para.add_run(), run)
+            sh.name = ('제목' if box['title'] else '글') + ' · ' + ''.join(r['t'] for r in box['lines'][0]['runs'])[:20]
+        t, note = meta[i] if i < len(meta) else ('', '')
+        if title is not None:                                     # 제목 칸이 없는 장: 화면 밖 제목으로 개요에만 보이게
+            title.left, title.top, title.width, title.height = Emu(0), Emu(-1200000), Emu(9000000), Emu(500000)
+            title.text_frame.text = t or f'{i + 1}장'
+            title.text_frame.paragraphs[0].runs[0].font.size = Pt(14)
+        if note:
+            sl.notes_slide.notes_text_frame.text = note
     prs.save(os.fspath(out))
 
 

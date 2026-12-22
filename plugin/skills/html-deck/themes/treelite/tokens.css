@@ -4,7 +4,7 @@
 #tl .sky{position:absolute;inset:0;background:radial-gradient(120% 90% at 70% 100%,#0B1A2E 0%,#050B16 55%,#020409 100%)}
 #tl .dawn{position:absolute;inset:0;opacity:0;background:linear-gradient(180deg,#14243F 0%,#3B3A5C 38%,#B5677A 66%,#F2A65A 86%,#FFD27A 100%)}
 #tl .stars{position:absolute;inset:0;background-image:radial-gradient(1.4px 1.4px at 12% 18%,#fff,transparent),radial-gradient(1.2px 1.2px at 28% 8%,#cfe,transparent),radial-gradient(1.6px 1.6px at 44% 22%,#fff,transparent),radial-gradient(1.2px 1.2px at 63% 12%,#fff,transparent),radial-gradient(1.4px 1.4px at 81% 26%,#dff,transparent),radial-gradient(1.1px 1.1px at 92% 9%,#fff,transparent),radial-gradient(1.3px 1.3px at 6% 40%,#fff,transparent),radial-gradient(1.2px 1.2px at 36% 44%,#eef,transparent),radial-gradient(1.2px 1.2px at 72% 40%,#fff,transparent);opacity:.7}
-#tl svg{position:absolute;inset:0;width:100%;height:100%}
+#tl svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 #tl .fog{position:absolute;left:0;right:0;bottom:0;height:260px;background:linear-gradient(180deg,transparent,rgba(2,4,9,.75))}
 #tl .br{fill:none;stroke-linecap:round;stroke-dasharray:1 1}
 #tl .rt{fill:none;stroke:rgba(200,255,61,.32);stroke-linecap:round;stroke-dasharray:1 1}
@@ -14,4 +14,5 @@
 html[data-hover=full] #tl .crown{translate:calc(var(--px,0) * 14px) 0}
 @media (prefers-reduced-motion:reduce){#tl .crown{animation:none}}
 
+.L-ending .fine{color:var(--ink)}
 .L-ending .thanks{color:var(--ink);text-shadow:0 2px 18px rgba(0,0,0,.55)}

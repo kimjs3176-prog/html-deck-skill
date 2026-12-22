@@ -96,13 +96,14 @@ def test_draft_report_structure():
     for want in ('compare', 'steps', 'chart', 'table', 'plan'):
         assert want in lays, want
     types = [s.get('type') for s in deck['slides'] if s['layout'] == 'infographic']
-    assert 'ratio' in types and 'rings' in types
+    assert 'ratio' in types and 'rings' not in types          # 절감·증가율은 전체의 몫이 아니라 고리로 그리지 않는다
     ratio = next(s for s in deck['slides'] if s.get('type') == 'ratio')
     assert (ratio['value'], ratio['total']) == (7, 10)
     # 숫자는 원문 그대로, 원문은 notes 에
-    rings = next(s for s in deck['slides'] if s.get('type') == 'rings')
-    assert [i['value'] for i in rings['items']] == ['38', '62', '15']
-    assert '물 사용량 38% 절감' in rings['notes']
+    nums = next(s for s in deck['slides'] if s['layout'] == 'stats' and '물 사용량 38% 절감' in s['notes'])
+    assert [i['value'] for i in nums['items']] == ['38', '62', '15']
+    share, _ = draft.make_deck([('h', 0, '조사'), ('h', 2, '이용 비율'), ('li', 1, '버스 이용 45%'), ('li', 1, '도보 30%'), ('li', 1, '자전거 25%')])
+    assert share['slides'][1].get('type') == 'rings'
     assert len(why) == len(deck['slides'])
 
 
@@ -423,3 +424,40 @@ def test_tree_still_pictures_have_a_place():
     """느린 PC·?flat 에서 쓰는 장면 그림 칸은 크기가 있어야 보인다 (빈 <i> 는 0×0)"""
     css = open(os.path.join(build.THEMES, 'tree', 'tokens.css'), encoding='utf-8').read()
     assert re.search(r'#bgstill i\{[^}]*position:absolute;inset:0', css)
+
+
+def test_table_aligns_numbers_and_long_text():
+    h = build.L_table({'title': 't', 'columns': ['항목', '금액', '하는 일', '여부'], 'rows': [['가', '18,000', '신청 서식을 만들고 창구를 엽니다', '예'], ['나', '-', '여건을 살핍니다', '아니오']]}, None)
+    assert h.count('class="td n"') == 3 and h.count('class="td l"') == 3 and h.count('class="td"') == 6
+    same = build.L_table({'columns': ['구분', '통상실시', '전용실시'], 'rows': [['기술료', '정액 + 경상', '협의']]}, None)
+    tc = re.search(r'--tc:([^"]+)', same).group(1).split()
+    assert tc[1] == tc[2]
+
+
+def test_chart_reads_aloud_and_warns_on_too_many(tmp_path):
+    y = tmp_path / 'c.yaml'
+    y.write_text('slides:\n  - {layout: chart, title: 가, chart: {type: donut, unit: "%", labels: [a, b, c, d, e, f, g], series: [{name: 비중, data: [30, 20, 15, 12.5, 10, 7.5, 5]}]}}\n'
+                 '  - {layout: chart, title: 나, chart: {labels: [a, b], series: [{name: s1, data: [1, 2]}, {name: s2, data: [1, 2]}, {name: s3, data: [1, 2]}, {name: s4, data: [1, 2]}, {name: s5, data: [1, 2]}]}}\n', encoding='utf-8')
+    got = []
+    build.build(str(y), str(tmp_path / 'c.html'), warn=got.append)
+    h = (tmp_path / 'c.html').read_text(encoding='utf-8')
+    assert 'role="img" aria-label="차트 — 비중: a 30%, b 20%, c 15%, d 12.5%' in h
+    assert any('조각이 7개' in w for w in got) and any('갈래(series)가 5개' in w for w in got)
+
+
+def test_gantt_and_hierarchy(tmp_path):
+    p = tmp_path / 'g.yaml'
+
+    def make(body):
+        p.write_text('slides:\n  - ' + body.strip().replace('\n', '\n    '), encoding='utf-8')
+        return open(build.build(str(p), str(tmp_path / 'g.html'), 'classic', warn=lambda m: None)[0], encoding='utf-8').read()
+    g = 'layout: infographic\ntype: gantt\ntitle: 일정\ncols: [1월, 2월, 3월, 4월]\nrows:\n'
+    h = make(g + '  - {name: 조사, from: 1월, to: 2월, status: done}\n  - {name: 설계, from: 2.5, to: 3.5}\n  - {name: 보고, at: 4}')
+    assert 'left:0.000%;width:50.000%' in h and 'left:37.500%;width:25.000%' in h and 'class="gm" style="left:87.500%"' in h
+    for bad in ('{name: 가, from: 5월}', '{name: 가, from: 3, to: 1}', '{name: 가}', '{name: 가, at: 1, status: 몰라}'):
+        with pytest.raises(build.DeckError, match='gantt'):
+            make(g + '  - ' + bad)
+    t = make('layout: infographic\ntype: hierarchy\ntitle: 체계\ntop: 본부장\naside: 자문단\ngroups: [기획팀, {title: 개발팀, items: [설계, 시험]}]')
+    assert t.count('class="hg"') == 2 and 'class="dash"' in t and '<li>설계</li>' in t
+    with pytest.raises(build.DeckError, match='hierarchy'):
+        make('layout: infographic\ntype: hierarchy\ntitle: 체계\ntop: 본부장\ngroups: [하나]')

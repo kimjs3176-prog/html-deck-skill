@@ -18,7 +18,7 @@
   function mkNav(all) {
     secs = all.map((s, i) => ({ s, i })).filter(o => o.s.dataset.layout === 'section');
     if (!secs.length) return;
-    nav = document.createElement('nav'); nav.id = 'bznav'; nav.setAttribute('aria-label', '단원 메뉴');
+    nav = document.createElement('nav'); nav.id = 'bznav'; nav.setAttribute('aria-label', (window.DECK || {}).lang ? 'Sections' : '단원 메뉴');
     const lg = button('lg', 0), nv = document.createElement('span'), live = document.createElement('span');
     const name = document.title.trim();
     lg.append(document.createElement('i'), name.length > 16 ? name.slice(0, 15) + '…' : name);

@@ -59,3 +59,4 @@ html[data-theme=maker] .L-section .no{font-size:240px;line-height:1}
 html[data-theme=maker]:is([data-mode=scroll],[data-mode=print]) .L-section{background:var(--ac1)!important}
 html[data-theme=maker][data-layout=section] #sig{--sig:var(--on-ac);--sig-base:color-mix(in srgb,var(--on-ac) 35%,transparent);--glow:transparent;--glow2:transparent}
 html[data-theme=maker][data-layout=section] :is(#pg,#pg b,#brand){color:var(--on-ac)}
+html[data-theme=maker] .L-ending .title{max-width:1080px}   /* 오른쪽 도형과 겹치지 않게 */
