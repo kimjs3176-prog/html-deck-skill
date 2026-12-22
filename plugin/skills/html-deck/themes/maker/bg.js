@@ -200,6 +200,7 @@
   }
 
   window.DeckBG = {
+    link: false,   /* 글은 커서가 새로 치는 것이 이 테마의 말투라, 앞 장 글이 날아오지 않음 */
     init(o) {
       stage = $('#stage');
       const all = Array.from(o.slides); kinds = all.map(s => s.dataset.layout);

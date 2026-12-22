@@ -6,7 +6,7 @@
    - --press: 실제 발표처럼 키를 눌러 끝까지 넘겨 보고, 누른 횟수를 셈
    - 작은 글자(18px 미만) · 대비 부족(실제 화면을 찍어 글자 뒤 배경을 재서 WCAG 기준: 24px 이상 3:1, 그 밖 4.5:1) · 깨진 그림
    - 자리표시 글(발표자·소속·연락처를 안 채움) · 제목 침범 · 빈 화면(본문이 칸 높이의 30% 미만)
-   - --motion: 움직임 점검. 오프닝 2.5초 · 장 바꿈(누름 → 새 장 시작) 1.5초 · 장 안 연출 8초(org 건물 제외)를 넘거나,
+   - --motion: 움직임 점검. 오프닝 2.5초 · 장 바꿈(누름 → 새 장 시작) 1.5초 · 장 안 연출 8초(org 건물 제외)를 넘거나, 앞 장에서 이어진 글이 제자리에 앉지 않거나,
      장을 넘기는 도중 두 장의 글자가 겹쳐 보이면 알림. 시간은 GSAP 시계로 재므로 느린 PC에서도 같은 값.
      화면 속도(fps)는 참고로만 찍음. --motion-only: 멈춘 화면 점검은 건너뛰고 이것만
    - --no-contrast: 대비 검사 생략(빠르게) */
@@ -47,7 +47,7 @@ async function checkMotion(p, N) {
         const texts = s => {
           const w = document.createTreeWalker(s, NodeFilter.SHOW_TEXT), L = [];
           for (let n = w.nextNode(); n; n = w.nextNode()) {
-            if (!n.textContent.trim() || n.parentElement.closest('.more,.mdot,[aria-hidden=true]')) continue;
+            if (!n.textContent.trim() || n.parentElement.closest('.more,.mdot,i[aria-hidden=true]')) continue;
             const rg = document.createRange(); rg.selectNodeContents(n); const q = rg.getBoundingClientRect();
             if (q.width < 4 || q.height < 4) continue;
             const o = seen(n.parentElement); if (o > .3) L.push({ q, o, t: n.textContent.trim().slice(0, 16) });
@@ -83,8 +83,21 @@ async function checkMotion(p, N) {
       return new Promise(f => { let n = 0; const t0 = performance.now(); const tick = () => { n++; const d = performance.now() - t0; d > 1500 ? f(n / d * 1000) : requestAnimationFrame(tick); }; requestAnimationFrame(tick); });
     }, i));
   }
+  /* 앞 장에서 이어진 글: 날아온 뒤 흔적이 남지 않고 진짜 글이 보이는지 */
+  const links = await p.evaluate(() => { const m = new Map(); (Deck.timing.links || []).forEach(l => m.set(l[0] + '>' + l[1], l)); return [...m.values()]; });
+  for (const [a, b, t] of links.slice(0, 3)) {
+    const bad = await p.evaluate(async ([a, b]) => {
+      Deck.jump(a - 1); await new Promise(f => setTimeout(f, 100)); Deck.skip(); Deck.go(b - 1, 1);
+      const flew = document.querySelectorAll('.lk').length;
+      const left = () => document.querySelectorAll('.lk,.lk-src,.lk-dst').length;
+      const t0 = gsap.globalTimeline.time(), r0 = performance.now();
+      while (left() && gsap.globalTimeline.time() - t0 < 6 && performance.now() - r0 < 30000) await new Promise(f => setTimeout(f, 60));
+      return !flew ? '이어지지 않음' : left() ? '이어진 글이 바꿔치기되지 않고 남음' : '';
+    }, [a, b]);
+    if (bad) problems.push(`${b}장 "${t}" ${bad}`);
+  }
   const max = (k, L = rows) => L.length ? Math.max(...L.map(r => r[k])) : 0, f = v => v.toFixed(1);
-  const summary = `오프닝 ${hasIntro ? f(intro) + '초' : '없음'} · 장 바꿈 최대 ${f(max('turn'))}초 · 장 안 연출 최대 ${f(max('slide', rows.filter(r => r.lay !== 'org')))}초 · 화면 속도 최저 ${Math.round(Math.min(...fps))}fps(참고: 그래픽카드 없이 잰 값)`;
+  const summary = `오프닝 ${hasIntro ? f(intro) + '초' : '없음'} · 장 바꿈 최대 ${f(max('turn'))}초 · 앞 장과 이어진 글 ${links.length}곳 · 장 안 연출 최대 ${f(max('slide', rows.filter(r => r.lay !== 'org')))}초 · 화면 속도 최저 ${Math.round(Math.min(...fps))}fps(참고: 그래픽카드 없이 잰 값)`;
   return { problems, summary, rows };
 }
 const url = q => pathToFileURL(file).href + q;
@@ -158,7 +171,7 @@ const url = q => pathToFileURL(file).href + q;
       let t;
       while ((t = walk.nextNode())) {
         const el = t.parentElement, txt = t.textContent.trim();
-        if (!txt || !el || seen.has(el) || el.closest('svg,.more,.mdot,[aria-hidden=true],.chartbox,.lottie')) continue;
+        if (!txt || !el || seen.has(el) || el.closest('svg,.more,.mdot,i[aria-hidden=true],.chartbox,.lottie')) continue;
         seen.add(el);
         if (!vis(el)) continue;
         const rg = document.createRange(); rg.selectNodeContents(t); const rc = rg.getBoundingClientRect();

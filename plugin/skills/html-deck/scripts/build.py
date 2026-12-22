@@ -933,7 +933,7 @@ def load_template(D, base, path=None):
         tpl = tailor.check_template(fix_keys(yaml.safe_load(read(full)) or {}))
     except ValueError as e:
         raise DeckError(str(e))
-    for k in ('hover', 'cursor', 'speed', 'hold', 'steps', 'signature', 'intro', 'accent'):
+    for k in ('hover', 'cursor', 'speed', 'hold', 'steps', 'signature', 'intro', 'link', 'accent'):
         if k in tpl and k not in D:
             D[k] = tpl[k]
     return tpl
@@ -1016,7 +1016,7 @@ def build(deck_path, out_path=None, theme=None, warn=print, minimal_font=True, t
     sig_ = D.get('signature', True) is not False
     motion = check_motion(T.get('motion') or {}, theme)
     cfg = {'hold': D.get('hold', .7), 'speed': D.get('speed', 1.1), 'steps': D.get('steps', 'auto'), 'intro': D.get('intro', True),
-           'hover': hv, 'cursor': cur_, 'signature': sig_, 'fit': D.get('fit', True) is not False}
+           'hover': hv, 'cursor': cur_, 'signature': sig_, 'fit': D.get('fit', True) is not False, 'link': D.get('link', True) is not False}
     if motion:
         cfg['motion'] = motion
     libs = ['gsap.min.js', 'SplitText.min.js', 'ScrollTrigger.min.js', 'lenis.min.js', 'anime.min.js']

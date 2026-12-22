@@ -53,3 +53,11 @@ def test_motion_config_is_checked(tmp_path):
     p.write_text('slides:\n  - {layout: big, title: t}\n', encoding='utf-8')
     h = open(build.build(str(p), str(tmp_path / 'g.html'), 'grid', warn=lambda m: None)[0], encoding='utf-8').read()
     assert '"motion": {"tempo": 0.9' in h and h.index('window.MO =') < h.index('window.DeckBG = {')
+
+
+def test_link_option(tmp_path):
+    """앞 장과 이어지는 글: 기본 켬, link: false 로 끔"""
+    for line, want in (('', '"link": true'), ('link: false\n', '"link": false')):
+        p = tmp_path / 'd.yaml'
+        p.write_text(line + 'slides:\n  - {layout: big, title: t}\n', encoding='utf-8')
+        assert want in open(build.build(str(p), str(tmp_path / 'g.html'), 'classic', warn=lambda m: None)[0], encoding='utf-8').read()

@@ -46,7 +46,7 @@ python3 "$DECK/scripts/draft.py" 초안.hwpx -o deck.yaml --theme classic   # �
   (예: "핵심 지표" → "물은 ==38% 덜== 쓰고 수확은 15% 늘었습니다"), 글만 있는 장은 인포그래픽·숫자 장으로 바꾼다.
 
 ## 2. 원고 쓰기 (핵심)
-`references/WRITING.md`(형식·레이아웃별 칸)와 예시 `examples/sample.yaml`(16장), `examples/showcase.yaml`(새 레이아웃·인포그래픽 14장), `examples/motion.yaml`(모션그래픽 기본 템플릿 12장), `examples/maker.yaml`(작성 과정 연출 템플릿 11장, 둘 다 글·숫자만 바꿔 씀)을 읽는다.
+`references/WRITING.md`(형식·레이아웃별 칸)와 예시 `examples/sample.yaml`(16장), `examples/showcase.yaml`(새 레이아웃·인포그래픽 17장), `examples/motion.yaml`(모션그래픽 기본 템플릿 12장), `examples/maker.yaml`(작성 과정 연출 템플릿 11장, 둘 다 글·숫자만 바꿔 씀)을 읽는다.
 - **한 장에 메시지 하나.** 제목은 결론을 말하고, 강조할 말은 `==강조==`(그라디언트, classic·editorial은 손글씨 밑줄), 굵게는 `**굵게**`, 줄바꿈은 `\n`.
 - **흐름**: 표지 → (목차) → 문제 → 질문 → 선택·해결 → 결과(숫자·인포그래픽·차트·사진) → 확산 → 앞으로(plan) → 마무리. 흐름 틀은 `references/STRUCTURE.md`.
   성과가 여럿이면 성과마다 `section`으로 나눈다. 글만 있는 장이 이어지지 않게 숫자·인포그래픽·차트·사진 장을 섞는다.
