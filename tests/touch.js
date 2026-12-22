@@ -18,7 +18,9 @@ const { chromium, devices } = require('playwright');
     await p.evaluate(() => Deck.jump(1)); await until(1); await idle(); await p.waitForTimeout(300);
     const pg = await p.evaluate(() => { const q = document.getElementById('pg').getBoundingClientRect(); return [q.left + q.width / 2, q.top + q.height / 2]; });
     await p.touchscreen.tap(...pg);
-    r.menu = await p.evaluate(() => document.getElementById('menu').classList.contains('on')); r.errors = errors;
+    r.menu = await p.evaluate(() => document.getElementById('menu').classList.contains('on'));
+    /* B: 화면 끄기 → 다음을 누르면 넘기지 않고 켜기만 */
+    r.black = await p.evaluate(() => { const h = document.documentElement.classList, at = Deck.cur; Deck.black(); const a = h.contains('black'); Deck.next(); return a && !h.contains('black') && Deck.cur === at; }); r.errors = errors;
     out.push(r); await c.close();
   }
   console.log(JSON.stringify(out)); await b.close();

@@ -22,4 +22,14 @@ def test_phone(tmp_path):
     r = subprocess.run(['node', os.path.join(HERE, 'touch.js'), *files], capture_output=True, text=True, timeout=110)
     assert r.returncode == 0, r.stderr[-800:]
     for t, got in zip(themes, json.loads(r.stdout)):
-        assert got == {'fits': True, 'left': 1, 'right': 0, 'menu': True, 'errors': []}, t
+        assert got == {'fits': True, 'left': 1, 'right': 0, 'menu': True, 'black': True, 'errors': []}, t
+
+
+def test_minutes_is_checked(tmp_path):
+    y = tmp_path / 'm.yaml'
+    y.write_text('minutes: 15\nslides:\n  - {layout: big, title: 가}\n', encoding='utf-8')
+    assert '"minutes": 15' in open(build.build(str(y), str(tmp_path / 'm.html'), warn=lambda m: None)[0], encoding='utf-8').read()
+    for bad in ('0', '십오'):
+        y.write_text(f'minutes: {bad}\nslides:\n  - {{layout: big, title: 가}}\n', encoding='utf-8')
+        with pytest.raises(build.DeckError, match='minutes'):
+            build.build(str(y), str(tmp_path / 'm.html'), warn=lambda m: None)

@@ -1130,7 +1130,7 @@ def check_motion(m, theme):
     return m
 
 
-TOP = ['title', 'theme', 'template', 'accent', 'footer', 'hold', 'speed', 'steps', 'intro', 'hover', 'cursor', 'signature', 'fit', 'link', 'slides']   # 원고 맨 위에 쓰는 칸
+TOP = ['title', 'theme', 'template', 'accent', 'footer', 'hold', 'speed', 'steps', 'intro', 'hover', 'cursor', 'signature', 'fit', 'link', 'minutes', 'slides']   # 원고 맨 위에 쓰는 칸
 
 
 class Seen(dict):
@@ -1257,6 +1257,11 @@ def build(deck_path, out_path=None, theme=None, warn=print, minimal_font=True, t
     motion = check_motion(T.get('motion') or {}, theme)
     cfg = {'hold': D.get('hold', .7), 'speed': D.get('speed', 1.1), 'steps': D.get('steps', 'auto'), 'intro': D.get('intro', True),
            'hover': hv, 'cursor': cur_, 'signature': sig_, 'fit': D.get('fit', True) is not False, 'link': D.get('link', True) is not False}
+    if D.get('minutes') is not None:
+        mins = _parse_float(D['minutes'], 'minutes 는 발표 시간(분)을 숫자로 적습니다')
+        if not 0 < mins <= 600:
+            raise DeckError('minutes 는 1~600 사이의 분입니다')
+        cfg['minutes'] = mins
     if motion:
         cfg['motion'] = motion
     libs = ['gsap.min.js', 'SplitText.min.js', 'ScrollTrigger.min.js', 'lenis.min.js', 'anime.min.js']

@@ -641,13 +641,17 @@
     slides.forEach(s => { s.classList.remove('on'); if (!BG.persist) gsap.set(s, { autoAlpha: 0, y: 0 }); });
     cur = -2; enter(n, 1, true);
   }
+  /* B: 화면을 잠깐 검게(청중의 눈을 발표자에게). 다시 B 나 넘김 키를 누르면 그 장 그대로 돌아온다 */
+  const black = on => document.documentElement.classList.toggle('black', on);
+  const lit = () => document.documentElement.classList.contains('black') && !black(false);
   function next() {
+    if (lit()) return;
     if (animating()) return;
     const tl = build(cur);
     if (!AUTO && step < tl._steps) { playStep(step + 1); return; }
     if (cur < N - 1) go(cur + 1, 1);
   }
-  function prev() { if (animating()) return; if (cur > 0) go(cur - 1, -1); }
+  function prev() { if (lit() || animating()) return; if (cur > 0) go(cur - 1, -1); }
   function skip() {
     if (cur < 0) return;                   // 아직 첫 장을 열기 전
     if (busy && busy.progress() < 1) busy.progress(1);
@@ -691,10 +695,11 @@
     else if (['ArrowLeft', 'PageUp', 'Backspace', 'ArrowUp'].includes(e.key)) { e.preventDefault(); prev(); }
     else if (e.key === 'Home') { e.preventDefault(); if (!animating()) go(0, -1); }
     else if (e.key === 'End') { e.preventDefault(); if (!animating()) go(N - 1, 1); }
+    else if (e.key === 'b' || e.key === 'B' || e.key === '.') black();
     else if (e.key === 'm' || e.key === 'M') menu && menu.classList.toggle('on');
     else if (e.key === 'n' || e.key === 'N') { notes && notes.classList.toggle('on'); ui(); }
     else if (e.key === 'f' || e.key === 'F') { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); }
-    else if (e.key === 'Escape') { menu && menu.classList.remove('on'); }
+    else if (e.key === 'Escape') { menu && menu.classList.remove('on'); black(false); }
   });
   addEventListener('click', e => {
     if (MODE !== 'present' || PRES || e.target.closest('#menu,#hud a,button')) return;
@@ -762,7 +767,7 @@
   };
 
   /* ---------- 공개 API ---------- */
-  const Deck = window.Deck = Object.assign(window.Deck || {}, { slides, N, go, jump, next, prev, skip, charts, graphs, lotties, build, animating, timing, speed: SPEED, mode: MODE });
+  const Deck = window.Deck = Object.assign(window.Deck || {}, { slides, N, go, jump, next, prev, skip, black, charts, graphs, lotties, build, animating, timing, speed: SPEED, mode: MODE });
   Object.defineProperties(Deck, { busy: { get: () => busy, configurable: true }, persist: { get: () => !!BG.persist, configurable: true }, cur: { get: () => cur, configurable: true }, step: { get: () => step, configurable: true } });
 
   /* ---------- 시작 ---------- */

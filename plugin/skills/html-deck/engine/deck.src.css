@@ -553,6 +553,11 @@ html.presenter #stage, html.presenter #flow { display: none !important; }
 #pv header .tm { font: 800 40px/1 Pretendard, system-ui, sans-serif; font-variant-numeric: tabular-nums; color: #7EE2B8; background: rgba(126,226,184,.1); border: 1px solid rgba(126,226,184,.35); border-radius: 12px; padding: 8px 18px; cursor: pointer; }
 #pv.paused header .tm { color: #F5B83D; background: rgba(245,184,61,.1); border-color: rgba(245,184,61,.4); }
 #pv header .clk { font-size: 26px; font-weight: 700; color: #9AA6B6; font-variant-numeric: tabular-nums; }
+#pv header .pace { font-size: 20px; font-weight: 800; padding: 9px 16px; border-radius: 99px; background: rgba(126,226,184,.1); color: #7EE2B8; white-space: nowrap; font-variant-numeric: tabular-nums; }
+#pv header .pace:empty { display: none; }
+#pv header .pace.late { background: rgba(245,184,61,.14); color: #F5B83D; } #pv header .pace.early { background: rgba(120,180,255,.14); color: #8FC1FF; } #pv header .pace.over { background: rgba(255,110,100,.16); color: #FF9B92; }
+#pv.black .now .fr::after { content: "화면 꺼짐 — B 로 다시 켜기"; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.82); color: #fff; font-size: 24px; font-weight: 700; }
+html.black:not(.presenter):not(.embed)::after { content: ""; position: fixed; inset: 0; z-index: 9999; background: #000; }
 #pv main { display: grid; grid-template-columns: 1.9fr 1fr; gap: 18px; min-height: 0; }
 #pv .now { align-self: start; }
 #pv aside { display: grid; grid-template-rows: auto 1fr; gap: 18px; min-height: 0; }
