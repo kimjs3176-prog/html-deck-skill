@@ -493,7 +493,10 @@
       const right = b.right - parseFloat(cs.paddingRight) * z, left = b.left + parseFloat(cs.paddingLeft) * z;
       const over = nodes.some(n => { r.selectNodeContents(n); return Array.from(r.getClientRects()).some(q => q.right > right + 1.5 || q.left < left - 1.5); });
       el.style.overflowWrap = '';
-      if (over) nodes.forEach(n => { n.data = n.data.split(NB).join(' '); });
+      if (over) {
+        nodes.forEach(n => { n.data = n.data.split(NB).join(' '); });
+        el.style.textWrap = 'balance';   /* 풀고 나면 마지막 낱말만 남기 쉽다 */
+      }
     });
   }
 

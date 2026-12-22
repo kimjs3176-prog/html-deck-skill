@@ -72,7 +72,7 @@ def write(files, out, texts=None, titles=None, title=''):
         if font and i < len(texts) and texts[i]:
             ops.append('BT 3 Tr')
             for box in texts[i]:
-                for ln in box['lines']:
+                for ln in box.get('lines', []):
                     t = ''.join(r['t'] for r in ln['runs']).strip()
                     units = len(t.encode('utf-16-be')) // 2
                     if not units or ln['w'] <= 0:

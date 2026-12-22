@@ -400,7 +400,7 @@ def L_cards(s, c):
         for k, x in enumerate(cs, 1):
             x['no'] = f'{k:02d}'
     body = ''.join(card(x, 1, 'flip') for x in cs)
-    return head(s) + bd(f'<div class="cards n{len(cs)}{" bare" if bare else ""}" style="--n:{cols}">{body}</div>') + note(s, 2)
+    return head(s) + bd(f'<div class="cards n{len(cs)}{" bare" if bare else ""}{" long" if bare and max(len(plain_text(x.get("title") or "")) for x in cs) > {2: 40, 3: 17, 4: 12}[len(cs)] else ""}" style="--n:{cols}">{body}</div>') + note(s, 2)
 
 
 def L_steps(s, c):

@@ -56,6 +56,31 @@ def test_text_goes_into_pdf_and_editable_pptx(tmp_path):
     assert not [s for s in b.shapes if s.shape_type == 13]          # 그림은 배경이라 글을 고를 때 걸리지 않는다
 
 
+def test_charts_stay_editable_in_pptx(tmp_path):
+    """차트는 그림이 아니라 값을 고칠 수 있는 파워포인트 차트로 나오고, XML 차례가 규격에 맞아야 한다."""
+    pptx = pytest.importorskip('pptx')
+    if not shutil.which('node') or subprocess.run(['node', '-e', "require('fs').accessSync(require('playwright').chromium.executablePath())"], capture_output=True).returncode:
+        pytest.skip('node·Playwright 없음')
+    ch = lambda t, d, **k: {'layout': 'chart', 'title': t, 'chart': dict({'type': t, 'labels': ['가', '나', '다'], 'series': d}, **k)}   # noqa: E731
+    one, two = [{'name': '값', 'data': [12.5, 8, 5]}], [{'name': '우리', 'data': [10, 22, 35]}, {'name': '평균', 'data': [12, 15, 17]}]
+    y = tmp_path / 'd.yaml'
+    y.write_text(yaml.safe_dump({'slides': [ch('bar', one, unit='건', highlight=0), ch('hbar', two), ch('line', two, unit='%'), ch('donut', one, unit='%')]}, allow_unicode=True), encoding='utf-8')
+    h = build.build(str(y), str(tmp_path / 'd.html'), 'classic', warn=lambda m: None)[0]
+    r = subprocess.run([sys.executable, os.path.join(os.path.dirname(build.__file__), 'export.py'), h, '--pdf', str(tmp_path / 'd.pdf'), '--pptx-edit', str(tmp_path / 'd.pptx')], capture_output=True, text=True, timeout=110)
+    assert r.returncode == 0, r.stderr[-800:]
+    charts = [[s.chart for s in sl.shapes if s.has_chart] for sl in pptx.Presentation(str(tmp_path / 'd.pptx')).slides]
+    assert [len(c) for c in charts] == [1] * 4
+    bar, hbar, line, donut = (c[0] for c in charts)
+    assert list(bar.plots[0].categories) == ['가', '나', '다'] and bar.plots[0].series[0].values == (12.5, 8, 5)
+    assert [s.name for s in line.plots[0].series] == ['우리', '평균'] and hbar.category_axis.reverse_order and line.has_legend and not bar.has_legend
+    order = ['idx', 'delete', 'layout', 'tx', 'numFmt', 'spPr', 'txPr', 'dLblPos', 'showLegendKey', 'showVal', 'showCatName', 'showSerName', 'showPercent', 'showBubbleSize', 'separator']
+    for c in (bar, hbar, line, donut):
+        for e in c._chartSpace.iter('{*}dLbl', '{*}dLbls'):
+            at = [order.index(x.tag.split('}')[1]) for x in e if x.tag.split('}')[1] in order]
+            assert at == sorted(at)
+    assert not list(donut._chartSpace.iter('{*}dLblPos'))          # 도넛에 자리를 적으면 파워포인트가 파일을 고치려 든다
+
+
 def test_check_sees_clipped_text_and_columns_stay_even(tmp_path):
     """카드 밖으로 나가 잘린 글을 점검이 잡아내고, 끝 두 어절이 길어도 칸을 밀거나 잘리지 않는다."""
     if not shutil.which('node') or subprocess.run(['node', '-e', "require('fs').accessSync(require('playwright').chromium.executablePath())"], capture_output=True).returncode:

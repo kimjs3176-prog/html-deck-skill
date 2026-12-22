@@ -7,7 +7,7 @@
     python3 scripts/export.py out/deck.html --png out/slides --sheet out/미리보기.jpg
 
 --pptx 는 장마다 완성 화면(16:9 전체)을 한 장씩 넣고, 원고의 notes 를 발표자 노트로 옮깁니다(보이는 그대로).
---pptx-edit 는 글만 글상자로 옮겨 파워포인트에서 고칠 수 있습니다. 카드·차트·그림은 배경 그림 안에 있고, 글꼴은 맑은 고딕으로 바뀝니다.
+--pptx-edit 는 글을 글상자로, 차트를 파워포인트 차트로 옮겨 고칠 수 있습니다. 카드·그림은 배경 그림 안에 있고, 글꼴은 맑은 고딕으로 바뀝니다.
 PDF 에는 보이지 않는 글이 함께 들어가 찾기·복사가 되고, 장 제목이 책갈피가 됩니다.
 
 3D 배경까지 그대로 찍기 위해 브라우저(Playwright)로 장마다 완성 화면을 찍어 모읍니다.
@@ -35,7 +35,7 @@ def main():
     ap.add_argument('--png', help='장 그림을 둘 폴더')
     ap.add_argument('--sheet', help='16장을 한 장에 모은 미리보기(jpg)')
     ap.add_argument('--pptx', help='파워포인트 파일(장마다 완성 화면 + 발표자 노트)')
-    ap.add_argument('--pptx-edit', help='글을 고칠 수 있는 파워포인트(글은 글상자, 나머지는 배경 그림)')
+    ap.add_argument('--pptx-edit', help='글을 고칠 수 있는 파워포인트(글은 글상자, 차트는 파워포인트 차트, 나머지는 배경 그림)')
     a = ap.parse_args()
     if not (a.pdf or a.png or a.sheet or a.pptx or a.pptx_edit):
         sys.exit('--pdf · --pptx · --pptx-edit · --png · --sheet 중 하나 이상을 주세요')
@@ -170,9 +170,156 @@ def to_pptx(html_path, pngs, out):
 SERIF = ('SerifEmb', 'Noto Serif', 'Nanum Myeongjo', 'Gowun Batang', 'serif')
 
 
+def native_chart(sl, box):
+    """차트 한 개를 파워포인트 차트로(마우스 오른쪽 단추 → 데이터 편집). 색·강조·값 표시는 화면과 같게."""
+    from lxml import etree
+    from pptx.chart.data import CategoryChartData
+    from pptx.dml.color import RGBColor
+    from pptx.enum.chart import XL_CHART_TYPE, XL_LABEL_POSITION, XL_LEGEND_POSITION, XL_MARKER_STYLE
+    from pptx.oxml.ns import qn
+    from pptx.util import Emu, Pt
+    sp, kind = box['chart'], box['chart']['type']
+    pie, line, hbar = kind in ('donut', 'pie'), kind == 'line', kind == 'hbar'
+    rgb = lambda c: RGBColor(*(int(max(0, min(255, v))) for v in c))   # noqa: E731
+    faint = lambda c, a: [v * a + b * (1 - a) for v, b in zip(c, box['bg'])]   # noqa: E731
+    vals, hi, unit = [v for s in sp['series'] for v in s['data']], sp.get('highlight'), str(sp.get('unit') or '')
+    dec = max((len(f'{v:.6f}'.rstrip('0').split('.')[1]) for v in vals), default=0)
+    fmt = ('#,##0' if not dec else 'General' if max(map(abs, vals)) < 1000 else '#,##0.' + '0' * min(dec, 3)) + ('"' + unit.replace('"', '') + '"' if unit and not box['unitApart'] else '')
+    if box['unitApart'] and len(sp['series']) == 1:      # 위에 놓을 '단위' 줄의 자리
+        box = dict(box, y=box['y'] + 36, h=box['h'] - 36, top=box['y'])
+    data = CategoryChartData(number_format=fmt)
+    data.categories = [str(x) for x in sp['labels']]
+    for j, s in enumerate(sp['series']):
+        data.add_series(str(s.get('name') or f'값{j + 1 if j else ""}'), s['data'])
+    t = {'bar': XL_CHART_TYPE.COLUMN_CLUSTERED, 'hbar': XL_CHART_TYPE.BAR_CLUSTERED, 'line': XL_CHART_TYPE.LINE_MARKERS, 'donut': XL_CHART_TYPE.DOUGHNUT, 'pie': XL_CHART_TYPE.PIE}[kind]
+    px, many = 6350, len(sp['series']) > 1
+    fr = sl.shapes.add_chart(t, *(Emu(round(box[k] * px)) for k in 'xywh'), data)
+    fr.name = '차트 · ' + ', '.join(str(x) for x in sp['labels'])[:24]
+    fr._element.nvGraphicFramePr.cNvPr.set('descr', box['say'])
+    ch = fr.chart
+
+    def look(font, color, size, bold=True):
+        font.size, font.bold = Pt(round(size / 2, 1)), bold
+        font.color.rgb = rgb(color)
+        pr = font._element
+        for tag in ('a:latin', 'a:ea'):
+            for old in pr.findall(qn(tag)):
+                pr.remove(old)
+            etree.SubElement(pr, qn(tag)).set('typeface', '맑은 고딕')
+
+    def label(point, color, size, cat=False, ser=False, pos=None):
+        """점 하나의 값 이름표를 따로 꾸민다"""
+        d = point.data_label
+        look(d.font, color, size)
+        e = d._get_or_add_dLbl()
+        for tag, v in (('showLegendKey', 0), ('showVal', 1), ('showCatName', cat), ('showSerName', ser), ('showPercent', 0), ('showBubbleSize', 0)):
+            x = e.find(qn('c:' + tag))
+            if x is not None:
+                x.set('val', str(int(v)))
+        old = e.find(qn('c:numFmt'))
+        if old is None:                           # 순서: idx · layout · tx · numFmt · spPr · txPr …
+            old = etree.Element(qn('c:numFmt'))
+            at = next(x for x in e if x.tag in (qn('c:spPr'), qn('c:txPr'), qn('c:dLblPos'), qn('c:showLegendKey')))
+            at.addprevious(old)
+        old.set('formatCode', fmt)
+        old.set('sourceLinked', '0')
+        if cat or ser:
+            sep = e.find(qn('c:separator'))
+            if sep is None:
+                sep = etree.SubElement(e, qn('c:separator'))
+            sep.text = '\n' if cat else '  '
+        if pos is not None:
+            d.position = pos
+    look(ch.font, box['ink'], box['font'])
+    ch.has_title = False
+    ch.has_legend = many and not pie
+    if ch.has_legend:
+        ch.legend.position, ch.legend.include_in_layout = XL_LEGEND_POSITION.TOP, False
+        look(ch.legend.font, box['ink'], 25)
+        ch.legend._element.insert(1, etree.fromstring(f'<c:layout xmlns:c="{qn("c:x")[1:-2]}"><c:manualLayout><c:xMode val="edge"/><c:yMode val="edge"/><c:x val="0"/><c:y val="0"/></c:manualLayout></c:layout>'))
+    plot = ch.plots[0]
+    if pie:
+        plot.vary_by_categories, plot.has_data_labels = True, True
+        dl = plot.data_labels
+        dl.show_category_name, dl.show_value, dl.show_percentage, dl.number_format, dl.number_format_is_linked = True, True, False, fmt, False
+        look(dl.font, box['ink'], box['font'])
+        dark = lambda c: (.299 * c[0] + .587 * c[1] + .114 * c[2]) < 150   # noqa: E731
+        for k in range(len(sp['labels'])):
+            c = box['colors'][k] if hi is None else box['colors'][0] if k == hi else faint(box['dim'], .3 + .12 * (k % 3))
+            pt = plot.series[0].points[k]
+            pt.format.fill.solid()
+            pt.format.fill.fore_color.rgb = rgb(c)
+            pt.format.line.color.rgb, pt.format.line.width = rgb(box['bg']), Pt(2)
+            if kind == 'donut':                   # 도넛의 이름표는 조각 위에 놓인다
+                label(pt, [255] * 3 if dark(c) else [20] * 3, min(box['font'], 24), cat=True)
+        if kind == 'pie':
+            dl.position = XL_LABEL_POSITION.OUTSIDE_END
+        else:
+            hole = plot._element.find(qn('c:holeSize'))
+            if hole is not None:
+                hole.set('val', '58')
+        return
+    shown = any(any(r) for r in box['values'])
+    every = all(all(r) for r in box['values'])
+    ca, va = ch.category_axis, ch.value_axis
+    look(ca.tick_labels.font, box['ink'], box['font'])
+    ca.format.line.color.rgb, ca.has_major_gridlines = rgb(box['line']), False
+    ca.major_tick_mark = va.major_tick_mark = -4142               # 눈금 없음
+    va.has_major_gridlines, va.visible = not every, not every
+    va.format.line.fill.background()
+    if min(vals) >= 0:
+        va.minimum_scale = 0
+    if not every:
+        va.major_gridlines.format.line.color.rgb = rgb(faint(box['line'], .7))
+        look(va.tick_labels.font, box['mute'], 22, False)
+        va.tick_labels.number_format, va.tick_labels.number_format_is_linked = '#,##0' + ('.0' if max(vals) < 5 else ''), False
+    if hbar:
+        ca.reverse_order = True
+    if not line:
+        n = len(sp['labels'])
+        plot.gap_width, plot.overlap = {1: 300, 2: 220, 3: 190}.get(n, 90 if hbar else 110), -8 if many else 0
+    for j, se in enumerate(plot.series):
+        c = box['colors'][j % len(box['colors'])]
+        if line:
+            se.smooth = False
+            se.format.line.color.rgb, se.format.line.width = rgb(c), Pt(2.5)
+            se.marker.style, se.marker.size = XL_MARKER_STYLE.CIRCLE, 7
+            se.marker.format.fill.solid()
+            se.marker.format.fill.fore_color.rgb = rgb(c)
+            se.marker.format.line.color.rgb = rgb(c)
+        else:
+            se.format.fill.solid()
+            se.format.fill.fore_color.rgb = rgb(c)
+            se.invert_if_negative = False
+        for k in range(len(sp['labels'])):
+            on = hi is None or many or k == hi
+            if not line and not on:
+                pt = se.points[k]
+                pt.format.fill.solid()
+                pt.format.fill.fore_color.rgb = rgb(faint(box['dim'], .45))
+            if shown and not every and box['values'][j][k]:      # 값이 많으면 화면처럼 몇 곳만
+                label(se.points[k], box['ink'], box['font'], ser=line and many, pos=XL_LABEL_POSITION.ABOVE if line else XL_LABEL_POSITION.OUTSIDE_END)
+            elif every and not on:
+                label(se.points[k], box['mute'], box['font'], pos=XL_LABEL_POSITION.ABOVE if line else XL_LABEL_POSITION.OUTSIDE_END)
+        if every:
+            dl = se.data_labels
+            dl.show_value, dl.number_format, dl.number_format_is_linked = True, fmt, False
+            dl.position = XL_LABEL_POSITION.ABOVE if line else XL_LABEL_POSITION.OUTSIDE_END
+            look(dl.font, box['ink'], box['font'])
+    if unit and box['unitApart']:
+        tb = sl.shapes.add_textbox(Emu(round((box['x'] + box['w'] - 320) * px)), Emu(round((box.get('top', box['y'] + 4)) * px)), Emu(320 * px), Emu(34 * px))
+        tb.name, tf = '단위', tb.text_frame
+        tf.margin_left = tf.margin_right = tf.margin_top = tf.margin_bottom = 0
+        tf.word_wrap = True
+        p = tf.paragraphs[0]
+        p.alignment, r = 3, p.add_run()
+        r.text = '단위: ' + unit
+        look(r.font, box['mute'], 22)
+
+
 def to_pptx_edit(html_path, bare, texts, out):
     """글을 고칠 수 있는 파워포인트: 글을 지운 장 그림을 슬라이드 배경으로 깔고, 글은 같은 자리의 글상자로 옮긴다.
-    제목은 제목 개체라 개요 보기에도 나온다. 차트·그림·카드 모양은 배경 그림 안에 있다."""
+    제목은 제목 개체라 개요 보기에도 나온다. 차트는 파워포인트 차트로 다시 그려 값을 고칠 수 있고, 그림·카드 모양은 배경 그림 안에 있다."""
     from lxml import etree
     prs, (meta, _) = open_pptx(), slide_meta(html_path)
     from pptx.dml.color import RGBColor
@@ -189,6 +336,9 @@ def to_pptx_edit(html_path, bare, texts, out):
             '<a:stretch><a:fillRect/></a:stretch></a:blipFill><a:effectLst/></p:bgPr></p:bg>'))
         title = sl.shapes.title
         for box in texts[i] if i < len(texts) else []:
+            if 'chart' in box:
+                native_chart(sl, box)
+                continue
             one = len(box['lines']) == 1
             lh, n = max(box['lh'], box['h'] if one else 0), len(box['lines'])
             mid = box['lines'][0]['y'] + box['lines'][0]['h'] / 2      # 첫 줄 가운데
