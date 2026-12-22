@@ -10,7 +10,8 @@
 html[data-theme=briefing] .kicker{color:var(--ink2);font-size:22px;letter-spacing:.04em;font-weight:700}
 html[data-theme=briefing] .kicker::before{width:56px;height:4px;border-radius:0;background:#A9844C}
 html[data-theme=briefing] .badge.deck{background:#5E8266;color:#fff;border-radius:6px}
-html[data-theme=briefing] .hl{background:none;-webkit-text-fill-color:#5E8266;color:#5E8266}
+html[data-theme=briefing] .hl{background:none;-webkit-text-fill-color:#44664E;color:#44664E}
+html[data-theme=briefing] .title .hl{-webkit-text-fill-color:#5E8266;color:#5E8266}
 html[data-theme=briefing] .L-cover .title.xl{font-size:112px;letter-spacing:-.035em}
 html[data-theme=briefing] .L-cover .kicker::before,html[data-theme=briefing] .L-ending .kicker::before{width:72px}
 html[data-theme=briefing] .L-cover .hl,html[data-theme=briefing] .L-ending .hl{-webkit-text-fill-color:var(--ink);color:var(--ink)}

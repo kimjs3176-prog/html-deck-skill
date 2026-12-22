@@ -549,6 +549,7 @@ svg .cmt { fill: none !important; stroke: var(--flow, var(--ac2)) !important; st
 .screen li.hot { color: var(--ink-strong, var(--ink)); font-weight: 800; }
 .screen .tip { padding: 26px 30px 28px; border-radius: 20px; background: var(--tip, var(--chip)); border: 1px solid var(--line); }
 .screen .tip h3 { font-size: 27px; font-weight: 800; color: var(--tip-ink, var(--ac1)); }
+.screen .tip .hl { background: none !important; color: var(--tip-ink, var(--ac1)) !important; -webkit-text-fill-color: currentColor !important; }
 .screen .tip p { font-size: 23px; line-height: 1.5; margin-top: 8px; color: var(--tip-text, var(--ink2)); }
 .ig-matrix { display: grid; grid-template-columns: 60px 1fr; grid-template-rows: 1fr 54px; gap: 10px; width: 1400px; margin: 0 auto; }
 .ig-matrix .mx { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; grid-column: 2; }
@@ -671,6 +672,7 @@ html.black:not(.presenter):not(.embed)::after { content: ""; position: fixed; in
 .L-org .ochips { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 30px; }
 .L-org .ochips .chip { display: inline-flex; align-items: center; height: 44px; padding: 0 20px; border-radius: 999px; border: 1px solid var(--line2); background: var(--chip); font-size: 20px; font-weight: 700; color: var(--ink); }
 .L-org .ochips .chip.on { background: var(--ac1); border-color: var(--ac1); color: var(--on-ac); }
+.chip.on .hl, .tbl .th .hc .hl { background: none !important; color: inherit !important; -webkit-text-fill-color: currentColor !important; }   /* 강조색 바탕 위의 강조 글 */
 .bld { position: absolute; z-index: 0; left: 520px; right: 0; top: 0; bottom: 0; margin: 0; --sat: 1; transform-origin: 65% 60%; animation: bldDrift 26s ease-in-out infinite alternate;
   -webkit-mask-image: linear-gradient(90deg, transparent 0%, rgba(0,0,0,.55) 22%, #000 46%), linear-gradient(0deg, transparent 0%, #000 14%); -webkit-mask-composite: source-in;
   mask-image: linear-gradient(90deg, transparent 0%, rgba(0,0,0,.55) 22%, #000 46%), linear-gradient(0deg, transparent 0%, #000 14%); mask-composite: intersect; }

@@ -52,6 +52,18 @@ exports.read = () => {
     el.setAttribute('data-tm', ''); if (clip) upto(el, block, x => { if (/text/.test(css(x).webkitBackgroundClip || '')) x.setAttribute('data-tmc', ''); return null; });
   }
   const out = [];
+  /* 표: 칸의 자리·바탕을 넘겨 파워포인트의 진짜 표로 다시 그린다. 칸 글은 아래 글 상자에 cell: [표, 줄, 칸] 으로 표시 */
+  const cells = new Map(), bgOf = el => { const c = css(el), g = c.backgroundImage !== 'none' && hex(c.backgroundImage), v = g && g.rgb.length ? g : hex(c.backgroundColor); return v || { rgb: [255, 255, 255], a: 0 }; };
+  const over = (a, b) => { const o = a.a + b.a * (1 - a.a); return o ? { rgb: a.rgb.map((v, i) => Math.round((v * a.a + b.rgb[i] * b.a * (1 - a.a)) / o)), a: +o.toFixed(3) } : { rgb: a.rgb, a: 0 }; };
+  s.querySelectorAll('.tbl').forEach((el, no) => {
+    const trs = [...el.querySelectorAll('.tr')], b = el.getBoundingClientRect(); if (!b.width || !seen(el) || !trs.length) return;
+    const line = trs[1] ? css(trs[1]) : null, base = bgOf(el);
+    out.push({ table: no, x: (b.left - st.left) / K, y: (b.top - st.top) / K, cols: [...trs[0].children].map(d => d.getBoundingClientRect().width / K), rows: trs.map(r => r.getBoundingClientRect().height / K),
+      line: line ? over(hex(line.borderTopColor), over(base, bgOf(document.body).a ? bgOf(document.body) : hex(getComputedStyle(document.documentElement).backgroundColor) || base)).rgb : null,
+      cells: trs.map((r, i) => [...r.children].map((d, j) => { cells.set(d, [no, i, j]); const c = css(d), ok = d.querySelector('.ok svg');
+        return { fill: over(bgOf(d), base), align: /end|right/.test(c.justifyContent) ? 'right' : /start|left/.test(c.justifyContent) ? 'left' : 'center', l: parseFloat(c.paddingLeft), r: parseFloat(c.paddingRight), ok: ok ? hex(css(ok).stroke).rgb : null }; })) });
+    el.setAttribute('data-tmx', '');
+  });
   boxes.forEach((words, block) => {
     if (!words.length) return;
     const lines = [];
@@ -67,7 +79,8 @@ exports.read = () => {
     const l = Math.min(...lines.map(q => q.l)), e = Math.max(...lines.map(q => q.r)), mid = lines.map(q => (q.l + q.r) / 2);
     const align = /center/.test(c.textAlign) || (lines.length > 1 && Math.max(...mid) - Math.min(...mid) < 2 && Math.max(...lines.map(q => q.l)) - l > 4) ? 'center' : /right|end/.test(c.textAlign) ? 'right' : 'left';
     const lh = lines.length > 1 ? (lines[lines.length - 1].y - lines[0].y) / (lines.length - 1) : (parseFloat(c.lineHeight) || big * 1.25) * (parseFloat(c.lineHeight) ? zoom : 1);
-    out.push({ x: f(l), y: f(lines[0].y), w: f(e - l), h: f(lines[lines.length - 1].y + lines[lines.length - 1].h - lines[0].y), align, lh: f(lh), title: block.matches('.slide > .title'),
+    const td = block.closest('.tbl .td');
+    out.push({ cell: (td && cells.get(td)) || undefined, x: f(l), y: f(lines[0].y), w: f(e - l), h: f(lines[lines.length - 1].y + lines[lines.length - 1].h - lines[0].y), align, lh: f(lh), title: block.matches('.slide > .title'),
       lines: lines.map(q => ({ x: f(q.l), y: f(q.y), w: f(q.r - q.l), h: f(q.h), runs: q.runs.map(u => Object.assign({ t: u.t }, u.look, { size: f(u.look.size), gap: +u.look.gap.toFixed(2) })) })) });
   });
   /* 차트: 값과 색을 그대로 넘겨 파워포인트의 진짜 차트로 다시 그린다 */

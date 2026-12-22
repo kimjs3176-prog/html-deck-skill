@@ -81,6 +81,24 @@ def test_charts_stay_editable_in_pptx(tmp_path):
     assert not list(donut._chartSpace.iter('{*}dLblPos'))          # 도넛에 자리를 적으면 파워포인트가 파일을 고치려 든다
 
 
+def test_tables_stay_editable_and_emphasis_keeps_cells_whole(tmp_path):
+    """표는 줄을 더할 수 있는 파워포인트 표로 나오고, 칸 속 ==강조== 는 글을 쪼개지 않는다."""
+    pptx = pytest.importorskip('pptx')
+    if not shutil.which('node') or subprocess.run(['node', '-e', "require('fs').accessSync(require('playwright').chromium.executablePath())"], capture_output=True).returncode:
+        pytest.skip('node·Playwright 없음')
+    y = tmp_path / 'd.yaml'
+    y.write_text(yaml.safe_dump({'slides': [{'layout': 'table', 'kicker': '한눈에 ==보는== 표', 'title': '표', 'columns': ['시기', '할 일', '확인'], 'rows': [['3월', '방이 많으면 ==정보화팀==에 알려 주세요', True], ['4월', '내려받기', False]]}]}, allow_unicode=True), encoding='utf-8')
+    h = build.build(str(y), str(tmp_path / 'd.html'), 'classic', warn=lambda m: None)[0]
+    page = open(h, encoding='utf-8').read()
+    assert '<span>방이 많으면 <em class="hl">정보화팀</em>에 알려 주세요</span>' in page and '<span>한눈에 <em class="hl">보는</em> 표</span>' in page
+    r = subprocess.run([sys.executable, os.path.join(os.path.dirname(build.__file__), 'export.py'), h, '--pptx-edit', str(tmp_path / 'd.pptx')], capture_output=True, text=True, timeout=110)
+    assert r.returncode == 0, r.stderr[-800:]
+    sl = pptx.Presentation(str(tmp_path / 'd.pptx')).slides[0]
+    t = next(s.table for s in sl.shapes if s.has_table)
+    assert [[c.text for c in r.cells] for r in t.rows] == [['시기', '할 일', '확인'], ['3월', '방이 많으면 정보화팀에 알려 주세요', '✓'], ['4월', '내려받기', '—']]
+    assert not any(s.has_text_frame and '정보화팀' in s.text_frame.text for s in sl.shapes)      # 글상자로 한 번 더 나오지 않는다
+
+
 def test_check_sees_clipped_text_and_columns_stay_even(tmp_path):
     """카드 밖으로 나가 잘린 글을 점검이 잡아내고, 끝 두 어절이 길어도 칸을 밀거나 잘리지 않는다."""
     if not shutil.which('node') or subprocess.run(['node', '-e', "require('fs').accessSync(require('playwright').chromium.executablePath())"], capture_output=True).returncode:

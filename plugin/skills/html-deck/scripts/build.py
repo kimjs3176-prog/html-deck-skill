@@ -89,6 +89,12 @@ def rt(s, keep=True):
     return '<br>'.join(out)
 
 
+def whole(s, keep=False):
+    """flex 칸에 바로 들어가는 글: 하나로 감싼다. 감싸지 않으면 ==강조== 앞뒤가 따로 놓여 글이 쪼개진다."""
+    t = rt(s, keep)
+    return f'<span>{t}</span>' if '<' in t else t
+
+
 def attr(s):
     return html.escape(str(s or ''), quote=True)
 
@@ -230,7 +236,7 @@ def head(s, size=None, step=0):
     out = ''
     if s.get('kicker') or s.get('badge'):
         b = f'<span class="badge deck">{rt(s["badge"], False)}</span>' if s.get('badge') else ''
-        out += f'<div class="kicker"{A("left", step)}>{rt(s.get("kicker"), False)}{b}</div>'
+        out += f'<div class="kicker"{A("left", step)}>{whole(s.get("kicker"))}{b}</div>'
     if s.get('title'):
         out += f'<h2 class="title {size or s.get("size", "")}"{A("lines", step)}>{rt(s["title"])}</h2>'
     if s.get('lead'):
@@ -261,7 +267,7 @@ def L_cover(s, c):
                 '<stop offset="0" stop-color="var(--ac1)"/><stop offset=".55" stop-color="var(--ac2)"/><stop offset="1" stop-color="var(--ac3)"/></linearGradient></defs>'
                 f'<circle cx="200" cy="200" r="180" fill="none" stroke="url(#{gid})" stroke-width="22"/></svg>'
                 f'<b class="hl">{rt(s["ring"], False)}</b></div>')
-    k = f'<div class="kicker"{A("left")}>{rt(s.get("kicker"), False)}</div>' if s.get('kicker') else ''
+    k = f'<div class="kicker"{A("left")}>{whole(s.get("kicker"))}</div>' if s.get('kicker') else ''
     lead = f'<p class="lead"{A("up")}>{rt(s["lead"])}</p>' if s.get('lead') else ''
     en = f'<p class="en"{A("fade")}>{rt(s["en"], False)}</p>' if s.get('en') else ''
     plain = re.sub(r'(\*\*|==|\n)', '', str(s.get('title') or ''))
@@ -271,7 +277,7 @@ def L_cover(s, c):
 
 def L_section(s, c):
     no = f'<div class="no hl"{A("chars")}>{rt(s.get("no"), False)}</div>' if s.get('no') else ''
-    k = f'<div class="kicker" style="justify-content:center"{A("fade")}>{rt(s.get("kicker"), False)}</div>' if s.get('kicker') else ''
+    k = f'<div class="kicker" style="justify-content:center"{A("fade")}>{whole(s.get("kicker"))}</div>' if s.get('kicker') else ''
     lead = f'<p class="lead"{A("up")}>{rt(s["lead"])}</p>' if s.get('lead') else ''
     return f'{k}{no}<h2 class="title l"{A("lines")}>{rt(s.get("title"))}</h2>{lead}'
 
@@ -283,7 +289,7 @@ def L_question(s, c):
 
 def L_big(s, c):
     """한 장에 한 가지: 아주 큰 숫자·말 한 개 + 그 뜻 한 줄 (키노트·언팩식 '한 방')."""
-    k = f'<div class="kicker"{A("fade")}>{rt(s.get("kicker"), False)}</div>' if s.get('kicker') else ''
+    k = f'<div class="kicker"{A("fade")}>{whole(s.get("kicker"))}</div>' if s.get('kicker') else ''
     big, st = '', 0
     if s.get('value') not in (None, ''):
         v = stat_value(s)
@@ -316,7 +322,7 @@ def cell(v):
         return '<span class="ok">' + icon('check') + '</span>'
     if v is False or v is None:
         return '<span class="no-v">—</span>'
-    return rt(v, False)
+    return whole(v)
 
 
 def L_table(s, c):
@@ -693,7 +699,7 @@ def L_quote(s, c):
 
 
 def L_ending(s, c):
-    k = f'<div class="kicker"{A("left")}>{rt(s.get("kicker"), False)}</div>' if s.get('kicker') else ''
+    k = f'<div class="kicker"{A("left")}>{whole(s.get("kicker"))}</div>' if s.get('kicker') else ''
     lead = f'<p class="lead"{A("up", 1)}>{rt(s["lead"])}</p>' if s.get('lead') else ''
     th = f'<div class="thanks"{A("fade", 2)}>{rt(s["thanks"], False)}</div>' if s.get('thanks') else ''
     fine = f'<p class="fine"{A("fade", 2)}>{rt(s["fine"])}</p>' if s.get('fine') else ''
@@ -809,7 +815,7 @@ def ig_cycle(s, c):
     center = f'<div class="cc"{A("rise")}>{rt(s.get("center"))}</div>' if s.get('center') else ''
     svg = (f'<svg viewBox="0 0 {2 * cx} {2 * cx}"{A("draw", 2, fx="flow")}><defs><marker id="{aid}" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">'
            f'<path d="M0 0L10 5L0 10z" fill="var(--ac1)" stroke="none"/></marker></defs>{arcs}</svg>')
-    descs = ''.join(f'<li{A("left", 2)}><b>{j + 1:02d}</b>{rt((x if isinstance(x, dict) else {}).get("text"))}</li>' for j, x in enumerate(it) if isinstance(x, dict) and x.get('text'))
+    descs = ''.join(f'<li{A("left", 2)}><b>{j + 1:02d}</b>{whole((x if isinstance(x, dict) else {}).get("text"), True)}</li>' for j, x in enumerate(it) if isinstance(x, dict) and x.get('text'))
     side = f'<ul class="cdesc">{descs}</ul>' if descs else ''
     return f'<div class="ig-cycle{" wside" if side else ""}"><div class="cwrap">{svg}{center}{nodes}</div>{side}</div>'
 
@@ -1110,7 +1116,7 @@ def L_org(s, c):
     phases = s.get('phases') or ORG_PHASES
     if not 3 <= len(phases) <= 6:
         raise DeckError('org: phases 는 3~6개')
-    k = f'<div class="kicker"{A("left")}>{rt(s.get("kicker"), False)}</div>' if s.get('kicker') else ''
+    k = f'<div class="kicker"{A("left")}>{whole(s.get("kicker"))}</div>' if s.get('kicker') else ''
     t = f'<h2 class="title"{A("lines")}>{rt(s.get("title"))}</h2>'
     en = f'<p class="en"{A("up")}>{rt(s["en"], False)}</p>' if s.get('en') else ''
     lead = f'<p class="lead"{A("up")}>{rt(s["lead"])}</p>' if s.get('lead') else ''
@@ -1120,7 +1126,7 @@ def L_org(s, c):
         sm = f' <small>{rt(f[2], False)}</small>' if len(f) > 2 and f[2] else ''
         fx += f'<dt>{rt(f[0], False)}</dt><dd>{rt(f[1], False)}{sm}</dd>'
     fx = f'<dl class="ofacts"{A("up", 1)}>{fx}</dl>' if fx else ''
-    ch = ''.join(f'<span class="chip{" on" if j == 0 else ""}">{rt(x, False)}</span>' for j, x in enumerate(chips))
+    ch = ''.join(f'<span class="chip{" on" if j == 0 else ""}">{whole(x)}</span>' for j, x in enumerate(chips))
     ch = f'<div class="ochips"{A("up", 1)}>{ch}</div>' if ch else ''
     left = f'<div class="orgL">{k}{t}{en}{lead}{fx}{ch}</div>'
     bspec = s.get('building') if isinstance(s.get('building'), dict) else {}

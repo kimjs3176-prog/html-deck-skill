@@ -273,7 +273,9 @@ const url = q => pathToFileURL(file).href + q;
     info.small.forEach(x => problems.push(`${i}장 작은 글자: ${x}`));
     info.broken.forEach(x => problems.push(`${i}장 깨진 그림: ${x}`));
     if (contrast && info.items.length) {
-      const low = await measure(p, info.items);
+      let low = await measure(p, info.items);
+      /* 글이 아직 나타나는 중(반투명)이거나 화면이 움직이는 중이었을 수 있다: 걸린 글이 있으면 조금 뒤 다시 재서 그때도 모자란 것만 */
+      for (let again = 0; low.length && again < 2; again++) { await p.waitForTimeout(700); low = await measure(p, (await p.evaluate(gather, '.slide.on')).items); }
       low.forEach(x => problems.push(`${i}장 대비 부족: ${x.ratio.toFixed(1)}:1 (기준 ${x.need}:1) "${x.txt}"`));
     }
     if (shots) await p.screenshot({ path: path.join(shots, String(i).padStart(2, '0') + '.png') });

@@ -7,7 +7,7 @@
     python3 scripts/export.py out/deck.html --png out/slides --sheet out/미리보기.jpg
 
 --pptx 는 장마다 완성 화면(16:9 전체)을 한 장씩 넣고, 원고의 notes 를 발표자 노트로 옮깁니다(보이는 그대로).
---pptx-edit 는 글을 글상자로, 차트를 파워포인트 차트로 옮겨 고칠 수 있습니다. 카드·그림은 배경 그림 안에 있고, 글꼴은 맑은 고딕으로 바뀝니다.
+--pptx-edit 는 글을 글상자로, 차트·표를 파워포인트의 차트·표로 옮겨 고칠 수 있습니다. 카드·그림은 배경 그림 안에 있고, 글꼴은 맑은 고딕으로 바뀝니다.
 PDF 에는 보이지 않는 글이 함께 들어가 찾기·복사가 되고, 장 제목이 책갈피가 됩니다.
 
 3D 배경까지 그대로 찍기 위해 브라우저(Playwright)로 장마다 완성 화면을 찍어 모읍니다.
@@ -35,7 +35,7 @@ def main():
     ap.add_argument('--png', help='장 그림을 둘 폴더')
     ap.add_argument('--sheet', help='16장을 한 장에 모은 미리보기(jpg)')
     ap.add_argument('--pptx', help='파워포인트 파일(장마다 완성 화면 + 발표자 노트)')
-    ap.add_argument('--pptx-edit', help='글을 고칠 수 있는 파워포인트(글은 글상자, 차트는 파워포인트 차트, 나머지는 배경 그림)')
+    ap.add_argument('--pptx-edit', help='글을 고칠 수 있는 파워포인트(글은 글상자, 차트·표는 파워포인트 것, 나머지는 배경 그림)')
     a = ap.parse_args()
     if not (a.pdf or a.png or a.sheet or a.pptx or a.pptx_edit):
         sys.exit('--pdf · --pptx · --pptx-edit · --png · --sheet 중 하나 이상을 주세요')
@@ -168,6 +168,53 @@ def to_pptx(html_path, pngs, out):
 
 
 SERIF = ('SerifEmb', 'Noto Serif', 'Nanum Myeongjo', 'Gowun Batang', 'serif')
+
+
+def native_table(sl, box, words, style_run):
+    """표 한 개를 파워포인트 표로: 줄과 칸을 더하거나 뺄 수 있다. 바탕·줄·정렬은 화면과 같게."""
+    from lxml import etree
+    from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
+    from pptx.oxml.ns import qn
+    from pptx.util import Emu
+    px, rows, cols = 6350, box['rows'], box['cols']
+    fr = sl.shapes.add_table(len(rows), len(cols), *(Emu(round(v * px)) for v in (box['x'], box['y'], sum(cols), sum(rows))))
+    fr.name, t = '표', fr.table
+    t.horz_banding = False
+    for part, sizes in ((t.columns, cols), (t.rows, rows)):
+        for k, v in enumerate(sizes):
+            setattr(part[k], 'width' if part is t.columns else 'height', Emu(round(v * px)))
+
+    def paint(up, c, a):
+        clr = etree.SubElement(etree.SubElement(up, qn('a:solidFill')), qn('a:srgbClr'))
+        clr.set('val', '%02X%02X%02X' % tuple(max(0, min(255, v)) for v in c))
+        if a < .995:
+            etree.SubElement(clr, qn('a:alpha')).set('val', str(round(a * 100000)))
+    for r, row in enumerate(box['cells']):
+        for c, look in enumerate(row):
+            cell = t.cell(r, c)
+            cell.margin_left, cell.margin_right = Emu(round(look['l'] * px)), Emu(round(look['r'] * (.25 if look['align'] == 'left' else .8) * px))      # 글이 조금 넓어져도 줄이 바뀌지 않게
+            cell.margin_top = cell.margin_bottom = Emu(6 * px)       # 글꼴 높이가 달라도 줄이 늘어나지 않게 작게
+            cell.vertical_anchor = MSO_ANCHOR.MIDDLE
+            para = cell.text_frame.paragraphs[0]
+            para.alignment = {'left': PP_ALIGN.LEFT, 'center': PP_ALIGN.CENTER, 'right': PP_ALIGN.RIGHT}[look['align']]
+            runs = [run for b in words if b['cell'][1:] == [r, c] for j, ln in enumerate(b['lines']) for run in (ln['runs'] if not j else [dict(ln['runs'][0], t=' ' + ln['runs'][0]['t']), *ln['runs'][1:]])]
+            if look['ok'] and not runs:
+                runs = [{'t': '✓', 'size': 34, 'bold': True, 'color': look['ok'], 'a': 1, 'gap': 0, 'font': ''}]
+            for run in runs:
+                style_run(para.add_run(), run)
+            pr = cell._tc.get_or_add_tcPr()
+            for side in 'LRTB':
+                ln = etree.SubElement(pr, qn('a:ln' + side))
+                if box['line'] and (side == 'T' and r or side == 'B' and r < len(rows) - 1):
+                    ln.set('w', '9525')
+                    paint(ln, box['line'], 1)
+                else:
+                    ln.set('w', '0')
+                    etree.SubElement(ln, qn('a:noFill'))
+            if look['fill']['a'] > .01:
+                paint(pr, look['fill']['rgb'], look['fill']['a'])
+            else:
+                etree.SubElement(pr, qn('a:noFill'))
 
 
 def native_chart(sl, box):
@@ -327,6 +374,24 @@ def to_pptx_edit(html_path, bare, texts, out):
     from pptx.oxml.ns import qn
     from pptx.util import Emu, Pt
     px = 6350                                                     # 1920px = 12192000 EMU
+
+    def style_run(r, run):
+        r.text = run['t']
+        f = r.font
+        f.size, f.bold = Pt(max(1, round(run['size'] / 2, 1))), run['bold']
+        f.color.rgb = RGBColor(*(max(0, min(255, c)) for c in run['color']))
+        pr = r._r.get_or_add_rPr()
+        if run['a'] < .98:
+            clr = pr.find('.//' + qn('a:srgbClr'))
+            etree.SubElement(clr, qn('a:alpha')).set('val', str(round(run['a'] * 100000)))
+        # 한글은 맑은 고딕이 더 넓어 조금 더 좁힌다. 숫자는 폭이 비슷하므로 그대로(더 좁히면 서로 겹친다)
+        ko, big = len(re.findall('[가-힣]', run['t'])), run['size'] >= 48
+        pull = (.06 if big else .03) if ko * 2 > len(run['t'].strip()) else .02 if ko else 0
+        pr.set('spc', str(round((run['gap'] - run['size'] * pull) * 50)))
+        pr.set('lang', 'ko-KR')
+        face = '바탕' if run['font'].startswith(SERIF) else '맑은 고딕'
+        for tag in ('a:latin', 'a:ea', 'a:cs'):
+            etree.SubElement(pr, qn(tag)).set('typeface', face)
     A, P, R = (qn(x + ':x')[1:-2] for x in 'apr')
     for i, png in enumerate(bare):
         sl = prs.slides.add_slide(prs.slide_layouts[5])           # 제목만
@@ -338,6 +403,11 @@ def to_pptx_edit(html_path, bare, texts, out):
         for box in texts[i] if i < len(texts) else []:
             if 'chart' in box:
                 native_chart(sl, box)
+                continue
+            if 'table' in box:
+                native_table(sl, box, [b for b in texts[i] if (b.get('cell') or [None])[0] == box['table']], style_run)
+                continue
+            if box.get('cell'):
                 continue
             one = len(box['lines']) == 1
             lh, n = max(box['lh'], box['h'] if one else 0), len(box['lines'])
@@ -362,23 +432,7 @@ def to_pptx_edit(html_path, bare, texts, out):
                 if j:
                     para.add_line_break()
                 for run in ln['runs']:
-                    r = para.add_run()
-                    r.text = run['t']
-                    f = r.font
-                    f.size, f.bold = Pt(max(1, round(run['size'] / 2, 1))), run['bold']
-                    f.color.rgb = RGBColor(*(max(0, min(255, c)) for c in run['color']))
-                    pr = r._r.get_or_add_rPr()
-                    if run['a'] < .98:
-                        clr = pr.find('.//' + qn('a:srgbClr'))
-                        etree.SubElement(clr, qn('a:alpha')).set('val', str(round(run['a'] * 100000)))
-                    # 한글은 맑은 고딕이 더 넓어 조금 더 좁힌다. 숫자는 폭이 비슷하므로 그대로(더 좁히면 서로 겹친다)
-                    ko, big = len(re.findall('[가-힣]', run['t'])), run['size'] >= 48
-                    pull = (.06 if big else .03) if ko * 2 > len(run['t'].strip()) else .02 if ko else 0
-                    pr.set('spc', str(round((run['gap'] - run['size'] * pull) * 50)))
-                    pr.set('lang', 'ko-KR')
-                    face = '바탕' if run['font'].startswith(SERIF) else '맑은 고딕'
-                    for tag in ('a:latin', 'a:ea', 'a:cs'):
-                        etree.SubElement(pr, qn(tag)).set('typeface', face)
+                    style_run(para.add_run(), run)
             sh.name = ('제목' if box['title'] else '글') + ' · ' + ''.join(r['t'] for r in box['lines'][0]['runs'])[:20]
         t, note = meta[i] if i < len(meta) else ('', '')
         if title is not None:                                     # 제목 칸이 없는 장: 화면 밖 제목으로 개요에만 보이게

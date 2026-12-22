@@ -38,7 +38,8 @@ html[data-theme=route] .title.xl{font-size:136px;line-height:1.1}
 html[data-theme=route] .title.l{font-size:112px;line-height:1.12}
 html[data-theme=route] .title.s{font-size:64px}
 html[data-theme=route] :is(.title,h3,.big,.v) b{font-weight:inherit}
-html[data-theme=route] .hl{background:none;-webkit-text-fill-color:var(--ac2);color:var(--ac2)}
+html[data-theme=route] .hl{background:none;-webkit-text-fill-color:var(--ac1);color:var(--ac1)}
+html[data-theme=route] .L-org .orgL .hl,html[data-theme=route] .L-org .bui .hl{-webkit-text-fill-color:#1B5E2F;color:#1B5E2F}
 html[data-theme=route] :is(#pg,#brand){font-family:var(--mono);font-weight:600;letter-spacing:.02em}
 html[data-theme=route] .badge.deck{background:var(--lime);color:var(--ink);border:2px solid var(--ink)}
 html[data-theme=route] :is(.big,.numi .v,.rv,.L-section .no,.fb b,.tline .when,.vs span){font-family:var(--title-font);font-weight:400;letter-spacing:-.01em}
