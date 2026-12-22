@@ -678,3 +678,21 @@ def test_text_around_lists_is_not_lost_and_mixed_units_are_not_one_axis():
     assert deck['slides'][0]['lead'] == '물을 아끼는 재배'
     a, b = [s for s in deck['slides'] if s.get('rows')]
     assert a['type'] == 'versus' and a['rows'][0] == {'label': '관수량', 'left': 412, 'right': 268, 'unit': '톤/10a'} and b['layout'] == 'table'
+
+
+def test_weekly_budget_and_option_review_drafts():
+    """체크 목록·이름과 날짜만 적은 할 일·괄호로 견준 지표·후보마다 되풀이한 장단점·증감 열."""
+    deck, _ = draft.make_deck(draft.read_md('# 주간 보고\n\n## 한 일\n- [x] 화면 배포\n- [ ] 통계 정리\n\n## 할 일\n- 통계 마무리 (김대리, 12/28)\n- 백업 점검 (박과장, 12/30)\n\n'
+                                            '## 이슈\n**결제 오류**: 특정 카드에서 두 번 결제됨.\n**인력 부족**: 대체 인력을 요청함.\n\n## 지표\n방문자 23,410명 (지난주 21,900명), 가입 412명 (지난주 388명)\n'))
+    by = {s.get('title'): s for s in deck['slides']}
+    assert by['한 일']['rows'] == [['화면 배포', '완료'], ['통계 정리', '남음']]
+    assert by['할 일']['rows'][0] == ['통계 마무리', '김대리', '12/28']
+    assert [c['title'] for c in by['이슈']['cards']] == ['결제 오류', '인력 부족']
+    assert by['지표']['items'][0] == {'value': '23,410', 'unit': '명', 'label': '방문자', 'desc': '지난주 21,900명'}
+
+    deck, _ = draft.make_deck(draft.read_md('도구 검토\n\n1. 후보 비교\n가. A 도구\n - 장점: 값이 싸다\n - 단점: 공유가 어렵다\n나. B 도구\n - 장점: 쓰기 쉽다\n - 단점: 서버가 멀다\n\n'
+                                            '2. 평가 결과\nA 도구 82점, B 도구 74점, C 도구 69점으로 A 도구가 가장 높았다.\n\n3. 예산\n사업명\t2026년\t2027년\t증감\n기반\t1,850\t2,100\t250\n교육\t920\t1,040\t120\n'))
+    by = {s.get('title'): s for s in deck['slides']}
+    assert by['후보 비교']['columns'] == ['구분', '장점', '단점'] and by['후보 비교']['rows'][1] == ['B 도구', '쓰기 쉽다', '서버가 멀다']
+    assert by['평가 결과']['chart']['series'][0]['data'] == [82, 74, 69]
+    assert [x['name'] for x in by['예산']['chart']['series']] == ['2026년', '2027년']
