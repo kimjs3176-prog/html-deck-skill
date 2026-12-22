@@ -174,3 +174,23 @@ def test_compare_columns_share_one_alignment():
     t = build.L_table({'highlight': 2, 'columns': ['항목', '가', '나', '다'], 'rows': [['값', '정액과 경상을 함께 내는 방식', '협의', '별도'], ['기간', '3년', '5년', '과제 기간이 끝나는 날까지']]}, SimpleNamespace())
     cls = [re.findall(r'<div class="td(?: hc)?([^"]*)">', row) for row in t.split('class="tr ')[1:]]
     assert all(len(set(c[1:])) == 1 for c in cls)
+
+
+def test_network_names_fit_and_check_sees_covered_text(tmp_path):
+    """관계도: 긴 이름은 접혀 동그라미 안에, 원고 순서대로 12시부터. check.js 는 겹치고 가려지고 밖으로 나간 글을 알린다."""
+    if not shutil.which('node') or subprocess.run(['node', '-e', "require('fs').accessSync(require('playwright').chromium.executablePath())"], capture_output=True).returncode:
+        pytest.skip('node·Playwright 없음')
+    y = tmp_path / 'd.yaml'
+    y.write_text('title: 시험\nslides:\n'
+                 '  - {layout: network, title: 엮기, center: 하나로 모은 자료 창고, nodes: [신청 자료와 이력, 현장점검기록시스템, 예산, 시세]}\n'
+                 '  - {layout: infographic, type: lanes, title: 역할, cols: [상담, 확인, 계약], rows: [{name: 신청하는 농업인과 단체 대표자, cells: [상담 신청, 확인]}, {name: 담당자, cells: [안내]}]}\n', encoding='utf-8')
+    f = build.build(str(y), str(tmp_path / 'd.html'), 'classic', warn=lambda m: None)[0]
+    chk = os.path.join(os.path.dirname(build.__file__), 'check.js')
+    r = subprocess.run(['node', chk, f, '--no-contrast'], capture_output=True, text=True, timeout=110)
+    assert '문제 0개' in r.stdout, r.stdout
+    h = open(f, encoding='utf-8').read()
+    # 이름표를 넓혀 첫 칸을 덮고, 동그라미를 줄이고, 칸 머리와 번호를 겹쳐 본다
+    open(f, 'w', encoding='utf-8').write(h.replace('</head>', '<style>.nd circle{r:24px!important}.ig-lanes .ln{max-width:none!important;width:620px;text-align:right!important}.ig-lanes .lh b{margin-bottom:-44px!important}</style></head>', 1))
+    r = subprocess.run(['node', chk, f, '--no-contrast'], capture_output=True, text=True, timeout=110)
+    for word in ('1장 도형 밖 글', '2장 가려진 글', '2장 글 겹침'):
+        assert word in r.stdout, r.stdout

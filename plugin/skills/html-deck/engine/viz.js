@@ -113,28 +113,65 @@
     const W = el.clientWidth || 1000, H = el.clientHeight || 680;
     const nodes = [{ id: spec.center, c: 1 }].concat(spec.nodes.map(n => ({ id: n })));
     const links = (spec.links && spec.links.length ? spec.links : spec.nodes.map(n => [spec.center, n])).map(([s, t]) => ({ source: s, target: t }));
+    const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`), under = svg.append('g');
+    const G = svg.append('g').selectAll('g').data(nodes).join('g').attr('class', d => 'nd' + (d.c ? ' c' : ''));
+    G.append('circle');
+    /* 긴 이름은 띄어쓰기에서 두세 줄로 접는다: 줄 수마다 가장 긴 줄이 짧아지는 자리를 고른다 */
+    const wrap = (t, most) => {
+      const w = String(t).split(/\s+/).flatMap(x => { const m = x.length > 7 && x.match(/^(.{3,}?)(통합플랫폼|관리시스템|시스템|플랫폼|서비스|지원센터|센터|협의회|위원회|데이터베이스|데이터)$/); return m ? [m[1], m[2]] : x; }), best = [String(t)];
+      if (best[0].length <= 5) return best;
+      let pick = best, cost = best[0].length;
+      const cut = (from, left, acc) => {
+        if (left === 1) { const L = acc.concat(w.slice(from).join(' ')), c = Math.max(...L.map(x => x.length)) + L.length * .6; if (c < cost) { cost = c; pick = L; } return; }
+        for (let k = from + 1; k <= w.length - left + 1; k++) cut(k, left - 1, acc.concat(w.slice(from, k).join(' ')));
+      };
+      for (let n = 2; n <= Math.min(most, w.length); n++) cut(0, n, []);
+      return pick;
+    };
+    G.append('text').each(function (d) {
+      const L = wrap(d.id, d.c ? 3 : 2), t = d3.select(this);
+      if (L.length === 1) t.text(L[0]);
+      else L.forEach((x, i) => t.append('tspan').attr('x', 0).attr('dy', (i ? 1.22 : -(L.length - 1) * .61) + 'em').text(x));
+    });
+    /* 동그라미는 글의 네 모서리가 들어갈 만큼. 가운데는 자리가 정해져 있어 대신 글씨를 줄인다 */
+    G.each(function (d) {
+      const g = d3.select(this), q = this.querySelector('text').getBBox(), many = this.querySelectorAll('tspan').length > 1, need = many ? Math.hypot(q.width, q.height * .82) / 2 + 14 : q.width / 2 + 26;
+      if (!d.c) return g.select('circle').attr('r', d.r = Math.max(58, need));
+      const r = Math.min(120, Math.max(96, need - (many ? 0 : 12)));
+      g.select('circle').attr('r', d.r = r);
+      if (need > r + 12) g.select('text').style('font-size', parseFloat(getComputedStyle(this.querySelector('text')).fontSize) * (r - 12) / (need - 12) + 'px');
+    });
     nodes.forEach((n, i) => { const a = i / (nodes.length - 1) * Math.PI * 2; n.x = n.c ? W / 2 : W / 2 + Math.cos(a) * 260; n.y = n.c ? H / 2 : H / 2 + Math.sin(a) * 220; });
     const sim = d3.forceSimulation(nodes)
-      .force('link', d3.forceLink(links).id(d => d.id).distance(d => (d.source.c || d.target.c) ? 250 : 170).strength(.7))
+      .force('link', d3.forceLink(links).id(d => d.id).distance(d => Math.max((d.source.c || d.target.c) ? 220 : 170, d.source.r + d.target.r + 46)).strength(.7))
       .force('charge', d3.forceManyBody().strength(-1300))
       .force('center', d3.forceCenter(W / 2, H / 2))
-      .force('collide', d3.forceCollide(d => d.c ? 120 : 90))
+      .force('collide', d3.forceCollide(d => d.r + 16))
       .stop();
-    for (let i = 0; i < 320; i++) sim.tick();
-    nodes.forEach(n => { n.x = Math.max(90, Math.min(W - 90, n.x)); n.y = Math.max(70, Math.min(H - 70, n.y)); });
-    const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`);
-    const L = svg.append('g').selectAll('line').data(links).join('line').attr('class', 'lk')
+    if (spec.links && spec.links.length) for (let i = 0; i < 320; i++) sim.tick();
+    else {
+      /* 가운데와만 이어지면 12시부터 시계 방향으로 타원에 고르게 — 원고 순서대로 읽힌다 */
+      const out = nodes.slice(1), big = Math.max(...out.map(n => n.r)), hub = nodes[0];
+      hub.x = hub.y = 0;
+      let ry = Math.max(H / 2 - big - 18, hub.r + big + 40), rx = Math.max(ry, Math.min(W / 2 - big - 14, ry * 1.4));
+      for (let k = 0; k < 30; k++) {
+        out.forEach((n, i) => { const a = (i / out.length - .25) * Math.PI * 2; n.x = Math.cos(a) * rx; n.y = Math.sin(a) * ry; });
+        if (nodes.every((p, i) => nodes.slice(i + 1).every(q => Math.hypot(p.x - q.x, p.y - q.y) > p.r + q.r + 18))) break;
+        rx *= 1.05; ry *= 1.05;
+      }
+    }
+    /* 그림이 칸을 채우게 맞춘다(너무 커지지 않게 1.35배까지) */
+    const lo = k => Math.min(...nodes.map(n => n[k] - n.r)), hi = k => Math.max(...nodes.map(n => n[k] + n.r));
+    const bw = hi('x') - lo('x') + 28, bh = hi('y') - lo('y') + 36, z = Math.min(1.35, W / bw, H / bh);
+    svg.attr('viewBox', `${(lo('x') + hi('x')) / 2 - W / z / 2} ${(lo('y') + hi('y')) / 2 - H / z / 2} ${W / z} ${H / z}`);
+    const L = under.selectAll('line').data(links).join('line').attr('class', 'lk')
       .attr('x1', d => d.source.x).attr('y1', d => d.source.y).attr('x2', d => d.target.x).attr('y2', d => d.target.y);
-    const G = svg.append('g').selectAll('g').data(nodes).join('g').attr('class', d => 'nd' + (d.c ? ' c' : ''))
-      .attr('transform', d => `translate(${d.x},${d.y})`);
-    G.append('circle').attr('r', d => d.c ? 96 : 0);
-    G.append('text').text(d => d.id);
-    G.each(function (d) { if (!d.c) { const t = this.querySelector('text').getBBox(); d3.select(this).select('circle').attr('r', Math.max(58, t.width / 2 + 26)); } });
+    G.attr('transform', d => `translate(${d.x},${d.y})`);
     /* 등장: 가운데 → 선 그리기(Anime.js) → 둘레 노드 */
     const lines = L.nodes(), outer = G.filter(d => !d.c).nodes(), center = G.filter(d => d.c).nodes();
     gsap.fromTo(center, { scale: 0, transformOrigin: '50% 50%' }, { scale: 1, duration: .7, ease: 'back.out(1.7)' });
-    if (window.anime) anime({ targets: lines, strokeDashoffset: [anime.setDashoffset, 0], duration: 900, delay: anime.stagger(70, { start: 300 }), easing: 'easeInOutQuad' });
-    gsap.fromTo(outer, { opacity: 0, scale: .4, transformOrigin: '50% 50%' }, { opacity: 1, scale: 1, duration: .6, ease: 'back.out(1.6)', stagger: .07, delay: .6 });
-    gsap.to(outer, { y: '+=8', duration: 2.4, ease: 'sine.inOut', yoyo: true, repeat: 3, stagger: { each: .2, from: 'random' }, delay: 1.6 });
+    if (window.anime) anime({ targets: lines, strokeDashoffset: [anime.setDashoffset, 0], duration: 700, delay: anime.stagger(Math.min(70, 350 / lines.length), { start: 250 }), easing: 'easeInOutQuad' });
+    gsap.fromTo(outer, { opacity: 0, scale: .4, transformOrigin: '50% 50%' }, { opacity: 1, scale: 1, duration: .6, ease: 'back.out(1.6)', stagger: Math.min(.07, .4 / outer.length), delay: .45 });
+    if (!/[?&](still|print)\b/.test(location.search)) gsap.to(outer, { y: '+=8', duration: 2.4, ease: 'sine.inOut', yoyo: true, repeat: 3, stagger: { each: .2, from: 'random' }, delay: 1.6 });
   };
 })();

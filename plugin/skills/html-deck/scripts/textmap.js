@@ -20,16 +20,17 @@ exports.read = () => {
   for (let n = walk.nextNode(); n; n = walk.nextNode()) {
     const el = n.parentElement, before = tail;
     tail = /\s$/.test(n.data);
-    if (!n.data.trim() || el.closest('svg,canvas,.more,.mdot,.chartbox,.lottie,script,style,iframe') || odd(el)) continue;
+    const orb = el.closest('.nd') && el.closest('text');      /* 관계도 동그라미 안의 글(SVG) */
+    if (!n.data.trim() || (!orb && el.closest('svg')) || el.closest('canvas,.more,.mdot,.chartbox,.lottie,script,style,iframe') || odd(el)) continue;
     const op = seen(el); if (op < .06) continue;
-    let block = el.closest('[data-a=lines],[data-a=chars]');
+    let block = orb || el.closest('[data-a=lines],[data-a=chars]');
     if (!block) { block = el; while (/^inline$|^contents$/.test(css(block).display) && block.parentElement !== s) block = block.parentElement; }
     const c = css(el), clip = upto(el, s, x => { const q = css(x); return /text/.test(q.webkitBackgroundClip || q.backgroundClip) && q.backgroundImage !== 'none' ? q : null; });
-    const fill = hex(c.webkitTextFillColor), flat = hex(c.color);
+    const fill = orb ? hex(c.fill) : hex(c.webkitTextFillColor), flat = hex(c.color);
     const tones = clip ? (clip.backgroundImage.match(/(?:rgba?|color)\([^)]+\)/g) || []).map(hex) : [], wash = tones.find(t => t.a >= .35) || tones[0];      /* 겹친 그라디언트면 처음 나오는 짙은 색 */
     let col = fill && fill.a > .05 ? fill : wash || flat;
     if (!col || col === wash && wash.a < .35) continue;      /* 뒤에 옅게 깔린 큰 숫자는 꾸밈이라 그림에 남긴다 */
-    const zoom = el.currentCSSZoom || 1;
+    const zoom = orb ? orb.getScreenCTM().a / K : el.currentCSSZoom || 1;
     const look = { size: parseFloat(c.fontSize) * zoom, bold: +c.fontWeight >= 600, color: col.rgb, a: +(col.a * op).toFixed(2), gap: (parseFloat(c.letterSpacing) || 0) * zoom, font: c.fontFamily.split(',')[0].replace(/["']/g, '').trim() };
     /* 안쪽 그림자로 그은 강조 밑줄(grid·motion)은 글과 함께 늘고 줄게 진짜 밑줄로 */
     const mark = el.closest('.hl'), rule = mark && /inset/.test(css(mark).boxShadow) && hex((css(mark).boxShadow.match(/(?:rgba?|color)\([^)]+\)/) || [''])[0]);
@@ -83,7 +84,7 @@ exports.read = () => {
     });
     const c = css(block), big = Math.max(...words.map(w => w.look.size)), zoom = block.currentCSSZoom || 1, f = v => +v.toFixed(1);
     const l = Math.min(...lines.map(q => q.l)), e = Math.max(...lines.map(q => q.r)), mid = lines.map(q => (q.l + q.r) / 2);
-    const align = /center/.test(c.textAlign) || (lines.length > 1 && Math.max(...mid) - Math.min(...mid) < 2 && Math.max(...lines.map(q => q.l)) - l > 4) ? 'center' : /right|end/.test(c.textAlign) ? 'right' : 'left';
+    const align = block.tagName === 'text' || /center/.test(c.textAlign) || (lines.length > 1 && Math.max(...mid) - Math.min(...mid) < 2 && Math.max(...lines.map(q => q.l)) - l > 4) ? 'center' : /right|end/.test(c.textAlign) ? 'right' : 'left';
     const lh = lines.length > 1 ? (lines[lines.length - 1].y - lines[0].y) / (lines.length - 1) : (parseFloat(c.lineHeight) || big * 1.25) * (parseFloat(c.lineHeight) ? zoom : 1);
     const td = block.closest('.tbl .td');
     out.push({ cell: (td && cells.get(td)) || undefined, x: f(l), y: f(lines[0].y), w: f(e - l), h: f(lines[lines.length - 1].y + lines[lines.length - 1].h - lines[0].y), align, lh: f(lh), title: block.matches('.slide > .title, .orgL > .title'),
@@ -108,6 +109,6 @@ exports.read = () => {
 /* read 가 읽은 글만 지운다. color 는 그대로 둔다: 글 앞의 짧은 선·점이 currentColor 로 그려진다 */
 exports.hide = () => {
   const y = document.createElement('style');
-  y.textContent = '[data-tm]{-webkit-text-fill-color:transparent!important;-webkit-text-stroke:0!important;text-shadow:none!important;filter:none!important;transition:none!important}[data-tmc]{background-image:none!important}[data-tmu]{box-shadow:none!important}[data-tmx]{visibility:hidden!important}[data-tmx] *{visibility:hidden!important}';
+  y.textContent = '[data-tm]{-webkit-text-fill-color:transparent!important;-webkit-text-stroke:0!important;text-shadow:none!important;filter:none!important;transition:none!important}svg [data-tm]{fill:transparent!important}[data-tmc]{background-image:none!important}[data-tmu]{box-shadow:none!important}[data-tmx]{visibility:hidden!important}[data-tmx] *{visibility:hidden!important}';
   document.head.appendChild(y);
 };

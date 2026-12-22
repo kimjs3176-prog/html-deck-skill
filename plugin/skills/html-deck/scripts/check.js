@@ -5,7 +5,7 @@
    - --shots: 장마다 그림 저장 (scripts/sheet.py 로 한 장에 모아 보기)
    - --press: 실제 발표처럼 키를 눌러 끝까지 넘겨 보고, 누른 횟수를 셈
    - 작은 글자(18px 미만) · 대비 부족(실제 화면을 찍어 글자 뒤 배경을 재서 WCAG 기준: 24px 이상 3:1, 그 밖 4.5:1) · 깨진 그림
-   - 자리표시 글(발표자·소속·연락처를 안 채움) · 제목 침범 · 빈 화면(본문이 칸 높이의 30% 미만)
+   - 자리표시 글(발표자·소속·연락처를 안 채움) · 글 겹침 · 가려진 글 · 도형 밖 글 · 제목 침범 · 빈 화면(본문이 칸 높이의 30% 미만)
    - --motion: 움직임 점검. 오프닝 2.5초 · 장 바꿈(누름 → 새 장 시작) 1.5초 · 장 안 연출 8초(org 건물 제외)를 넘거나, 앞 장에서 이어진 글이 제자리에 앉지 않거나,
      장을 넘기는 도중 두 장의 글자가 겹쳐 보이면 알림. 시간은 GSAP 시계로 재므로 느린 PC에서도 같은 값.
      화면 속도(fps)는 참고로만 찍음. --motion-only: 멈춘 화면 점검은 건너뛰고 이것만
@@ -244,6 +244,52 @@ const url = q => pathToFileURL(file).href + q;
         lines.sort((a, c) => a.t - c.t);
         /* <br>로 나눈 줄은 원고가 정한 줄이므로, 원고 한 줄이 두 줄 이상으로 접혔을 때만 본다 */
         if (lines.length >= 2) { const last = lines[lines.length - 1]; const brs = el.dataset.br != null ? +el.dataset.br : el.querySelectorAll('br').length; if (last.w.length === 1 && lines.length > brs + 1 && last.w[0].replace(/[^\p{L}\p{N}]/gu, '').length <= 4) out.push(['외톨이 줄', el.textContent.trim().slice(0, 30) + ' … ' + last.w[0]]); }
+      });
+      /* 글끼리 겹치거나, 다른 상자에 가려지거나, 제 상자·동그라미 밖으로 나갔는지 — 줄마다 글자가 차지한 자리로 본다 */
+      const K0 = document.getElementById('stage').getBoundingClientRect().width / 1920, rows = [];
+      const inkOf = c => { const m = String(c).match(/^(?:rgba?|color)\(([^)]+)\)/); if (!m) return 1; const v = m[1].replace(/^srgb /, '').split(/[ ,/]+/).map(Number); return v.length > 3 ? v[3] : 1; };
+      const tw = document.createTreeWalker(s, NodeFilter.SHOW_TEXT);
+      for (let n = tw.nextNode(); n; n = tw.nextNode()) {
+        const el = n.parentElement, t = n.data.trim();
+        if (!t || el.closest('svg,.more,.mdot,[aria-hidden=true],script,style')) continue;
+        let o = 1, turn = false; for (let x = el; x && x !== s; x = x.parentElement) { const c = getComputedStyle(x); if (c.visibility === 'hidden' || c.display === 'none') o = 0; o *= +c.opacity; if (c.writingMode !== 'horizontal-tb' || (c.rotate !== 'none' && c.rotate !== '0deg')) turn = true; }
+        const c = getComputedStyle(el), clip = /text/.test(c.webkitBackgroundClip || '');
+        if (o * (clip ? 1 : inkOf(c.webkitTextFillColor)) < .35 || turn) continue;
+        const rg = document.createRange(); rg.selectNodeContents(n);
+        const fs = parseFloat(c.fontSize) * K0;
+        for (const q of rg.getClientRects()) { if (q.width < 4 || q.height < 4) continue; const pad = Math.max(0, (q.height - fs * .78) / 2); rows.push({ el, ghost: clip && fs > 240 * K0, t: t.slice(0, 24), l: q.left, r: q.right, a: q.top + pad, b: q.bottom - pad }); }
+      }
+      const told = new Set(), tell = (k, m) => { if (!told.has(k + m)) { told.add(k + m); out.push([k, m]); } };
+      s.querySelectorAll('.nd').forEach(g => {      /* 관계도 동그라미 */
+        const c = g.querySelector('circle').getBoundingClientRect(), t = g.querySelector('text').getBoundingClientRect();
+        if (t.width > c.width - 4 * K0) tell('도형 밖 글', `"${g.textContent.slice(0, 24)}" ${Math.round((t.width - c.width) / 2 / K0)}px`);
+      });
+      rows.forEach((x, i) => rows.slice(i + 1).forEach(y => {
+        if (x.ghost || y.ghost) return;      /* 뒤에 깔린 아주 큰 숫자는 꾸밈 */
+        const w = Math.min(x.r, y.r) - Math.max(x.l, y.l), h = Math.min(x.b, y.b) - Math.max(x.a, y.a);
+        if (w > 3 * K0 && h > .3 * Math.min(x.b - x.a, y.b - y.a)) tell('글 겹침', `"${x.t}" ↔ "${y.t}"`);
+      }));
+      rows.forEach(x => {
+        const my = (x.a + x.b) / 2;
+        for (const f of [.04, .5, .96]) {
+          const stack = document.elementsFromPoint(x.l + (x.r - x.l) * f, my).filter(e => s.contains(e) && e !== s), at = stack.findIndex(e => e === x.el || x.el.contains(e));
+          if (at < 0) continue;
+          const solid = e => inkOf(getComputedStyle(e).backgroundColor) >= .6;
+          const lid = stack.slice(0, at).some(e => !e.contains(x.el) && solid(e));
+          /* 글자는 보이지만 글이 든 남의 상자(이름표 등)에 걸친 경우. 내 바탕이 먼저 나오면 괜찮다 */
+          let sill = false; if (!lid) for (const e of stack.slice(at)) { if (e.contains(x.el)) { if (solid(e)) break; } else if (!x.el.contains(e) && solid(e) && e.textContent.trim()) { sill = true; break; } }
+          if (lid || sill) { tell('가려진 글', `"${x.t}" ${lid ? '위에 다른 상자가 겹침' : '이 다른 상자에 걸침'}`); break; }
+        }
+        for (let e = x.el; e && e !== s; e = e.parentElement) {
+          const c = getComputedStyle(e);
+          if (c.display === 'inline' || (inkOf(c.backgroundColor) < .3 && (c.backgroundImage === 'none' || /text/.test(c.webkitBackgroundClip)))) continue;
+          const q = e.getBoundingClientRect(), round = /^(50|[6-9]\d|100)%/.test(c.borderTopLeftRadius);
+          let over = Math.max(q.left - x.l, x.r - q.right, q.top - x.a, x.b - q.bottom);
+          if (round) { const dy = (my - (q.top + q.bottom) / 2) / (q.height / 2), half = Math.sqrt(Math.max(0, 1 - dy * dy)) * q.width / 2, cx = (q.left + q.right) / 2; over = Math.max(cx - half - x.l, x.r - cx - half); }
+          if (x.l > q.right || x.r < q.left) break;      /* 좁은 막대 옆에 일부러 뺀 숫자 */
+          if (over > 3 * K0) tell('도형 밖 글', `"${x.t}" ${Math.round(over / K0)}px`);
+          break;
+        }
       });
       /* 채우지 않은 자리표시 글 */
       s.querySelectorAll('.who b, .who span, .lead, .thanks').forEach(el => {

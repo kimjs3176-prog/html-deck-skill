@@ -980,7 +980,9 @@ def ig_lanes(s, c):
             raise DeckError(f'lanes {j + 1}줄: cells 는 칸 {len(cols)}개 이하의 목록이거나 {{칸 번호: 글}}')
         tds = ''.join(f'<div class="lc{" on" if v else ""}">' + (f'<i{A("pop", 1, None, .05, "drop")}></i><p{A("fade", 1, None, .02)}>{rt(v)}</p>' if v else '') + '</div>' for v in cells + [None] * (len(cols) - len(cells)))
         out += f'<div class="lr l{j + 1}{" hot" if r.get("hot") else ""}"><div class="ln"{A("left", 1, None, .05)}>{rt(r.get("name"), False)}</div>{tds}</div>'
-    return f'<div class="ig-lanes" style="--n:{len(cols)}">{out}</div>'
+    longest = max(sum(.35 if ch.isascii() else 1 for ch in str(r.get('name') or '')) for r in rows if isinstance(r, dict))
+    nm = max(220, min(330, round(longest * 25 + 66)))      # 이름표가 첫 칸을 덮지 않게. 더 길면 두 줄로
+    return f'<div class="ig-lanes" style="--n:{len(cols)};--nm:{nm}px">{out}</div>'
 
 
 def ig_parts(s, c):
