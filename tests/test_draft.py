@@ -805,3 +805,14 @@ def test_votes_slashes_and_checklists(tmp_path):
     c = pick(ss, 'cards')['cards']
     assert [x['title'] for x in c] == ['다리가 저리다', '밤에 더 아프다', '2주 넘게 이어진다'] and not any('icon' in x for x in c)
     assert pick(ss, 'table')['rows'] == [['방문 12곳', '영업1팀', '10월', '남음'], ['양식 통일', '지원팀', '9월', '완료']]
+
+
+def test_then_and_now_and_changes_keep_their_words(tmp_path):
+    ss = slides('# 예약\n## 지금은\n- 엑셀을 덮어쓴다\n- 취소를 알 수 없다\n## 바꾸면\n- 바로 보인다\n- 자리가 바로 빈다\n- 겹치지 않는다\n## 결과\n겹친 예약 11건 → 0건\n이용률 54% → 71%\n걸린 시간 4분 → 30초\n'
+                '## 지표\n방문자 18,240명 (지난주 16,900명)\n전환율 4.1% (지난주 3.6%)\n## 전시실\n### 1층 도구\n쟁기, 호미\n### 2층 부엌\n가마솥, 소반\n### 3층 놀이\n팽이, 연\n## 함께해 주세요\n옛 물건을 기다립니다.\n전화 02-000-0000\n', tmp_path)[2:]
+    a, b, c, d, _, end = ss
+    assert a['layout'] == 'compare' and a['before'] == {'label': '지금은', 'items': ['엑셀을 덮어쓴다', '취소를 알 수 없다']} and len(a['after']['items']) == 3
+    assert [(i['label'], i['value'], i['desc']) for i in b['items']] == [('겹친 예약', '0', '11건 → 0건'), ('이용률', '71', '54% → 71%'), ('걸린 시간', '30', '4분 → 30초')]
+    assert [(i['label'], i['desc']) for i in c['items']] == [('방문자', '지난주 16,900명'), ('전환율', '지난주 3.6%')]
+    assert [(x['title'], x['text']) for x in d['cards']] == [('1층 도구', '쟁기, 호미'), ('2층 부엌', '가마솥, 소반'), ('3층 놀이', '팽이, 연')]
+    assert end['layout'] == 'ending' and '02-000-0000' in str(end)

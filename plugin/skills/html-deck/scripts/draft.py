@@ -821,6 +821,7 @@ def units_of(blocks):
             cur['imgs'].append(val)
         elif kind == 'note':
             cur['memo'] = val
+    parts = then_now(parts)
     for p in parts:
         p['units'] = tidy_units(side_by_side(p['name'], problem_pairs(p['name'], p['units'])), p['name'])
     return title, [p for p in parts if p['units'] or p['name']]
@@ -1136,10 +1137,10 @@ def label_without(t, num):
     tag = re.match(r'^([가-힣A-Za-z][가-힣A-Za-z0-9· ]{0,11}?)\s*(?:[:：]|\s[—–-]\s)\s*\S', t)
     if tag:                                       # '수학: 14.2% 단축' → 수학
         return tag.group(1)
-    than = re.match(r'^([가-힣A-Za-z][가-힣A-Za-z ]{1,16}?)(?:이|가|은|는)\s+(?:지난|작년|전년|올해|목표|기존|예년)', t) or re.match(r'^(\D{3,20}?)\s*(?:약\s*)?\d[\d,.]*\s*' + UNIT + r'\s*으?로\s', t)
+    than = re.match(r'^([가-힣A-Za-z][가-힣A-Za-z ]{1,16}?)(?:이|가|은|는)\s+(?:지난|작년|전년|올해|목표|기존|예년)', t) or re.match(r'^(\D{3,20}?)\s*(?:(?<=\s)약\s*)?\d[\d,.]*\s*' + UNIT + r'\s*으?로\s', t)
     if than and num[1] in ('%', '퍼센트', '배', '%p'):                                      # '신규 고객이 지난 분기보다 32% …' → 신규 고객
         return short(strip_josa(than.group(1).strip(' ,:')), 20)
-    was = re.match(r'^([^\d(（][^(（]{1,22}?)(?:이|가|은|는|을|를)?\s*(?:약\s*)?(?:\d[\d,.]*\s*' + UNIT + r'?\s*){1,2}(?:[(（][^()（）]*[)）])?\s*(?:→|에서)', t)
+    was = re.match(r'^([^\d(（][^(（]{1,22}?)(?:이|가|은|는|을|를)?\s*(?:(?<=\s)약\s*)?(?:\d[\d,.]*\s*' + UNIT + r'?\s*){1,2}(?:[(（][^()（）]*[)）])?\s*(?:→|에서)', t)
     if was:                                       # '앱 비중이 41%에서 57%로' → 앱 비중
         return short(re.sub(r'\s+(?:평균|약|총|최대|최소|하루|연간|월|연|월평균|연평균)$', '', was.group(1).strip(' ,:')), 20)
     m = re.search(re.escape(num[0]).replace(r'\ ', r'\s*') + r'\s*' + r'\s*'.join(map(re.escape, num[1])), t)
@@ -1338,6 +1339,11 @@ def number_item(t, n, unit=True):
         lab = label_without(t, n)
         more = lost_text(t, n, lab)
     ch = change_of(t) if '→' in t else None
+    if '→' in t and not ch and not more and (far := re.search(r'\d[\d,.]*\s*' + UNIT + r'\s*→\s*(\d[\d,.]*)\s*' + UNIT, t)):      # '4분 → 30초' 처럼 단위가 바뀌어도 앞값을 남긴다
+        more = re.sub(r'\s*→\s*', ' → ', far.group(0))
+    par = re.match(r'^(\S[^()（）]*?)\s*[(（]\s*([^()（）]{2,24}?)\s*[)）]?$', lab) if not more else None
+    if par and re.search(r'\d', par.group(2)) and re.search(r'[(（]\s*' + re.escape(par.group(2)) + r'\s*[)）]\s*$', t):      # '방문자 18,240명 (지난주 16,900명)' → 괄호는 설명으로
+        lab, more = par.group(1), par.group(2)
     if ch and not more:
         more = re.sub(r'\s*→\s*', ' → ', t[CHANGE.search(t).start():]).strip(' ().')
     lab = re.sub(r'\s*[(（][^()（）]*$', '', lab) or lab                # '상점 개설(점포당' → 상점 개설
@@ -1418,7 +1424,7 @@ NTIMES = re.compile(r'^(\d{1,2}\s*(?:회|차|번째)(?:\s*(?:이상|위반|적�
 
 DATED = re.compile(r'^(\d{1,2}\s*월\s*\d{1,2}\s*일(?:\s*[(（][월화수목금토일][)）])?(?:\s*[~∼–-]\s*(?:\d{1,2}\s*월\s*)?\d{1,2}\s*일(?:\s*[(（][월화수목금토일][)）])?)?)(?:\s*[:：]\s*|\s+)(?=[^\s~∼–-])')
 BAND = re.compile(r'^(\d[\d,.]*\s*(?:[~∼–-]\s*\d[\d,.]*\s*)?(?:시간|분|세|살|대|명|인|개월|년|회|일|km|kg|평|만\s?원|천만\s?원|억\s?원|등급|학년|호봉)(?:\s*(?:미만|이하|이상|초과))?)\s*[:：]?\s+(\d[\d,]*(?:\.\d+)?)\s*' + UNIT + r'$')
-CAREER = re.compile(r'^([가-힣A-Za-z][가-힣A-Za-z ]{1,14}?)\s*[(（]\s*([^()（）\d,]{1,14}),\s*((?:경력\s*)?\d{1,2}\s*년(?:\s*차)?)\s*[)）]$')
+CAREER = re.compile(r'^([가-힣A-Za-z][가-힣A-Za-z ]{1,14}?)\s*[(（]\s*([^()（）\d,]{1,14}),\s*((?:경력\s*)?\d{1,2}\s*(?:년(?:\s*차)?|years?|yrs?))\s*[)）]$')
 STEP_HEAD = re.compile(r'^(?:제?\s*(\d{1,2}\s*단계)|(?:단계|[Ss]tep|STEP)\s*(\d{1,2}))\s*[:：.)\-–—]?\s+(\S.*)$')
 
 
@@ -1428,6 +1434,25 @@ def banded(texts):
     if 3 <= len(ms) <= 12 and all(ms) and len({m.group(3) for m in ms}) == 1 and any(re.search(r'[~∼–-]|미만|이하|이상|초과', m.group(1)) for m in ms):
         return [re.sub(r'\s+', ' ', m.group(1)) for m in ms], [number(m.group(2)) for m in ms], re.sub(r'\s', '', ms[0].group(3))
     return None
+
+
+NOWISH = re.compile(r'^(?:지금(?:은|까지는?)?|현재(?:는)?|기존(?:에는)?|이전(?:에는)?|예전(?:에는)?|도입\s*전|바꾸기\s*전|개선\s*전|before|today)$', re.I)
+LATERISH = re.compile(r'^(?:바꾸면|바뀌면|앞으로(?:는)?|이제(?:는)?|개선\s*(?:후|하면)|도입\s*(?:후|하면)|바꾼\s*(?:뒤|후)|이후(?:에는)?|after|tomorrow)$', re.I)
+
+
+def then_now(parts):
+    """'## 지금은' 의 목록 바로 뒤에 '## 바꾸면' 의 목록이 오면 두 장이 아니라 맞대는 한 장."""
+    listy = lambda p: len(p['units']) == 1 and 2 <= len(p['units'][0]['items']) <= 5 and not p['units'][0]['head'] and not any(p['units'][0][k] for k in ('tables', 'imgs', 'quotes', 'paras')) and all(not i['sub'] and len(i['text']) <= 32 for i in p['units'][0]['items'])   # noqa: E731
+    out = []
+    for p in parts:
+        b = out[-1] if out else None
+        if b and NOWISH.match(b['name'] or '') and LATERISH.match(p['name'] or '') and listy(b) and listy(p):
+            rows = [[i['text'] for i in x['units'][0]['items']] for x in (b, p)]
+            n = max(map(len, rows))
+            out[-1] = {'name': f"{b['name']} / {p['name']}", 'units': [dict(new_unit(), tables=[[[b['name'], p['name']]] + [[r[k] if k < len(r) else '' for r in rows] for k in range(n)]], versus=True)]}
+        else:
+            out.append(p)
+    return out
 
 
 def step_heads(units):
@@ -1447,6 +1472,10 @@ def step_heads(units):
         else:
             out.append(units[k])
             k += 1
+    # 소제목마다 짧은 한 줄뿐이면 한 장의 카드로
+    if len(out) == len(units) and 3 <= len(out) <= 6 and all(u.get('mark') == 'h' and 2 <= len(u['head']) <= 16 and not re.search(r'\d[\d,.]*\s*(?:%|원|명)', u['head']) and len(u['paras']) == 1 and len(u['paras'][0]) <= 32
+                                                               and not any(u[x] for x in ('items', 'tables', 'imgs', 'quotes')) and not re.search(r'→|->', u['paras'][0]) for u in out):
+        return [dict(new_unit(), mark='', items=[{'text': u['head'], 'sub': u['paras']} for u in out])]
     return out
 
 
@@ -1573,7 +1602,7 @@ def plan_unit(u, part):
             if ncol == 2 and 3 <= len(body) <= 6 and all(re.fullmatch(CLOCK, r[0].strip()) for r in body) and all(2 <= len(r[1].strip()) <= 44 for r in body):
                 its = [dict(zip(('when', 'title', 'text'), (r[0].strip(), *((r[1].strip(), None) if len(r[1].strip()) <= 22 else _split_head(r[1].strip(), 18))))) for r in body]
                 return 'steps', dict(base, layout='steps', title=title, items=[{k: v for k, v in x.items() if v} for x in its], notes=notes), '때와 일 두 칸 표 → steps'
-            if ncol == 2 and 1 <= len(body) <= 4 and re.match(r'기존|현행|현재|이전|전$|AS-?IS|문제|도입 전|변경 전|개편 전', hdr[0].strip(), re.I) and re.match(r'개선|변경|향후|TO-?BE|해결|이후|후$|도입 후|변경 후|개편 후|바뀐|제안', hdr[1].strip(), re.I):
+            if u.get('versus') or ncol == 2 and 1 <= len(body) <= 4 and re.match(r'기존|현행|현재|이전|전$|AS-?IS|문제|도입 전|변경 전|개편 전', hdr[0].strip(), re.I) and re.match(r'개선|변경|향후|TO-?BE|해결|이후|후$|도입 후|변경 후|개편 후|바뀐|제안', hdr[1].strip(), re.I):
                 side = lambda j: {'label': hdr[j].strip(), **({'title': body[0][j]} if len(body) == 1 else {'items': [r[j] for r in body if r[j].strip()]})}   # noqa: E731
                 return 'compare', dict(base, layout='compare', title=title, before=side(0), after=side(1), notes=notes), '바꾸기 전·후 두 칸 표 → compare'
             hdr[0] = hdr[0].strip() or '구분'
@@ -2003,7 +2032,7 @@ def mail_talk(blocks):
     return left, '\n'.join(blocks[i][2] for i in hi), '\n'.join(blocks[i][2] for i in lo), nxt
 
 
-CONTACT = re.compile(r'^(?:문의(?:처|\s*사항)?|연락처?|신청\s*문의|담당(?:자|\s*부서)?)\s*[:：]\s*\S|^[☎☏📞✆]\s*\S')
+CONTACT = re.compile(r'^(?:대표\s*)?전화(?:\s*문의)?\s*[:：]?\s*(?=0\d|1[5-9]\d\d)\S|^(?:문의(?:처|\s*사항)?|연락처?|신청\s*문의|담당(?:자|\s*부서)?)\s*[:：]\s*\S|^[☎☏📞✆]\s*\S')
 
 
 def make_deck(blocks, theme='stage', src=''):
