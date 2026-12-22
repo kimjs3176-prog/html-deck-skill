@@ -20,6 +20,7 @@
 | Pretendard | — | SIL OFL 1.1 | 본문 글꼴 |
 | Noto Serif KR | — | SIL OFL 1.1 | editorial 테마 제목 글꼴 |
 | Bricolage Grotesque | — | SIL OFL 1.1 | field 테마 제목·숫자 글꼴 |
-| JetBrains Mono | — | SIL OFL 1.1 | field 테마 고정폭 글꼴 |
+| JetBrains Mono | — | SIL OFL 1.1 | field·route 테마 고정폭 글꼴 |
+| Black Han Sans | — | SIL OFL 1.1 | route 테마 제목·숫자 글꼴 (전문: `themes/route/fonts/OFL-BlackHanSans.txt`) |
 
 3D 배경(나무·무대), 빛 셰이더(launch), 인포그래픽 픽토그램, 예시 그림(examples/assets)과 테마 그림(나무 장면 그림 16장)은 이 저장소에서 만든 것으로 MIT입니다.

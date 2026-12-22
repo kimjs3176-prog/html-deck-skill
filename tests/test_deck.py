@@ -25,6 +25,7 @@ def test_every_theme_builds(tmp_path, theme, name):
 
 @pytest.mark.parametrize('theme,count,texts', [
     ('motion', 12, ('발표 제목 첫 줄', '설명 한 줄', '마무리 전에 남길 말', '감사합니다')),
+    ('route', 13, ('업무 이름', '신청서 작성', '붙임 서류', '검토가 필요한가?', '함께 확인', '감사합니다')),
     ('maker', 11, ('발표 제목 첫 줄', '둘째 단계', '설명 한 줄', '근거 한 줄', '감사합니다')),
 ])
 def test_starter_templates_show_every_filled_field(tmp_path, theme, count, texts):
@@ -50,6 +51,26 @@ def test_infographic_errors(tmp_path):
     p.write_text('slides:\n  - layout: table\n    columns: [a, b]\n    rows: [[1, 2, 3]]\n', encoding='utf-8')
     with pytest.raises(build.DeckError, match='칸 수'):
         build.build(str(p), str(tmp_path / 'x.html'), warn=lambda m: None)
+
+
+def test_new_guide_figures(tmp_path):
+    p, o = tmp_path / 'g.yaml', str(tmp_path / 'g.html')
+    def make(body):
+        p.write_text('slides:\n  - ' + body.strip().replace('\n', '\n    '), encoding='utf-8')
+        return open(build.build(str(p), o, 'classic', warn=lambda m: None)[0], encoding='utf-8').read()
+    # 칸 번호로 쓰든 목록으로 쓰든 같은 자리에 놓인다
+    a = make('layout: infographic\ntype: lanes\ncols: [가, 나, 다]\nrows: [{name: 갑, cells: {3: 일}}, {name: 을, cells: {1: 일}}]')
+    b = make('layout: infographic\ntype: lanes\ncols: [가, 나, 다]\nrows: [{name: 갑, cells: [null, null, 일]}, {name: 을, cells: [일]}]')
+    cut = lambda h: h[h.index('<div class="ig-lanes"'):h.index('</section>', h.index('<div class="ig-lanes"'))]
+    assert cut(a) == cut(b)
+    s = make('layout: screen\ntitle: 화면\nsteps: [{text: 하나, x: 10, y: 20}, 둘]')
+    assert s.count('class="pin') == 1 and 'class="wf"' in s
+    for bad, msg in (('layout: screen\nsteps: [{text: 하나, x: 130, y: 20}]', '0~100'), ('layout: screen\ntitle: 빈', '1~6개'),
+                     ('layout: infographic\ntype: lanes\ncols: [가, 나]\nrows: [{name: 갑, cells: {3: 일}}, {name: 을, cells: []}]', '칸 번호'),
+                     ('layout: infographic\ntype: branch\nask: 물음\npaths: [{label: A}, {label: B}]', 'steps'),
+                     ('layout: infographic\ntype: stairs\nitems: [하나, 둘]', 'stairs'), ('layout: infographic\ntype: parts\nitems: [하나]', 'parts')):
+        with pytest.raises(build.DeckError, match=msg):
+            make(bad)
 
 
 def test_draft_report_structure():
@@ -148,7 +169,7 @@ def test_tailor_reads_genre_and_volume(tmp_path):
     edu = tailor.profile(_blocks('# 신청 안내 교육\n## 신청 방법\n- 절차를 단계별로 안내\n- 준비물 안내\n## 유의 사항\n- 기한\n', tmp_path))
     assert edu['genre'] == 'teach' and edu['density'] == 'airy'
     t = tailor.make_template(edu)
-    assert t['base'] == 'editorial' and t['hover'] == 'light' and t['tokens']['--ac1']
+    assert t['base'] == 'route' and t['hover'] == 'light' and 'tokens' not in t   # 초록·라임 한 벌이라 강조색을 따로 얹지 않는다
     big = '# 추진 현황 보고\n' + ''.join(f'## {i}. 분야\n' + '□ 과제 현황\n○ 점검 결과 12건, 전년 대비 5% 증가, 상반기 실적 보고\n' * 8 for i in range(1, 5))
     p = tailor.profile(_blocks(big, tmp_path))
     assert p['genre'] == 'report' and p['density'] == 'dense' and p['slides'] >= 30

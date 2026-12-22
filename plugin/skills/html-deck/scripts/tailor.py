@@ -27,11 +27,11 @@ try:
 except ImportError:
     yaml = None
 
-THEMES = ['stage', 'keynote', 'launch', 'glass', 'zoom', 'classic', 'briefing', 'grid', 'data', 'editorial', 'tree', 'treelite', 'field', 'orbit', 'voyage', 'breeze', 'motion', 'maker', 'basic']
+THEMES = ['stage', 'keynote', 'launch', 'glass', 'zoom', 'classic', 'briefing', 'grid', 'data', 'editorial', 'tree', 'treelite', 'field', 'orbit', 'voyage', 'breeze', 'motion', 'maker', 'route', 'basic']
 DARK = {'stage', 'keynote', 'launch', 'glass', 'tree', 'treelite', 'field', 'orbit', 'voyage', 'motion', 'basic', 'data'}
-BG = {'classic': '#FFFFFF', 'briefing': '#F5F1E8', 'breeze': '#FBFCFD', 'motion': '#262C39', 'maker': '#FAFAF8', 'grid': '#F2EEE6', 'data': '#0A1320', 'treelite': '#020409', 'field': '#04110C', 'orbit': '#000000', 'voyage': '#0A0D1C', 'editorial': '#F4F0E6', 'zoom': '#F6F2EA', 'keynote': '#000000', 'launch': '#000000',
+BG = {'classic': '#FFFFFF', 'briefing': '#F5F1E8', 'breeze': '#FBFCFD', 'motion': '#262C39', 'maker': '#FAFAF8', 'route': '#F3F1E7', 'grid': '#F2EEE6', 'data': '#0A1320', 'treelite': '#020409', 'field': '#04110C', 'orbit': '#000000', 'voyage': '#0A0D1C', 'editorial': '#F4F0E6', 'zoom': '#F6F2EA', 'keynote': '#000000', 'launch': '#000000',
       'glass': '#070A16', 'stage': '#0A0E1A', 'tree': '#020409', 'basic': '#070A14'}
-HOVER = {'classic': 'light', 'editorial': 'light', 'zoom': 'light', 'briefing': 'light', 'voyage': 'light', 'maker': 'light'}   # 나머지는 full (theme.json 과 같게)
+HOVER = {'classic': 'light', 'editorial': 'light', 'zoom': 'light', 'briefing': 'light', 'voyage': 'light', 'maker': 'light', 'route': 'light'}   # 나머지는 full (theme.json 과 같게)
 
 # 템플릿이 덮어쓸 수 있는 토큰 (THEMES.md 필수·선택 토큰 중 색·모양만. 여백·글 크기 위계는 바꾸지 않는다)
 TOKENS = ('--ink --ink2 --mute --line --line2 --card --card-line --card-shadow --chip --on-ac --title-weight --radius '
@@ -47,7 +47,7 @@ GENRES = {
     'design':   ('디자인 건축 공간 브랜드 포트폴리오 형태 구조미 전시 작품 스튜디오', 'grid', None, '디자인·건축 — 대비와 형태'),
     'result':   ('성과 달성 증가 감소 절감 향상 개선 매출 기술료 수익 효과 우수 사례 수상 최초 최대', 'launch', '#12B886', '성과 — 숫자 하이라이트'),
     'launch':   ('신기술 신제품 출시 공개 특허 개발 사양 성능 기능 플랫폼 솔루션 기술이전 상용화 시제품', 'launch', None, '기술·제품 공개 — 한 장 한 기능'),
-    'teach':    ('교육 안내 방법 절차 순서 매뉴얼 가이드 신청 유의 사항 FAQ 질문 단계별 준비물', 'editorial', '#E8590C', '교육·안내 — 차근차근 읽히게'),
+    'teach':    ('교육 안내 방법 절차 순서 매뉴얼 가이드 신청 유의 사항 FAQ 질문 단계별 준비물 승인 접수 따라', 'route', None, '교육·안내 — 차근차근 읽히게'),
     'talk':     ('비전 이야기 왜 생각 미래 변화 의미 가치 함께 꿈 도전 질문 여정', 'keynote', None, '강연 — 한 장 한 메시지'),
     'demo':     ('시연 화면 서비스 앱 사용자 클릭 메뉴 대시보드 인터페이스 체험 데모', 'glass', None, '시연 — 짚어 가며 설명'),
     'personal': ('자기소개 지원 면접 경력 역량 저는 나는 포트폴리오 이력', 'stage', None, '개인 발표 — 나를 중심에'),

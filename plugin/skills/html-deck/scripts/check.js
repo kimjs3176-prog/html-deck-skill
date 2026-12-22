@@ -148,12 +148,13 @@ const url = q => pathToFileURL(file).href + q;
       /* 본문이 제목을 침범하거나, 화면이 비어 보이는지 */
       const tt = s.querySelector(':scope > .title'), bd = s.querySelector(':scope > .bd');
       if (tt && bd) {
-        const K = document.getElementById('stage').getBoundingClientRect().width / 1920, line = tt.getBoundingClientRect().bottom;
+        const K = document.getElementById('stage').getBoundingClientRect().width / 1920, TT = tt.getBoundingClientRect(), line = TT.bottom;
         let top = Infinity, bot = -Infinity;
         bd.querySelectorAll('*').forEach(el => {
           if (el.closest('.more,.mdot,.halo') || (el.ownerSVGElement && !el.closest('.pi'))) return;
           const q = el.getBoundingClientRect(); if (q.width < 2 || q.height < 2) return;
-          top = Math.min(top, q.top); bot = Math.max(bot, q.bottom);
+          if (q.left < TT.right && q.right > TT.left) top = Math.min(top, q.top);   /* 제목 옆 단(목차 노선도 등)은 침범이 아님 */
+          bot = Math.max(bot, q.bottom);
         });
         if (top < line - 2 * K) out.push(['제목 침범', `본문이 제목 아래선보다 ${Math.round((line - top) / K)}px 위에서 시작`]);
         const share = (bot - top) / bd.getBoundingClientRect().height;

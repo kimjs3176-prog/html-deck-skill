@@ -371,6 +371,87 @@ html.nomenu #hud { display: none; }
 .ig-versus .vs.r span { color: var(--ac1); }
 .ig-versus .vs.l span { color: var(--mute); }
 /* 2x2 매트릭스 */
+/* 계단: 칸마다 높아지고 마지막 칸에 깃발 */
+.ig-stairs { display: grid; grid-template-columns: repeat(var(--n), 1fr); align-items: end; height: 660px; }
+.ig-stairs .sr { position: relative; display: flex; flex-direction: column; justify-content: flex-end; height: 100%; }
+.ig-stairs .sl { padding: 0 18px 18px 4px; }
+.ig-stairs .sl b { display: block; font-size: 58px; font-weight: 900; line-height: 1; color: var(--ac1); }
+.ig-stairs .sl h3 { font-size: 31px; font-weight: 800; line-height: 1.25; margin-top: 8px; color: var(--ink-strong, var(--ink)); }
+.ig-stairs .sl p { font-size: 23px; line-height: 1.45; margin-top: 6px; color: var(--ink); }
+.ig-stairs .sb { position: relative; height: calc(var(--h) * 390px); background: color-mix(in srgb, var(--ac1) calc(22% + var(--m) * .78), var(--bg)); border-top: 4px solid var(--ac1); }
+.ig-stairs .sr.hot .sb { background: var(--ac1); }
+.ig-stairs .fl { position: absolute; right: 24px; bottom: 100%; width: 60px; height: 90px; overflow: visible; fill: none; stroke: var(--ink); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+.ig-stairs .fl .f { fill: var(--ac2); }
+.ig-stairs .sr:last-child .sl { padding-right: 96px; }
+/* 갈래길 */
+.ig-branch { position: relative; width: 1620px; height: 640px; margin: 0 auto; }
+.ig-branch svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.ig-branch svg path { fill: none; stroke: var(--ac1); stroke-width: 5; stroke-linecap: round; }
+.ig-branch .bn, .ig-branch .bq, .ig-branch .be, .ig-branch .bl, .ig-branch .bt { position: absolute; }
+.ig-branch .bn { transform: translate(-50%, -50%); text-align: center; padding: 22px 20px; border-radius: 20px; background: var(--node, color-mix(in srgb, var(--ink) 6%, var(--bg))); border: 3px solid var(--ac1); box-shadow: var(--card-shadow); }
+.ig-branch h3 { font-size: 28px; font-weight: 800; line-height: 1.25; color: var(--ink-strong, var(--ink)); }
+.ig-branch .bn p { font-size: 21px; color: var(--ink2); margin-top: 6px; line-height: 1.4; }
+.ig-branch .bn.hot { background: var(--ac1); }
+.ig-branch .bn.hot h3 { color: var(--on-ac); }
+.ig-branch .bq { height: 212px; margin: -106px 0 0 -106px; display: flex; align-items: center; justify-content: center; text-align: center; }
+.ig-branch .bq i { position: absolute; inset: 30px; rotate: 45deg; border-radius: 16px; background: var(--node, color-mix(in srgb, var(--ink) 6%, var(--bg))); border: 4px solid var(--ac1); }
+.ig-branch .bq h3 { position: relative; width: 150px; font-size: 26px; }
+.ig-branch .be { height: 200px; margin: -100px 0 0 -100px; border-radius: 50%; background: var(--ac1); display: flex; align-items: center; justify-content: center; text-align: center; padding: 20px; }
+.ig-branch .be h3 { color: var(--on-ac); font-size: 34px; font-weight: 900; }
+.ig-branch .bl { transform: translate(-50%, -50%); font-size: 34px; font-weight: 900; color: var(--ac1); text-align: center; }
+.ig-branch .bt { transform: translateX(-50%); font-size: 23px; line-height: 1.45; color: var(--ink2); }
+/* 역할 레인 */
+.ig-lanes .lh, .ig-lanes .lr { display: grid; grid-template-columns: 220px repeat(var(--n), 1fr); }
+.ig-lanes .lc { position: relative; text-align: center; padding: 0 10px; font-size: 27px; font-weight: 800; line-height: 1.3; color: var(--ink); }
+.ig-lanes .lh { padding-bottom: 20px; align-items: end; }
+.ig-lanes .lh b { display: flex; align-items: center; justify-content: center; width: 52px; height: 52px; margin: 0 auto 10px; border-radius: 50%; background: var(--ac1); color: var(--on-ac); font-size: 25px; font-weight: 900; }
+.ig-lanes .lr { min-height: 104px; border-top: 2px dashed var(--line2); align-items: stretch; }
+.ig-lanes .ln { align-self: center; justify-self: start; font-size: 26px; font-weight: 800; padding: 8px 20px; border-radius: 999px; border: 2px solid var(--ac1); color: var(--ink); background: var(--card); white-space: nowrap; }
+.ig-lanes .lr.hot .ln { background: var(--ac1); color: var(--on-ac); }
+.ig-lanes .lr .lc { padding: 22px 8px 14px; }
+.ig-lanes .lr .lc i { display: block; width: 22px; height: 22px; margin: 0 auto 8px; border-radius: 50%; border: 5px solid var(--ac1); background: var(--bg); }
+.ig-lanes .lr.hot .lc i { background: var(--ac1); }
+.ig-lanes .lc p { font-size: 24px; font-weight: 600; line-height: 1.38; color: var(--ink2); }
+/* 해부도 */
+.ig-parts { position: relative; width: 1620px; height: 660px; margin: 0 auto; }
+.ig-parts svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.ig-parts svg path { fill: none; stroke: var(--ac1); stroke-width: 3; stroke-linecap: round; opacity: .8; }
+.ig-parts .ad { position: absolute; left: 40px; top: 0; width: 520px; height: 660px; padding: 0 24px 24px; border-radius: 20px; background: var(--card); border: 2px solid var(--card-line); box-shadow: var(--card-shadow); display: flex; flex-direction: column; }
+.ig-parts .ad h4 { flex: none; height: 96px; line-height: 96px; font-size: 28px; font-weight: 800; color: var(--ink-strong, var(--ink)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ig-parts .ap { flex: 1; min-height: 0; margin: 5px 0; display: flex; align-items: center; gap: 16px; padding: 0 18px; border-radius: 12px; border: 2px solid var(--line2); background: var(--chip); font-size: 25px; font-weight: 800; color: var(--ink); white-space: nowrap; }
+.ig-parts .ap b { flex: none; width: 38px; height: 38px; border-radius: 50%; background: var(--ac1); color: var(--on-ac); display: flex; align-items: center; justify-content: center; font-size: 21px; font-weight: 900; }
+.ig-parts .ap.hot { border-color: var(--ac1); background: var(--glow); }
+.ig-parts .as { position: absolute; left: 740px; right: 0; top: 0; height: 660px; display: grid; grid-template-rows: repeat(var(--n), 1fr); }
+.ig-parts .an { display: flex; align-items: center; gap: 24px; min-height: 0; }
+.ig-parts .an > b { flex: none; width: 48px; font-size: 44px; font-weight: 900; line-height: 1; color: var(--ac1); }
+.ig-parts .an h3 { font-size: 30px; font-weight: 800; line-height: 1.25; color: var(--ink-strong, var(--ink)); }
+.ig-parts .ah { display: flex; align-items: center; gap: 14px; }
+.ig-parts .an em { flex: none; padding: 3px 13px; border-radius: 999px; font-style: normal; font-size: 19px; font-weight: 800; color: var(--ink); border: 2px solid var(--ac1); }
+.ig-parts .an p { font-size: 23px; line-height: 1.4; color: var(--ink2); margin-top: 2px; }
+/* 화면 따라 하기(screen) */
+.screen { display: grid; grid-template-columns: 1120px 1fr; gap: 56px; align-items: stretch; }
+.screen .win { border-radius: 20px; overflow: hidden; background: #fff; border: 4px solid var(--win-line, var(--line2)); box-shadow: var(--win-shadow, var(--card-shadow)); }
+.screen .bar { height: 48px; display: flex; align-items: center; gap: 9px; padding: 0 18px; background: #ECEEF1; border-bottom: 1px solid #D5D9DF; }
+.screen .bar i { width: 14px; height: 14px; border-radius: 50%; background: #C3C9D1; }
+.screen .bar span { flex: 1; margin-left: 12px; height: 30px; line-height: 30px; padding: 0 16px; border-radius: 9px; background: #fff; font-size: 18px; color: #4A5261; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.screen .view { position: relative; line-height: 0; }
+.screen .view img { width: 100%; max-height: 600px; object-fit: cover; object-position: top; }
+.screen .ph { height: 560px; line-height: 1.5; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 22px; color: #5B6470; background: repeating-linear-gradient(45deg, #F3F5F7 0 14px, #E9ECEF 14px 28px); }
+.screen .ph b { font-size: 30px; color: #2A313B; }
+.screen .wf { height: 560px; padding: 0 60px; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: 64px 130px 40px 40px 1fr; gap: 22px 26px; padding-bottom: 44px; }
+.screen .wf u { grid-column: 1 / -1; background: #EDF0F3; border-radius: 10px; }
+.screen .wf .n { margin: 0 -60px; border-radius: 0; background: #F6F7F9; border-bottom: 1px solid #E3E7EB; }
+.screen .wf .h { background: #E1E6EB; }
+.screen .wf .b { grid-column: auto; }
+.screen .pin { position: absolute; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%; display: flex; align-items: center; justify-content: center; line-height: 1; font-size: 26px; font-weight: 900; color: var(--on-ac); background: var(--ac1); border: 4px solid #fff; box-shadow: 0 0 0 3px var(--ac1), 0 10px 24px rgba(0, 0, 0, .3); }
+.screen .how { display: flex; flex-direction: column; justify-content: space-between; gap: 28px; }
+.screen ol { list-style: none; margin: 0; padding: 0; }
+.screen li { position: relative; display: flex; gap: 18px; padding: 15px 0; font-size: 26px; line-height: 1.45; color: var(--ink2); }
+.screen li > b { flex: none; width: 42px; height: 42px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 900; color: var(--on-ac); background: var(--ac1); }
+.screen li.hot { color: var(--ink-strong, var(--ink)); font-weight: 800; }
+.screen .tip { padding: 26px 30px 28px; border-radius: 20px; background: var(--tip, var(--chip)); border: 1px solid var(--line); }
+.screen .tip h3 { font-size: 27px; font-weight: 800; color: var(--tip-ink, var(--ac1)); }
+.screen .tip p { font-size: 23px; line-height: 1.5; margin-top: 8px; color: var(--tip-text, var(--ink2)); }
 .ig-matrix { display: grid; grid-template-columns: 60px 1fr; grid-template-rows: 1fr 54px; gap: 10px; width: 1400px; margin: 0 auto; }
 .ig-matrix .mx { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; grid-column: 2; }
 .ig-matrix .mx .card.deck { padding: 30px 36px 32px; }

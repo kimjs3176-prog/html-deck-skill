@@ -94,7 +94,7 @@ $ python3 scripts/draft.py examples/draft-sample.md --outline
 
 <p align="center"><img src="docs/previews/draft-classic.jpg" alt="초안(draft-sample.md)을 그대로 구조화해 만든 14장 — classic 테마" width="100%"></p>
 
-## 2. 인포그래픽 7종
+## 2. 인포그래픽 11종
 
 | `type` | 이럴 때 | 움직임 |
 |---|---|---|
@@ -105,13 +105,18 @@ $ python3 scripts/draft.py examples/draft-sample.md --outline
 | `pyramid` | 바탕에서 위로 쌓이는 효과 | 층이 차례로 |
 | `versus` | 기존 대비 새 방식 수치 | 가운데에서 양쪽으로 막대 |
 | `matrix` | 효과×난이도 같은 두 기준의 네 칸 | 칸이 튀어나옴 |
+| `lanes` | 누가(줄) × 언제(칸) 무엇을 하나 | 역할 이름표 뒤로 할 일이 점으로 |
+| `branch` | 조건에 따라 갈라지는 처리 | 물음에서 갈래 선이 뻗음 |
+| `stairs` | 끝까지 차근차근 오르는 순서 | 칸이 하나씩 높아지고 끝에 깃발 |
+| `parts` | 신청서·문서·물건의 부분별 풀이 | 부분마다 선이 그어지며 풀이 |
 
-여기에 세 레이아웃이 더 있습니다.
+여기에 네 레이아웃이 더 있습니다.
 - `big`: 한 장에 아주 큰 숫자 하나
 - `spotlight`: 제품 그림과 사양 공개
 - `table`: 비교표(✓/—, 추천 열 강조)
+- `screen`: 화면 그림 위에 누를 곳 번호, 옆에 순서(이용 방법 안내)
 
-## 3. 테마 19종
+## 3. 테마 20종
 
 같은 예시 원고(`examples/showcase.yaml`, `examples/sample.yaml`)를 테마만 바꿔 만들었습니다.
 
@@ -135,7 +140,7 @@ $ python3 scripts/draft.py examples/draft-sample.md --outline
 <tr><td><b>breeze</b> 맑은 유리 · 밝음<br><sub>흰 바탕에 번지는 연둣빛·하늘빛, 반투명한 단원 메뉴 막대, 둥근 흰 카드. 표지는 겹친 문서와 물방울, 마무리는 어두운 숲빛. 서비스·제도 소개, 신청 안내</sub><br><img src="docs/previews/showcase-breeze.jpg"></td>
 <td><b>motion</b> 카메라 워크 · 어두움<br><sub>먹빛 바탕의 모션그래픽형. 조리개가 열리는 표지, 장마다 다가가고 물러나는 카메라, 색 띠가 쓸고 가는 구분 장, 선이 터지는 큰 숫자. 행사 오프닝, 성과·홍보 발표. 채워 쓰는 원고는 <code>examples/motion.yaml</code></sub><br><img src="docs/previews/motion-motion.jpg"></td></tr>
 <tr><td><b>maker</b> 작성 과정 · 밝음<br><sub>슬라이드가 눈앞에서 만들어지는 연출. 마우스 커서가 도형·카드·차트를 끌어서 그리고, 글은 자판으로 한 글자씩 타이핑. 기획 과정 설명, 교육·워크숍. 채워 쓰는 원고는 <code>examples/maker.yaml</code></sub><br><img src="docs/previews/maker-maker.jpg"></td>
-<td></td></tr>
+<td><b>route</b> 길 안내 지도 · 밝음<br><sub>크림색 종이 지도와 등고선, 굵은 제목. 초록 면 위 점선 길에서 구분 장이 정류장이 되고 표식이 걸어감. 목차는 노선도, 단계는 굽이치는 길. 업무 절차·이용 방법 안내, 실습 교육. 채워 쓰는 원고는 <code>examples/route.yaml</code></sub><br><img src="docs/previews/route-route.jpg"></td></tr>
 </table>
 
 ### 모든 테마에 공통
@@ -177,9 +182,9 @@ slides:
 
 - **글자 표시:** `==강조==`, `**굵게**`, `\n` 줄바꿈을 씁니다.
 - **발표자 메모:** 모든 장에 `notes:`를 붙일 수 있습니다.
-- **더 보기:** 전체 형식은 [`references/WRITING.md`](plugin/skills/html-deck/references/WRITING.md)에 있습니다. 예시 원고는 [`sample.yaml`](plugin/skills/html-deck/examples/sample.yaml)(16장)과 [`showcase.yaml`](plugin/skills/html-deck/examples/showcase.yaml)(17장)입니다.
+- **더 보기:** 전체 형식은 [`references/WRITING.md`](plugin/skills/html-deck/references/WRITING.md)에 있습니다. 예시 원고는 [`sample.yaml`](plugin/skills/html-deck/examples/sample.yaml)(16장)과 [`showcase.yaml`](plugin/skills/html-deck/examples/showcase.yaml)(22장)입니다.
 
-## 레이아웃 21종
+## 레이아웃 22종
 
 | 레이아웃 | 쓰는 곳 |
 |---|---|
@@ -188,8 +193,8 @@ slides:
 | `agenda` | 목차. 지금 다룰 항목만 진하게 할 수 있음 |
 | `cards` `steps` `compare` `plan` | 특장점 카드, 경과 타임라인, 기존 → 개선, 계획 열 |
 | `stats` `chart` `table` | 큰 숫자 + 막대, ECharts 차트, 비교표 |
-| `infographic` | 위 7종 |
-| `photos` `spotlight` | 사진 1~4장, 제품 공개(가운데 그림 + 양옆 사양) |
+| `infographic` | 위 11종 |
+| `photos` `spotlight` `screen` | 사진 1~4장, 제품 공개(가운데 그림 + 양옆 사양), 화면 따라 하기(번호 + 순서) |
 | `search` `network` `embed` | 검색 장면, D3 관계도, Lottie·Spline |
 | `org` | 기관 소개: 건물 사진을 보고 적은 규모(층수·폭·유리·지붕·옆 동)로 3D 건물이 기초부터 지어지고, 끝나면 끌어서 360° 항공 시점 |
 

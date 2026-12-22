@@ -27,10 +27,10 @@ except ImportError:  # pragma: no cover
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ENGINE, VENDOR, THEMES = (os.path.join(ROOT, d) for d in ('engine', 'vendor', 'themes'))
-THEME_NAMES = ['stage', 'keynote', 'launch', 'glass', 'zoom', 'classic', 'briefing', 'grid', 'data', 'editorial', 'tree', 'treelite', 'field', 'orbit', 'voyage', 'breeze', 'motion', 'maker', 'basic']
+THEME_NAMES = ['stage', 'keynote', 'launch', 'glass', 'zoom', 'classic', 'briefing', 'grid', 'data', 'editorial', 'tree', 'treelite', 'field', 'orbit', 'voyage', 'breeze', 'motion', 'maker', 'route', 'basic']
 HOVER = ('off', 'light', 'full')
 LAYOUTS = ['cover', 'section', 'question', 'big', 'agenda', 'cards', 'steps', 'compare', 'stats', 'chart', 'table',
-           'infographic', 'photos', 'spotlight', 'search', 'network', 'plan', 'quote', 'ending', 'embed', 'org']
+           'infographic', 'photos', 'screen', 'spotlight', 'search', 'network', 'plan', 'quote', 'ending', 'embed', 'org']
 
 
 class DeckError(Exception):
@@ -547,6 +547,32 @@ def L_photos(s, c):
     return head(s) + bd(grid) + note(s, 2)
 
 
+def L_screen(s, c):
+    """화면 따라 하기: 브라우저(또는 앱) 화면 그림 위에 누를 곳 번호, 옆에 순서, 아래에 요령."""
+    pins = s.get('steps') or []
+    if not 1 <= len(pins) <= 6:
+        raise DeckError('screen: steps(따라 할 순서) 1~6개 (text, x, y)')
+    d = image_data(s.get('image'), c.base, c.warn)
+    img = f'<img src="{d}" alt="{attr(s.get("caption") or s.get("title"))}">' if d else (
+        f'<div class="ph"><b>화면</b>{attr(os.path.basename(str(s["image"])))}</div>' if s.get('image') else
+        '<div class="wf" aria-hidden="true"><u class="n"></u><u class="h"></u><u></u><u></u><u class="b"></u><u class="b"></u><u class="b"></u></div>')
+    marks, lis = '', ''
+    for j, x in enumerate(pins, 1):
+        x = x if isinstance(x, dict) else {'text': x}
+        if x.get('x') is not None and x.get('y') is not None:
+            px, py = _parse_float(x['x'], 'screen: x 는 0~100'), _parse_float(x['y'], 'screen: y 는 0~100')
+            if not (0 <= px <= 100 and 0 <= py <= 100):
+                raise DeckError('screen: x·y 는 그림 안의 자리(왼쪽 위에서 %, 0~100)')
+            marks += f'<b class="pin{" hot" if x.get("hot") else ""}" style="left:{px:g}%;top:{py:g}%"{A("pop", 1, None, .18)}>{j}</b>'
+        mc, mh = more(x)
+        lis += f'<li class="{("hot" if x.get("hot") else "") + mc}"{A("left", 1, None, .1)}><b>{j}</b><span>{rt(x.get("text") or x.get("title"))}</span>{mh}</li>'
+    bar = f'<div class="bar"><i></i><i></i><i></i><span>{rt(s.get("url") or "", False)}</span></div>'
+    tip = s.get('tip')
+    tip = tip if isinstance(tip, dict) else {'text': tip} if tip else None
+    t = f'<div class="tip"{A("up", 2)}><h3>{rt(tip.get("title") or "알아두기", False)}</h3><p>{rt(tip.get("text"))}</p></div>' if tip else ''
+    return head(s) + bd(f'<div class="screen"><div class="win"{A("up")}>{bar}<div class="view">{img}{marks}</div></div><div class="how"><ol>{lis}</ol>{t}</div></div>') + note(s, 3)
+
+
 def L_search(s, c):
     r = s.get('result') or {}
     rows = ''
@@ -801,7 +827,101 @@ def ig_matrix(s, c):
     return f'<div class="ig-matrix">{yl}<div class="mx">{cells}</div>{xl}</div>'
 
 
-IG = {'ratio': ig_ratio, 'rings': ig_rings, 'funnel': ig_funnel, 'cycle': ig_cycle, 'pyramid': ig_pyramid, 'versus': ig_versus, 'matrix': ig_matrix}
+def _dicts(it):
+    return [x if isinstance(x, dict) else {'title': x} for x in it]
+
+
+def ig_stairs(s, c):
+    """계단: 한 칸씩 올라가 마지막 칸에 깃발. 순서가 있고 뒤로 갈수록 완성에 가까워지는 일."""
+    it = _dicts(s.get('items') or [])
+    if not 3 <= len(it) <= 6:
+        raise DeckError('infographic stairs: items 3~6개 (낮은 칸 → 높은 칸)')
+    n, out = len(it), ''
+    for j, x in enumerate(it):
+        mc, mh = more(x)
+        flag = '<svg class="fl" viewBox="0 0 60 90"><path d="M8 90V6"/><path class="f" d="M8 8l46 17L8 42z"/></svg>' if j == n - 1 else ''
+        out += (f'<div class="sr{" hot" if x.get("hot") else ""}{mc}" style="--h:{.2 + .8 * j / (n - 1):.3f};--m:{round(100 * j / (n - 1))}%">'
+                f'<div class="sl"{A("up", 1, None, .16)}><b>{j + 1}</b><h3>{rt(x.get("title"))}</h3>' + (f'<p>{rt(x.get("text"))}</p>' if x.get('text') else '')
+                + f'</div><div class="sb"{A("up", 1, None, .16)}>{flag}</div>{mh}</div>')
+    return f'<div class="ig-stairs" style="--n:{n}">{out}</div>'
+
+
+def ig_branch(s, c):
+    """갈래길: 시작 → 물음 → 갈래 2~4개(각 0~2단계) → 끝."""
+    ps = s.get('paths') or []
+    if not 2 <= len(ps) <= 4 or not all(isinstance(p, dict) for p in ps) or not s.get('ask'):
+        raise DeckError('infographic branch: ask(물음)와 paths 2~4개 (label, steps, text)')
+    W, H, n = 1620, 640, len(ps)
+    start, end = s.get('start'), s.get('end')
+    qx, x0, x1, cy = (400 if start else 150), (590 if start else 340), (1370 if end else W - 20), H / 2
+    ys = [H * (j + .5) / n for j in range(n)]
+    lines, boxes = '', ''
+    at = lambda x, y, w: f'left:{x / W * 100:.2f}%;top:{y / H * 100:.2f}%;width:{w}px'   # noqa: E731
+    if start:
+        x = start if isinstance(start, dict) else {'title': start}
+        lines += f'<path d="M230 {cy}H{qx - 100}"/>'
+        boxes += f'<div class="bn s" style="{at(120, cy, 236)}"{A("pop")}><h3>{rt(x.get("title"))}</h3>' + (f'<p>{rt(x["text"])}</p>' if x.get('text') else '') + '</div>'
+    boxes += f'<div class="bq" style="{at(qx, cy, 212)}"{A("pop")}><i></i><h3>{rt(s["ask"])}</h3></div>'
+    for j, p in enumerate(ps):
+        y, st = ys[j], p.get('steps') or []
+        st = _dicts(st if isinstance(st, list) else [st])
+        if not 1 <= len(st) <= 2:
+            raise DeckError('infographic branch: 갈래마다 steps 1~2개')
+        lines += f'<path d="M{qx + 100} {cy}C{qx + 160} {cy} {x0 - 60} {y} {x0} {y}H{x1 - (110 if end else 0)}' + (f'C{x1 - 50} {y} {x1 - 40} {cy} {x1 + 20} {cy}' if end else '') + '"/>'
+        w = 280 if len(st) == 2 else 420
+        for k, x in enumerate(st):
+            cx = x0 + 60 + w / 2 + k * (w + 36)
+            mc, mh = more(x)
+            boxes += f'<div class="bn{" hot" if x.get("hot") or p.get("hot") else ""}{mc}" style="{at(cx, y, w)}"{A("up", 1, None, .12)}><h3>{rt(x.get("title"))}</h3>{mh}</div>'
+        if p.get('label'):
+            boxes += f'<b class="bl" style="{at(x0 + 24, y - 40, 60)}"{A("fade", 1)}>{rt(p["label"], False)}</b>'
+        if p.get('text'):
+            boxes += f'<p class="bt" style="{at(x0 + 60 + 350, y + 66, 700)}"{A("fade", 1)}>{rt(p["text"])}</p>'
+    if end:
+        boxes += f'<div class="be" style="{at(x1 + 110, cy, 200)}"{A("pop", 2)}><h3>{rt(end)}</h3></div>'
+    return f'<div class="ig-branch"><svg viewBox="0 0 {W} {H}" preserveAspectRatio="none"{A("draw", 1)}>{lines}</svg>{boxes}</div>'
+
+
+def ig_lanes(s, c):
+    """역할 레인: 누가(줄) × 언제(칸) 무엇을 하나."""
+    cols, rows = s.get('cols') or [], s.get('rows') or []
+    if not 2 <= len(cols) <= 7 or not 2 <= len(rows) <= 5:
+        raise DeckError('infographic lanes: cols 2~7개, rows 2~5줄 (name, cells)')
+    out = f'<div class="lh"{A("fade", 1)}><span></span>' + ''.join(f'<div class="lc"><b>{j + 1}</b>{rt(x)}</div>' for j, x in enumerate(cols)) + '</div>'
+    for j, r in enumerate(rows):
+        cells = r.get('cells') if isinstance(r, dict) else None
+        if isinstance(cells, dict):                    # {3: 글} — 칸 번호(1부터)로 쓴 꼴
+            cells = {_parse_int(k, 0, 'lanes: cells 의 열쇠는 칸 번호'): v for k, v in cells.items()}
+            if any(not 1 <= k <= len(cols) for k in cells):
+                raise DeckError(f'lanes: 칸 번호는 1~{len(cols)}')
+            cells = [cells.get(k + 1) for k in range(len(cols))]
+        if not isinstance(cells, list) or len(cells) > len(cols):
+            raise DeckError(f'lanes {j + 1}줄: cells 는 칸 {len(cols)}개 이하의 목록이거나 {{칸 번호: 글}}')
+        tds = ''.join(f'<div class="lc{" on" if v else ""}">' + (f'<i{A("pop", 1, None, .05)}></i><p{A("fade", 1, None, .02)}>{rt(v)}</p>' if v else '') + '</div>' for v in cells + [None] * (len(cols) - len(cells)))
+        out += f'<div class="lr l{j + 1}{" hot" if r.get("hot") else ""}"><div class="ln"{A("left", 1, None, .05)}>{rt(r.get("name"), False)}</div>{tds}</div>'
+    return f'<div class="ig-lanes" style="--n:{len(cols)}">{out}</div>'
+
+
+def ig_parts(s, c):
+    """해부도: 왼쪽 문서(또는 물건)의 부분마다 선을 그어 오른쪽에 풀이."""
+    it = _dicts(s.get('items') or [])
+    if not 3 <= len(it) <= 8:
+        raise DeckError('infographic parts: items 3~8개 (title, text, badge)')
+    n, H, W = len(it), 660, 1620
+    top, step = 96, (H - 96 - 24) / n
+    lines = ''.join(f'<path d="M560 {top + step * (j + .5):.0f}C640 {top + step * (j + .5):.0f} 640 {H * (j + .5) / n:.0f} 720 {H * (j + .5) / n:.0f}"/>' for j in range(n))
+    strips = ''.join(f'<div class="ap{" hot" if x.get("hot") else ""}"{A("left", 1, None, .08)}><b>{j + 1}</b><span>{rt(x.get("title"), False)}</span></div>' for j, x in enumerate(it))
+    anns = ''
+    for j, x in enumerate(it):
+        mc, mh = more(x)
+        anns += (f'<div class="an{mc}"{A("up", 2, None, .08)}><b>{j + 1}</b><div><div class="ah"><h3>{rt(x.get("title"))}</h3>' + (f'<em>{rt(x["badge"], False)}</em>' if x.get('badge') else '') + '</div>'
+                 + (f'<p>{rt(x["text"])}</p>' if x.get('text') else '') + f'</div>{mh}</div>')
+    return (f'<div class="ig-parts" style="--n:{n}"><svg viewBox="0 0 {W} {H}" preserveAspectRatio="none"{A("draw", 1)}>{lines}</svg>'
+            f'<div class="ad"{A("up")}><h4>{rt(s.get("doc") or "구성", False)}</h4>{strips}</div><div class="as">{anns}</div></div>')
+
+
+IG = {'ratio': ig_ratio, 'rings': ig_rings, 'funnel': ig_funnel, 'cycle': ig_cycle, 'pyramid': ig_pyramid, 'versus': ig_versus, 'matrix': ig_matrix,
+      'stairs': ig_stairs, 'branch': ig_branch, 'lanes': ig_lanes, 'parts': ig_parts}
 
 
 def L_infographic(s, c):
@@ -810,7 +930,7 @@ def L_infographic(s, c):
         raise DeckError(f'infographic.type 은 {" · ".join(IG)} 중 하나')
     g = IG[kind](s, c)
     side = side_list(s, 3)
-    if side and kind not in ('versus', 'cycle'):
+    if side and kind not in ('versus', 'cycle', 'stairs', 'branch', 'lanes', 'parts'):
         return head(s) + bd(f'<div class="split" style="--cols:1.5fr 1fr">{g}{side}</div>') + note(s, 4)
     return head(s) + bd(g) + note(s, 4)
 

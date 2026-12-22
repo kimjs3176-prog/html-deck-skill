@@ -366,6 +366,20 @@
     set(1);
   }
 
+  /* 마지막 두 어절은 빌드가 붙임 칸(nbsp)으로 묶는다. 칸이 좁아 그 묶음이 한 줄에 안 들어가면 낱말 가운데가 갈라지므로 풀어 준다 */
+  const NB = String.fromCharCode(160);
+  function unglue(s) {
+    $$('.title, .lead, blockquote, .note', s).forEach(el => {
+      if (!el.textContent.includes(NB)) return;
+      el.style.overflowWrap = 'normal';
+      const over = el.scrollWidth > el.clientWidth + 1;
+      el.style.overflowWrap = '';
+      if (!over) return;
+      const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      while (w.nextNode()) w.currentNode.data = w.currentNode.data.split(NB).join(' ');
+    });
+  }
+
   /* ---------- 장마다 타임라인 ---------- */
   const tls = [];
   function build(i) {
@@ -724,7 +738,7 @@
   }
   function boot() {
     if (PRES) return;
-    slides.forEach(fitBody);
+    slides.forEach(unglue); slides.forEach(fitBody);
     MODE === 'present' ? startPresent() : startScroll();
   }
   (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(() => requestAnimationFrame(boot));

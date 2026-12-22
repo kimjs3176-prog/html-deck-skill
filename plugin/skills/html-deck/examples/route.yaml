@@ -1,0 +1,118 @@
+# 길 안내 지도 — 글·숫자만 바꿔 쓰는 기본 템플릿 (업무 절차·이용 방법 안내, 실습 교육)
+# 장을 빼거나 늘려도 됩니다. section(구분 장) 하나가 지도 위의 정류장 하나가 됩니다.
+# 화면 그림은 image: 에 파일 경로를 넣고, 누를 곳은 steps 의 x·y(왼쪽 위에서 %)로 찍습니다. 그림이 없으면 빈 화면 틀이 보입니다.
+title: 안내서 제목
+theme: route
+slides:
+  - layout: cover
+    kicker: 부서 또는 서비스 이름
+    title: "업무 이름\n==하는 일==\n안내서"
+    lead: "어디서 시작해 어디까지 가는지\n한두 줄로 적습니다."
+    notes: 이 안내서를 누가, 언제 쓰는지 먼저 말합니다.
+
+  - layout: agenda
+    kicker: 차례
+    title: "오늘의\n경로"
+    lead: 순서대로 따라가면 끝나는 길입니다.
+    items:
+      - {title: 한눈에 보기, text: 전체 흐름과 맡은 일}
+      - {title: 직접 해 보기, text: 화면을 보며 따라 하기}
+      - {title: 갈림길과 마무리, text: 경우에 따라 달라지는 처리}
+
+  - layout: section
+    no: "1"
+    title: 한눈에 보기
+    lead: 전체 흐름과 맡은 일
+
+  - layout: infographic
+    type: cycle
+    kicker: 서비스 개요
+    title: "시작에서 끝까지, ==한 바퀴=="
+    center: "서비스\n이름"
+    items:
+      - {title: 첫 단계, text: 무엇을 하는 단계인지 한 줄}
+      - {title: 둘째 단계, text: 누가 확인하는지 한 줄, hot: true}
+      - {title: 셋째 단계, text: 무엇이 남는지 한 줄}
+      - {title: 넷째 단계, text: 다음으로 이어지는 일 한 줄}
+
+  - layout: steps
+    kicker: 전체 절차
+    title: "처음부터 끝까지 ==다섯 정류장=="
+    items:
+      - {when: 신청자, title: 신청, text: 필요한 정보 입력}
+      - {when: 담당자, title: 접수, text: 내용 확인}
+      - {when: 검토자, title: 검토, text: 의견 남기기, hot: true}
+      - {when: 담당자, title: 승인, text: 결과 알리기}
+      - {when: 함께, title: 마무리, text: 결과 등록}
+
+  - layout: infographic
+    type: lanes
+    kicker: 역할별 업무
+    title: "누가, 어느 정류장에서 ==움직이나=="
+    cols: [신청, 접수, 검토, 승인, 마무리]
+    rows:
+      - {name: 신청자, cells: {1: 신청서 작성, 5: 결과 확인}}
+      - {name: 담당자, hot: true, cells: {2: 내용 확인, 4: 승인·반려, 5: 결과 등록}}
+      - {name: 검토자, cells: {3: 검토 의견}}
+      - {name: 시스템, cells: {1: 접수 번호 발급, 4: 결과 알림}}
+
+  - layout: section
+    no: "2"
+    title: 직접 해 보기
+    lead: 화면을 보며 따라 하기
+
+  - layout: infographic
+    type: parts
+    kicker: 신청서 구성
+    title: "신청서 ==해부도=="
+    doc: 신청서
+    items:
+      - {title: 기본 정보, text: 자동으로 채워지는 칸입니다, badge: 자동}
+      - {title: 신청 내용, text: 무엇을 신청하는지 한두 문장으로 적습니다, badge: 필수, hot: true}
+      - {title: 기간과 금액, text: 시작일과 끝나는 날을 함께 고릅니다, badge: 필수}
+      - {title: 붙임 서류, text: 필요한 경우에만 올립니다}
+      - {title: 동의, text: 읽고 표시해야 제출할 수 있습니다, badge: 필수}
+
+  - layout: screen
+    kicker: 실습 ①
+    title: "화면에서 ==신청 시작하기=="
+    url: 서비스 주소
+    steps:
+      - {text: 위쪽 메뉴에서 신청을 누릅니다, x: 50, y: 6}
+      - {text: 안내를 읽고 아래로 내려갑니다, x: 30, y: 25}
+      - {text: "맞는 항목의 **신청하기**를 누릅니다", x: 50, y: 78, hot: true}
+    tip: {title: 알아두기, text: 자주 헷갈리는 점이나 준비물을 한두 줄로 적습니다.}
+
+  - layout: section
+    no: "3"
+    title: 갈림길과 마무리
+    lead: 경우에 따라 달라지는 처리
+
+  - layout: infographic
+    type: branch
+    kicker: 승인 처리
+    title: "승인은 ==세 갈래== 중 하나로"
+    start: {title: 승인 대기, text: 접수를 마친 상태}
+    ask: 검토가 필요한가?
+    paths:
+      - {label: A, steps: [바로 승인], text: 검토 없이 담당자가 처리합니다}
+      - {label: B, steps: [한 사람 검토], text: 검토자 한 사람의 의견을 받습니다}
+      - {label: C, steps: [첫째 검토, 둘째 검토], text: 두 사람이 차례로 봅니다, hot: true}
+    end: "승인\n완료"
+
+  - layout: infographic
+    type: stairs
+    kicker: 승인 이후
+    title: "마무리까지 ==다섯 계단=="
+    items:
+      - {title: 결과 확인, text: 알림에서 열기}
+      - {title: 서류 준비, text: 필요한 것만}
+      - {title: 내용 작성, text: 정해진 양식으로}
+      - {title: 함께 확인, text: 양쪽이 검토}
+      - {title: 완료, text: 보관하고 마침}
+
+  - layout: ending
+    kicker: 도착
+    title: "길 끝까지\n==함께 왔습니다=="
+    lead: 궁금한 점은 담당 부서로 물어봐 주세요.
+    thanks: 감사합니다
