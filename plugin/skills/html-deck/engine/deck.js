@@ -65,7 +65,8 @@
       if (!window.SplitText || el._split === false) return A.up(tl, el, t);
       if (!el._split) {
         el.dataset.br = el.querySelectorAll('br').length;
-        try { el._split = SplitText.create(el, { type: 'lines', mask: 'lines', linesClass: 'sl' }); }
+        /* reduceWhiteSpace:false — 기본값은 붙임 칸(nbsp)까지 보통 칸으로 바꿔 '외톨이 줄' 방지를 없앤다 */
+        try { el._split = SplitText.create(el, { type: 'lines', mask: 'lines', linesClass: 'sl', reduceWhiteSpace: false }); }
         catch (e) { el._split = false; return A.up(tl, el, t); }
       }
       tl.set(el, { autoAlpha: 1 }, t);
@@ -134,15 +135,23 @@
     A.draw = (tl, el, t) => {
       const paths = el.matches('path,line,polyline,circle') ? [el] : $$('path,line,polyline,circle', el);
       tl.set(el, { autoAlpha: 1 }, t);
-      paths.forEach(p => { p.style.strokeDasharray = ''; p.style.strokeDashoffset = ''; });
+      /* 화면 폭에 맞춰 늘인 선(non-scaling-stroke)은 점선 길이도 화면 기준이라 실제 폭만큼 늘려 잡고,
+         다 그리면 점선을 없애 선이 중간에 끊기지 않게 한다 */
+      const hide = () => paths.forEach(p => {
+        const svg = p.ownerSVGElement, vw = svg && svg.viewBox.baseVal.width, L0 = p.getTotalLength ? p.getTotalLength() : 600;
+        const L = L0 * (p.getAttribute('vector-effect') && vw ? Math.max(1, svg.clientWidth / vw) : 1);
+        p.style.strokeDasharray = L; p.style.strokeDashoffset = L;
+      });
+      const done = () => paths.forEach(p => { p.style.strokeDasharray = 'none'; p.style.strokeDashoffset = 0; });
       let inst = null;
       tl.call(() => {
         if (inst) inst.pause();
-        inst = anime({ targets: paths, strokeDashoffset: [anime.setDashoffset, 0], easing: 'easeInOutCubic', duration: 1300, delay: anime.stagger(90) });
+        hide();
+        inst = anime({ targets: paths, strokeDashoffset: 0, easing: 'easeInOutCubic', duration: 1300, delay: anime.stagger(90), complete: done });
       }, null, t);
-      tl.eventCallback('onReverseComplete', () => inst && inst.seek(0));
-      paths.forEach(p => { const L = p.getTotalLength ? p.getTotalLength() : 600; p.style.strokeDasharray = L; p.style.strokeDashoffset = L; });
-      el._finish = () => paths.forEach(p => { p.style.strokeDashoffset = 0; });
+      tl.eventCallback('onReverseComplete', () => { if (inst) { inst.pause(); hide(); } });
+      hide();
+      el._finish = () => { if (inst) inst.pause(); done(); };
       return tl.to({}, { duration: 1.3 + paths.length * .09 }, t);
     };
   }
@@ -268,6 +277,40 @@
     }
     sigP = p;
     tl.timeScale(SPEED);
+  }
+
+  /* ---------- 본문 크기 맞춤 ----------
+     내용이 적으면 본문을 키워 화면을 채우고, 넘치면 줄인다. 제목·여백은 그대로.
+     테마가 글자 크기를 바꿔도 비율이 유지되도록 본문 묶음 하나에 zoom 을 준다.
+     크기는 offset* (확대 전 값) × 배율로 재므로 무대 확대·축소와 무관하다. 원고의 fit: false 로 끔. */
+  const FIT_LAYOUTS = ['agenda', 'cards', 'steps', 'compare', 'stats', 'table', 'plan', 'infographic'];
+  const FIT_MAX = { airy: 1.4, normal: 1.3, dense: 1.15 }[document.documentElement.dataset.density] || 1.3;
+  function fitBody(s) {
+    if (CFG.fit === false || !FIT_LAYOUTS.includes(s.dataset.layout)) return;
+    const bd = $(':scope > .bd', s), el = bd && bd.firstElementChild;
+    if (!el) return;
+    const H = bd.clientHeight - parseFloat(getComputedStyle(bd).paddingTop), W = bd.clientWidth;
+    /* 키웠을 때 줄이 늘면 안 되는 짧은 글(제목·이름표·표 칸) */
+    const heads = $$('h3, .when, .k, .lbl, .td, .sk, .v, .vl, .vn', el);
+    const lines = () => heads.map(h => Math.round(h.scrollHeight / (parseFloat(getComputedStyle(h).lineHeight) || 1)));
+    const mt = parseFloat(getComputedStyle(el).marginTop) || 0;
+    const high = z => (Math.max(el.offsetHeight, el.scrollHeight) + mt) * z;
+    const wide = z => Math.max(el.offsetWidth, el.scrollWidth) * z;
+    /* 큰 숫자가 칸을 밀어 열 너비가 들쭉날쭉해지는지 */
+    const kids = Array.from(el.children).filter(c => c.matches('.numi, .card, .st, .rg'));
+    const uneven = () => { const w = kids.map(c => c.offsetWidth); return w.length ? Math.max(...w) - Math.min(...w) : 0; };
+    /* 단계 제목은 칸이 좁아 두 줄까지 허용 */
+    const base = lines().map((n, j) => heads[j].matches('.tline h3') ? Math.max(n, 2) : n), h1 = high(1), u1 = uneven();
+    const set = z => { el.style.zoom = z === 1 ? '' : z; };
+    if (h1 > H + 1) {
+      for (let z = .95; z >= .795; z -= .05) { set(+z.toFixed(2)); if (high(z) <= H) return; }
+      return;                                  /* 더 줄이면 못 읽으니 여기까지 — check.js 가 제목 침범·넘침으로 알림 */
+    }
+    for (let z = FIT_MAX; z > 1.01; z -= .05) {
+      set(+z.toFixed(2));
+      if (high(z) <= H * .86 && wide(z) <= W + 2 && uneven() <= u1 + 2 && lines().every((n, j) => n <= base[j])) return;
+    }
+    set(1);
   }
 
   /* ---------- 장마다 타임라인 ---------- */
@@ -485,6 +528,10 @@
     }
     if (MODE === 'print') { charts && slides.forEach(s => $$('[data-a=chart]', s).forEach(el => charts.play(el))); $$('[data-a=graph]').forEach(el => graphs.play(el)); }
   }
-  const boot = () => (PRES ? null : MODE === 'present' ? startPresent() : startScroll());
+  function boot() {
+    if (PRES) return;
+    slides.forEach(fitBody);
+    MODE === 'present' ? startPresent() : startScroll();
+  }
   (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(() => requestAnimationFrame(boot));
 })();

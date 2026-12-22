@@ -9,6 +9,7 @@
 """
 import argparse
 import base64
+import functools
 import math
 import html
 import io
@@ -604,13 +605,16 @@ def ig_ratio(s, c):
     if val is None or not 1 <= total <= 100 or not 0 <= val <= total:
         raise DeckError('infographic ratio: value(0~total) 와 total(1~100) 이 필요합니다')
     shape = PICTO.get(str(s.get('icon') or 'person'), PICTO['person'])
-    cols = 10 if total >= 10 else total
+    side = s.get('points') or s.get('text')
+    # 6~10개는 두 줄로 나눠 크게 (옆에 글이 있으면 자리가 좁으니 한 줄)
+    # 50개가 넘으면 20칸씩 (10칸이면 열 줄이 되어 화면을 넘침)
+    cols = 20 if total > 50 else min(total, 10) if side or total <= 5 or total > 10 else math.ceil(total / 2)
     gap = .03 if total <= 20 else (.012 if total <= 50 else .006)
     icons = ''.join(f'<svg class="pi{" on" if j < round(val) else ""}" viewBox="0 0 24 24"{A("pop", 1, None, gap)}>{shape}</svg>' for j in range(total))
     big = s.get('big') or f'{int(val) if val == int(val) else val}/{total}'
     stat = stat_value({'value': big, 'unit': s.get('unit')}).replace('data-a="count"', 'data-a="count" data-step="1"')
     lab = f'<div class="k">{rt(s.get("label"))}</div>' if s.get('label') else ''
-    return f'<div class="ig-ratio" style="--cols:{cols}"><div class="numi"{A("up", 1)}>{stat}{lab}</div><div class="picto">{icons}</div></div>'
+    return f'<div class="ig-ratio" style="--cols:{cols}"><div class="numi"{A("up", 1)}>{stat}{lab}</div><div class="picto{" many" if total > 50 else ""}">{icons}</div></div>'
 
 
 def ig_rings(s, c):
@@ -639,9 +643,11 @@ def ig_funnel(s, c):
     top = max([v for v in vals if v] or [1])
     out = ''
     for j, (x, v) in enumerate(zip(it, vals)):
-        w = 100 - j * (62 / max(1, len(it) - 1)) if v is None else max(30, 100 * v / top)
+        # 막대 너비는 값에 비례. 좁아서 글이 안 들어가면 값은 막대 옆에 쓴다
+        w = 100 - j * (62 / max(1, len(it) - 1)) if v is None else max(.6, 100 * v / top)
+        narrow = ' out' if w < 24 else ''
         mc, mh = more(x)
-        out += (f'<div class="fn{mc}"><div class="fb" style="--w:{w:.1f}%;--o:{1 - j * .5 / len(it):.2f}"{A("grow", 1, None, .14)}>'
+        out += (f'<div class="fn{mc}"><div class="fb{narrow}" style="--w:{w:.1f}%;--o:{1 - j * .5 / len(it):.2f}"{A("grow", 1, None, .14)}>'
                 f'<b>{rt(x.get("value"), False)}{rt(x.get("unit", ""), False)}</b></div>'
                 f'<div class="fl"{A("left", 1, None, .14)}><h3>{rt(x.get("label"))}</h3>' + (f'<p>{rt(x.get("desc"))}</p>' if x.get('desc') else '') + '</div>' + mh + '</div>')
     return f'<div class="ig-funnel">{out}</div>'
@@ -798,6 +804,7 @@ def b64(p):
     return base64.b64encode(read(p, 'rb')).decode()
 
 
+@functools.lru_cache(maxsize=16)      # 같은 원고를 여러 테마로 만들 때 되풀이하지 않게
 def subset_font(path, text):
     """쓴 글자만 남긴 woff2 (fontTools 있을 때). 없으면 원본."""
     try:
@@ -894,6 +901,10 @@ def build(deck_path, out_path=None, theme=None, warn=print, minimal_font=True, t
         data = subset_font(fp, visible)[0] if minimal_font else read(fp, 'rb')
         css += f"\n@font-face{{font-family:'{fd['family']}';src:url(data:font/woff2;base64,{base64.b64encode(data).decode()}) format('woff2');font-weight:{fd.get('weight', '400')};font-display:block}}"
     toks = dict(tpl.get('tokens') or {})
+    if toks and tpl.get('accent') and theme != tpl.get('base'):
+        # 템플릿 색은 바탕 테마의 바탕색에 대비를 맞춘 값 — 다른 테마로 만들 땐 그 바탕에 다시 맞춘다
+        import tailor
+        toks.update(tailor.palette(str(tpl['accent']), theme))
     if D.get('accent') and D.get('accent') != tpl.get('accent'):
         if not re.match(r'^#[0-9A-Fa-f]{6}$', str(D['accent'])):
             raise DeckError('accent 는 #RRGGBB 꼴')
@@ -911,7 +922,7 @@ def build(deck_path, out_path=None, theme=None, warn=print, minimal_font=True, t
     cur_ = 'off' if cur_ in (False, None, 'off') else 'auto'
     sig_ = D.get('signature', True) is not False
     cfg = {'hold': D.get('hold', .7), 'speed': D.get('speed', 1.1), 'steps': D.get('steps', 'auto'), 'intro': D.get('intro', True),
-           'hover': hv, 'cursor': cur_, 'signature': sig_}
+           'hover': hv, 'cursor': cur_, 'signature': sig_, 'fit': D.get('fit', True) is not False}
     libs = ['gsap.min.js', 'SplitText.min.js', 'ScrollTrigger.min.js', 'lenis.min.js', 'anime.min.js']
     # 테마가 theme.json "lib" 로 부르는 라이브러리
     for k, f in (('pixi', 'pixi.min.js'), ('ogl', 'ogl.min.js'), ('motion', 'motion.min.js'), ('rough', 'rough-notation.min.js')):

@@ -107,7 +107,7 @@ html.nomenu #hud { display: none; }
 .L-question .title { margin-top: 0; font-size: 104px; }
 .L-section .no { font-size: 200px; font-weight: 900; letter-spacing: -.05em; line-height: 1; }
 .L-section .title { margin-top: 18px; }
-.L-section .lead { margin-left: auto; margin-right: auto; }
+.L-section .lead { margin-top: 52px; margin-left: auto; margin-right: auto; }
 
 /* ---------- 레이아웃: 카드 ---------- */
 .cards { display: grid; gap: 26px; margin-top: 56px; grid-template-columns: repeat(var(--n, 3), 1fr); }
@@ -235,6 +235,7 @@ html.nomenu #hud { display: none; }
 .L-quote blockquote::before { content: "\201C"; display: block; font-size: 180px; line-height: .6; color: var(--ac1); opacity: .8; }
 .L-quote cite { display: block; font-style: normal; font-size: 28px; color: var(--mute); margin-top: 36px; font-weight: 700; }
 .L-ending { justify-content: center; padding-left: 170px; }
+.L-ending .lead { margin-top: 56px; }
 .L-ending .title { font-size: 96px; max-width: 1300px; }
 .L-ending .fine { position: absolute; left: 170px; right: 170px; bottom: 96px; font-size: 20px; color: var(--mute); line-height: 1.6; }
 .L-ending .thanks { margin-top: 56px; font-size: 34px; font-weight: 800; color: var(--mute); letter-spacing: .02em; }
@@ -303,6 +304,7 @@ html.nomenu #hud { display: none; }
 /* 픽토그램 비율 */
 .ig-ratio { display: grid; grid-template-columns: 1fr 1.5fr; gap: 80px; align-items: center; }
 .ig-ratio .picto { display: grid; grid-template-columns: repeat(var(--cols, 10), 1fr); gap: 18px 14px; }
+.ig-ratio .picto.many { gap: 16px 8px; }
 .ig-ratio .pi { width: 100%; aspect-ratio: 1 / 1.25; fill: var(--line2); }
 .ig-ratio .pi.on { fill: var(--ac1); filter: drop-shadow(0 0 14px var(--glow)); }
 .split .ig-ratio { grid-template-columns: 1fr; gap: 40px; }
@@ -324,11 +326,16 @@ html.nomenu #hud { display: none; }
 .ig-funnel .fn { display: grid; grid-template-columns: 1.15fr 1fr; gap: 50px; align-items: center; }
 .ig-funnel .fb { width: var(--w); margin: 0 auto; height: 92px; border-radius: 16px; background: var(--grad); opacity: var(--o, 1); display: flex; align-items: center; justify-content: center; }
 .ig-funnel .fb b { font-size: 40px; font-weight: 900; color: var(--on-ac); letter-spacing: -.02em; white-space: nowrap; }
+/* 좁은 막대: 값을 막대 오른쪽에 (너비를 억지로 늘리지 않음) */
+.ig-funnel .fb { position: relative; }
+.ig-funnel .fb.out { opacity: 1; border-radius: 8px; }
+.ig-funnel .fb.out b { position: absolute; left: calc(100% + 18px); color: var(--ink-strong, var(--ink)); }
 .ig-funnel .fl h3 { font-size: 34px; font-weight: 800; color: var(--ink-strong, var(--ink)); }
 .ig-funnel .fl p { font-size: 24px; color: var(--mute); margin-top: 4px; }
 /* 순환 */
 .ig-cycle { display: flex; justify-content: center; align-items: center; gap: 80px; }
-.ig-cycle .cwrap { position: relative; width: 600px; height: 600px; flex: none; }
+/* 둥근 마디가 틀 밖으로 29px 나가므로 그만큼 비워 제목 밑줄과 겹치지 않게 */
+.ig-cycle .cwrap { position: relative; width: 600px; height: 600px; flex: none; margin: 34px; }
 .ig-cycle svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .ig-cycle svg path { fill: none; stroke: var(--ac1); stroke-width: 5; stroke-linecap: round; opacity: .8; }
 .ig-cycle .cn { position: absolute; width: 184px; height: 184px; margin: -92px 0 0 -92px; border-radius: 50%; background: var(--card); border: 2px solid var(--card-line); box-shadow: var(--card-shadow); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 18px; }
@@ -460,7 +467,7 @@ html.presenter #stage, html.presenter #flow { display: none !important; }
 .L-org { justify-content: center; }
 .L-org .orgL { position: relative; z-index: 2; width: 760px; text-shadow: 0 2px 24px rgba(0,0,0,.35); }
 .L-org .title { font-size: 88px; line-height: 1.06; }
-.L-org .en { margin: 14px 0 0; font: 500 22px/1.4 var(--mono, ui-monospace, monospace); color: var(--mute); letter-spacing: .04em; }
+.L-org .en { margin: 14px 0 0; font: 500 22px/1.4 var(--mono, ui-monospace, monospace); color: var(--ink2); letter-spacing: .04em; }
 .L-org .lead { font-size: 28px; margin-top: 26px; }
 .L-org .ofacts { display: grid; grid-template-columns: 150px 1fr; column-gap: 24px; row-gap: 14px; margin: 34px 0 0; padding-top: 26px; border-top: 1px solid var(--line2); font-size: 25px; }
 .L-org .ofacts dt { font-weight: 700; font-size: 20px; line-height: 36px; color: var(--ink2); letter-spacing: .04em; position: relative; padding-left: 16px; }

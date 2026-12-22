@@ -5,6 +5,7 @@
    - --shots: 장마다 그림 저장 (scripts/sheet.py 로 한 장에 모아 보기)
    - --press: 실제 발표처럼 키를 눌러 끝까지 넘겨 보고, 누른 횟수를 셈
    - 작은 글자(18px 미만) · 대비 부족(실제 화면을 찍어 글자 뒤 배경을 재서 WCAG 기준: 24px 이상 3:1, 그 밖 4.5:1) · 깨진 그림
+   - 자리표시 글(발표자·소속·연락처를 안 채움) · 제목 침범 · 빈 화면(본문이 칸 높이의 30% 미만)
    - --no-contrast: 대비 검사 생략(빠르게) */
 const path = require('path'), fs = require('fs');
 const { pathToFileURL } = require('url');
@@ -57,6 +58,25 @@ const url = q => pathToFileURL(file).href + q;
         /* <br>로 나눈 줄은 원고가 정한 줄이므로, 원고 한 줄이 두 줄 이상으로 접혔을 때만 본다 */
         if (lines.length >= 2) { const last = lines[lines.length - 1]; const brs = el.dataset.br != null ? +el.dataset.br : el.querySelectorAll('br').length; if (last.w.length === 1 && lines.length > brs + 1 && last.w[0].replace(/[^\p{L}\p{N}]/gu, '').length <= 4) out.push(['외톨이 줄', el.textContent.trim().slice(0, 30) + ' … ' + last.w[0]]); }
       });
+      /* 채우지 않은 자리표시 글 */
+      s.querySelectorAll('.who b, .who span, .lead, .thanks').forEach(el => {
+        const t = el.textContent.replace(/\s+/g, ' ').trim();
+        if (/^(발표자|소속|부서|연락처|(문의|담당 ?부서|부서) · 연락처)$/.test(t)) out.push(['자리표시', `"${t}" 를 실제 값으로 바꾸거나 빼세요`]);
+      });
+      /* 본문이 제목을 침범하거나, 화면이 비어 보이는지 */
+      const tt = s.querySelector(':scope > .title'), bd = s.querySelector(':scope > .bd');
+      if (tt && bd) {
+        const K = document.getElementById('stage').getBoundingClientRect().width / 1920, line = tt.getBoundingClientRect().bottom;
+        let top = Infinity, bot = -Infinity;
+        bd.querySelectorAll('*').forEach(el => {
+          if (el.closest('.more,.mdot,.halo') || (el.ownerSVGElement && !el.closest('.pi'))) return;
+          const q = el.getBoundingClientRect(); if (q.width < 2 || q.height < 2) return;
+          top = Math.min(top, q.top); bot = Math.max(bot, q.bottom);
+        });
+        if (top < line - 2 * K) out.push(['제목 침범', `본문이 제목 아래선보다 ${Math.round((line - top) / K)}px 위에서 시작`]);
+        const share = (bot - top) / bd.getBoundingClientRect().height;
+        if (share > 0 && share < .3) out.push(['빈 화면', `본문이 칸의 ${Math.round(share * 100)}%만 채움 — 옆 장과 합치거나 big·인포그래픽으로`]);
+      }
       return out;
     });
     r.forEach(x => problems.push(`${i}장 ${x[0]}: ${x[1]}`));

@@ -46,7 +46,7 @@
 
 ## 5. 점검 (새 테마·고친 테마 모두)
 1. `python3 scripts/build.py examples/sample.yaml --theme 이름` 과 `showcase.yaml` 둘 다 빌드
-2. `node scripts/check.js 파일.html --press` → 오류 0 · 넘침 0 · 외톨이 줄 0 · 작은 글자 0 · 대비 부족 0 · 깨진 그림 0, 누름 횟수 = 장 수 − 1
+2. `node scripts/check.js 파일.html --press` → 오류 0 · 넘침 0 · 외톨이 줄 0 · 작은 글자 0 · 대비 부족 0 · 깨진 그림 0 · 제목 침범 0 · 빈 화면 0, 누름 횟수 = 장 수 − 1
 3. `?scroll` `?print` 로 열어 모든 장이 보이는지
 4. `tests/test_deck.py` 통과 (토큰·훅·모드 검사 포함)
 5. `docs/previews/`에 미리보기를 만들고 README 테마 표에 한 칸

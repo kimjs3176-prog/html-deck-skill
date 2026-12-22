@@ -266,6 +266,21 @@ def label_without(t, num):
     return short(s, 18) or '항목'
 
 
+def number(t):
+    v = float(t.replace(',', '').replace('%', ''))
+    return int(v) if v == int(v) else v
+
+
+def column_unit(name, cells):
+    """표 열의 단위 — 원문에 적힌 것만: '매출(억원)' · 칸의 % · '…건수'."""
+    m = re.search(r'[(（]\s*(?:단위\s*[:：]\s*)?' + UNIT + r'\s*[)）]\s*$', name)
+    if m:
+        return m.group(1)
+    if all('%' in c for c in cells):
+        return '%'
+    return '건' if name.strip().endswith('건수') else ''
+
+
 def plan_unit(u, part):
     """단위 하나 → (layout, 장 dict, 이유)."""
     head_ = u['head']
@@ -286,7 +301,12 @@ def plan_unit(u, part):
         if body and numeric and len(numeric) == ncol - 1 and 2 <= len(body) <= 10 and len(numeric) <= 3:
             yearish = all(re.fullmatch(r"(19|20)\d{2}.*|'\d{2}.*", r[0].strip()) for r in body)
             ch = {'type': 'line' if yearish and len(body) >= 5 else 'bar', 'labels': [r[0] for r in body],
-                  'series': [{'name': hdr[j], 'data': [float(r[j].replace(',', '').replace('%', '')) for r in body]} for j in numeric]}
+                  'series': [{'name': hdr[j], 'data': [number(r[j]) for r in body]} for j in numeric]}
+            units = {column_unit(hdr[j], [r[j] for r in body]) for j in numeric}
+            if len(units) == 1 and units != {''}:      # 열마다 단위가 다르면 붙이지 않고 열 이름에 남긴다
+                ch['unit'] = units.pop()
+                for se in ch['series']:
+                    se['name'] = re.sub(r'\s*[(（][^()（）]*[)）]\s*$', '', se['name']) or se['name']
             if len(numeric) == 1:
                 ch['highlight'] = len(body) - 1
             return 'chart', dict(base, layout='chart', title=title, chart=ch, notes=notes), '숫자만 있는 표 → 차트'
@@ -300,7 +320,7 @@ def plan_unit(u, part):
     if m and 2 <= int(m.group(1)) <= 100 and int(m.group(3)) <= int(m.group(1)):
         return 'infographic', dict(base, layout='infographic', type='ratio', title=title, value=int(m.group(3)), total=int(m.group(1)),
                                    icon='person' if m.group(2) == '명' else 'box', label=short(next((t for t in texts + u['paras'] if m.group(0) in t), m.group(0)), 40),
-                                   notes=notes), f'"{m.group(0)}" → 인포그래픽 ratio(픽토그램)'
+                                   points=[short(t, 40) for t in texts if m.group(0) not in t][:3], notes=notes), f'"{m.group(0)}" → 인포그래픽 ratio(픽토그램)'
 
     # 기존/개선 → 비교
     bi = [k for k, t in enumerate(texts) if re.match(r'^\s*(기존|현행|현재|AS-?IS|문제|이전)', t, re.I)]
@@ -333,7 +353,8 @@ def plan_unit(u, part):
                                    items=[{'value': n[0], 'label': label_without(t, n)} for t, n in pcts], notes=notes), '백분율 여러 개 → 인포그래픽 rings'
     if 2 <= len(numbered) <= 4:
         return 'stats', dict(base, layout='stats', title=title,
-                             items=[{'value': n[0], 'unit': n[1], 'label': label_without(t, n)} for t, n in numbered], notes=notes), f'숫자 {len(numbered)}개 → stats'
+                             items=[{'value': n[0], 'unit': n[1], 'label': label_without(t, n)} for t, n in numbered],
+                             note=short(next((t for t, n in per_item if not n), ''), 60), notes=notes), f'숫자 {len(numbered)}개 → stats'
     whole = nums_in(alltext)
     if len(whole) == 1 and len(texts) <= 1:
         n = whole[0]
@@ -368,7 +389,7 @@ def make_deck(blocks, theme='stage', src=''):
     title, parts = units_of(blocks)
     slides, why = [], []
     title = title or (parts[0]['name'] if parts else '발표')
-    slides.append({'layout': 'cover', 'kicker': '', 'title': short(title, 40), 'who': ['발표자', '소속']})
+    slides.append({'layout': 'cover', 'kicker': '', 'title': short(title, 40)})
     why.append('문서 제목 → cover')
     named = [p for p in parts if p['name']]
     if len(named) >= 3:
@@ -385,8 +406,14 @@ def make_deck(blocks, theme='stage', src=''):
             sl = {kk: vv for kk, vv in sl.items() if vv not in (None, '', [])}
             slides.append(dict([('layout', sl.pop('layout'))] + list(sl.items())))
             why.append(reason)
-    slides.append({'layout': 'ending', 'title': '감사합니다', 'lead': '문의 · 연락처'})
-    why.append('마무리 → ending')
+    # 문서 끝의 인용 한 줄은 맺음말로. 발표자·연락처는 모르는 값이라 지어내지 않는다
+    last = parts[-1]['units'][-1] if parts and parts[-1]['units'] else None
+    if last and last['quotes'] and len(last['quotes'][-1]) <= 44 and slides[-1]['layout'] != 'quote':
+        slides.append({'layout': 'ending', 'title': last['quotes'][-1], 'thanks': '감사합니다'})
+        why.append('끝맺는 인용 → ending')
+    else:
+        slides.append({'layout': 'ending', 'title': '감사합니다'})
+        why.append('마무리 → ending')
     for s in slides:
         if s.get('kicker') == '':
             s.pop('kicker')
@@ -398,7 +425,8 @@ def make_deck(blocks, theme='stage', src=''):
 def dump_yaml(deck, why, src):
     head = (f'# 초안에서 만든 뼈대 원고 — {os.path.basename(src)}\n'
             '# 각 장 notes 에 원문을 남겼습니다. 제목을 한 줄로 다듬고, 장마다 ==강조== 를 한 곳 고르세요.\n'
-            '# 숫자는 원문 그대로입니다. 출처·기준(연도·대상)은 note 나 notes 로 밝혀 주세요.\n')
+            '# 숫자는 원문 그대로입니다. 출처·기준(연도·대상)은 note 나 notes 로 밝혀 주세요.\n'
+            '# 표지 who: [발표자 이름, 소속] 과 마무리 lead: 연락처 는 아는 값이 있을 때만 넣으세요.\n')
     class D(yaml.SafeDumper):
         pass
     D.add_representer(str, lambda d, v: d.represent_scalar('tag:yaml.org,2002:str', v, style='|' if '\n' in v else None))
