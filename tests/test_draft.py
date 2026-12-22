@@ -660,3 +660,21 @@ def test_notice_faq_and_result_report_drafts():
 def test_inline_hangul_marks_become_lines():
     assert draft.circled('1. 사업 목적 가. 매출 감소에 대응 나. 능력을 높임') == ['1. 사업 목적', '가. 매출 감소에 대응', '나. 능력을 높임']
     assert draft.circled('2027. 1. 2. 회의') == ['2027. 1. 2. 회의'] and draft.circled('신청은 1) 만 해당') == ['신청은 1) 만 해당']
+
+
+def test_text_around_lists_is_not_lost_and_mixed_units_are_not_one_axis():
+    """목록 앞뒤의 글이 노트로만 숨지 않고, 톤·kg·% 를 한 차트에 그리지 않는다."""
+    blocks = draft.read_md('여름철 건강 수칙\n\n더위가 심한 날에는 이렇게 하세요\n\n첫째, 물을 자주 마십니다. 한 시간에 한 컵씩 드세요.\n둘째, 낮에는 밖에 나가지 않습니다. 밭일은 아침 일찍 하세요.\n\n'
+                           '이런 증상이 나타나면 바로 119에 전화하세요\n- 어지럽고 머리가 아프다\n- 땀이 나지 않는다\n\n주의: 술과 커피는 몸의 물을 빼앗습니다.\n\n지난해 온열질환자 2,818명 가운데 31.2%가 65세 이상이었습니다.\n')
+    deck, _ = draft.make_deck(blocks)
+    body = deck['slides'][1:-1]
+    assert [s['layout'] for s in body] == ['steps', 'cards', 'big']
+    assert body[0]['title'] == '더위가 심한 날에는 이렇게 하세요' and body[1]['title'].startswith('이런 증상이')
+    assert body[2]['value'] == '31.2' and not draft.unseen(blocks, deck)
+    assert draft.unseen([('p', 0, '화면에서 사라진 아주 다른 문장입니다.')], deck)
+
+    deck, _ = draft.make_deck(draft.read_md('# 효과\n\n> 물을 아끼는 재배\n\n## 결과\n| 처리 | 관수량(톤/10a) | 수량(kg/10a) | 상품과율(%) |\n|---|---|---|---|\n| 타이머 | 412 | 285 | 81.2 |\n| 센서 | 268 | 301 | 86.7 |\n\n'
+                                            '## 비교\n| 품종 | 수량(kg) | 당도(%) |\n|---|---|---|\n| 가 | 285 | 12.1 |\n| 나 | 301 | 11.8 |\n| 다 | 290 | 13.0 |\n'))
+    assert deck['slides'][0]['lead'] == '물을 아끼는 재배'
+    a, b = [s for s in deck['slides'] if s.get('rows')]
+    assert a['type'] == 'versus' and a['rows'][0] == {'label': '관수량', 'left': 412, 'right': 268, 'unit': '톤/10a'} and b['layout'] == 'table'

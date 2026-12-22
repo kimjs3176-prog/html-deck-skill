@@ -218,6 +218,23 @@ def shape(blocks, hashless=True):
             rows = [list(re.match(r'^(.+?)\s*[:：]\s*(.+)$', b[2]).groups()) for b in blocks[k:j]]
             blocks[k:j] = [('table', 0, [['구분', '내용']] + rows)]
         k = max(j, k + 1)
+    # '첫째, … / 둘째, …' 로 이어지는 글은 목록. 머리표 없는 글에서 빈 줄 뒤 짧은 한 줄이 목록을 거느리면 그 목록의 제목
+    k = 0
+    while k < len(blocks):
+        j = k
+        while j < len(blocks) and blocks[j][0] in ('p', 'gap') and (blocks[j][0] == 'gap' and j > k or blocks[j][0] == 'p' and re.match(r'^(?:첫|둘|셋|넷|다섯|여섯)째[,.\s]', blocks[j][2])):
+            j += 1
+        run = [i for i in range(k, j) if blocks[i][0] == 'p']
+        if len(run) >= 2:
+            for i in run:
+                blocks[i] = ('li', 1, blocks[i][2])
+        k = max(j, k + 1)
+    if hashless and not any(b[0] == 'li' and b[1] == 0 or b[0] == 'h' and b[1] != 2 for b in blocks):
+        for k in range(1, len(blocks) - 1):
+            t = blocks[k][2]
+            nx = k + 1 + (blocks[k + 1][0] == 'gap')
+            if k > 1 and blocks[k][0] == 'p' and blocks[k - 1][0] == 'gap' and nx < len(blocks) and blocks[nx][0] == 'li' and (nx == k + 1 or ORDER.match(blocks[nx][2])) and 4 <= len(t) <= 34 and not re.search(r'[.,]$', t) and not QA.match(t) and not re.search(r'[:：]\s*\S', t):
+                blocks[k] = ('h', 2, t.rstrip(' :：'))
     if not any(b[0] == 'li' and b[1] == 0 for b in blocks):
         low = min([b[1] for b in blocks if b[0] == 'h'] or [2])
         plain_doc = not any(b[0] == 'h' and b[1] != low for b in blocks)
@@ -727,6 +744,12 @@ def units_of(blocks):
         if cur is None:                # 부 제목 바로 아래의 목록·글 → 장 제목은 부 이름
             cur = new_unit()
             cur_part['units'].append(cur)
+        if kind == 'li' and not cur['items'] and not cur['tables'] and len(cur['paras']) >= 2 and sum(map(len, cur['paras'])) > 90:      # 긴 글 뒤의 목록은 따로 한 장(글이 화면에서 사라지지 않게)
+            cur = new_unit(cur['head'])
+            cur_part['units'].append(cur)
+        if kind == 'p' and len(cur['items']) > 1 and not cur['tables'] and not UNIT_LINE.match(val) and not re.fullmatch(r'\S*(?:https?://|www\.)\S+', val) and (len(val) > 64 or len(nums_in(val)) and not re.match(r'^\s*[(（※*]', val) or cur['paras']):      # 목록 뒤의 글: 짧은 한 줄은 아래 설명, 나머지는 따로 한 장
+            cur = new_unit()
+            cur_part['units'].append(cur)
         if kind == 'li':
             if lvl <= 1 or not cur['items'] or not cur.get('one'):      # '□ → -' 로 바로 내려온 글은 '-' 가 항목
                 cur['one'] = cur.get('one') or lvl <= 1
@@ -1030,7 +1053,7 @@ def label_without(t, num):
         return short(strip_josa(than.group(1).strip(' ,:')), 20)
     was = re.match(r'^([^\d(（][^(（]{1,22}?)(?:이|가|은|는|을|를)?\s*(?:약\s*)?(?:\d[\d,.]*\s*' + UNIT + r'?\s*){1,2}(?:[(（][^()（）]*[)）])?\s*(?:→|에서)', t)
     if was:                                       # '앱 비중이 41%에서 57%로' → 앱 비중
-        return short(was.group(1).strip(' ,:'), 20)
+        return short(re.sub(r'\s+(?:평균|약|총|최대|최소|하루|연간|월|연|월평균|연평균)$', '', was.group(1).strip(' ,:')), 20)
     m = re.search(re.escape(num[0]).replace(r'\ ', r'\s*') + r'\s*' + r'\s*'.join(map(re.escape, num[1])), t)
     pre, post = (t[:m.start()], t[m.end():]) if m else (t, '')
     trim = lambda x: strip_josa(re.sub(r'(?:^|\s+)(평균|약|총|최대|최소|하루|연간|월)\s*$', '', x.strip(' ,:·-(→')).strip()).strip(' ,:·-(')   # noqa: E731
@@ -1278,10 +1301,10 @@ def plan_unit(u, part):
     notes = '\n'.join(filter(None, [head_] + [('· ' + i['text'] + ''.join('\n  - ' + x for x in i['sub'])) for i in items] + u['paras'] + u['quotes'] + [a for a, _ in u['imgs'] if a] + [' | '.join(r) for t in u['tables'] for r in t if any(c.strip() for c in r)]))
     if u.get('memo'):                       # 발표자 노트가 따로 있던 자료(pptx)는 그 노트를 앞에
         notes = u['memo'] + '\n\n' + notes
-    base = {'kicker': short(part, 20)} if part and part != head_ else {}
+    base = {'kicker': short(part, 26)} if part and part != head_ else {}
     title = headline(head_ or (texts[0] if texts else (u['paras'][0] if u['paras'] else '')))
     if len(texts) == 1 and head_ == part and not u['tables']:      # 부 아래 항목 하나뿐이면 그 항목이 제목
-        title, base = headline(texts[0]), {'kicker': short(part, 20)} if part else {}
+        title, base = headline(texts[0]), {'kicker': short(part, 26)} if part else {}
 
     if not head_ and len(texts) > 1 and title == headline(texts[0]):      # 제목 없는 목록: 첫 항목을 제목으로 되풀이하지 않는다
         title = '주요 내용'
@@ -1334,6 +1357,14 @@ def plan_unit(u, part):
                 units = {column_unit(hdr[j], [r[j] for r in body]) for j in numeric}
                 if units == {''} and u.get('unit') and len(re.split(r'[,·/]', u['unit'])) == 1:
                     units = {u['unit']}
+                own_u = [(re.search(r'[(（]\s*([^()（）\d][^()（）]{0,9})\s*[)）]\s*$', hdr[j]) or [None, ''])[1] for j in numeric]      # '관수량(톤/10a)'
+                cu = [column_unit(hdr[j], [r[j] for r in body]) or w for j, w in zip(numeric, own_u)]
+                if len(set(cu)) > 1 and '' not in cu:      # 톤·kg·% 를 한 축에 그리면 막대 길이가 거짓말을 한다
+                    if len(body) == 2:
+                        return 'infographic', dict(base, layout='infographic', type='versus', title=title, left={'name': clip(body[0][0], 14)}, right={'name': clip(body[1][0], 14)},
+                                                   rows=[{'label': re.sub(r'\s*[(（][^()（）]*[)）]\s*$', '', hdr[j]) or hdr[j], 'left': number(body[0][j]), 'right': number(body[1][j]), 'unit': w} for j, w in zip(numeric, cu)],
+                                                   **({'note': below} if below else {}), notes=notes), '단위가 다른 두 줄 표 → 인포그래픽 versus'
+                    return 'table', dict(base, layout='table', title=title, columns=hdr, rows=[[clip(c, 26) for c in r] for r in body[:8]], **({'note': below} if below else {}), notes=notes), '열마다 단위가 다른 표 → 표(table)'
                 if len(units) == 1 and units != {''}:      # 열마다 단위가 다르면 붙이지 않고 열 이름에 남긴다
                     ch['unit'] = units.pop()
                     for se in ch['series']:
@@ -1395,7 +1426,7 @@ def plan_unit(u, part):
             head_, nv = f'{head_}: {nv[0]}', ('',) + nv[1:]
     if nv and not (nv[2] == '%' and len(nv[1]) <= 4):
         t_ = short(head_ if head_ and head_ != part else nv[0] or part, 36)
-        return 'chart', dict({'kicker': short(part, 20)} if part and part != t_ else {}, layout='chart', title=t_,
+        return 'chart', dict({'kicker': short(part, 26)} if part and part != t_ else {}, layout='chart', title=t_,
                              chart={'type': 'hbar', 'labels': [n for n, _ in nv[1]], 'unit': nv[2], 'series': [{'name': clip(nv[0], 14) or t_, 'data': [number(v) for _, v in nv[1]]}],
                                     'highlight': max(range(len(nv[1])), key=lambda k: number(nv[1][k][1]))}, notes=notes), '이름 붙은 값 → 차트'
 
@@ -1448,7 +1479,14 @@ def plan_unit(u, part):
     if m:
         first, *rest = re.split(r'(?<=[^\d\s][.!?])\s+', u['paras'][0], maxsplit=1)
         if m.group(0) in first and len(first) <= 60:
-            return 'big', {k: v for k, v in dict(base if head_ else {'kicker': short(part, 20)} if part else {}, layout='big', value=m.group(1), unit='%', title=first.rstrip('.'), lead=clip(rest[0], 90) if rest else None, notes=notes).items() if v}, '가운데 몇(%) → big(한 방)'
+            return 'big', {k: v for k, v in dict(base if head_ else {'kicker': short(part, 26)} if part else {}, layout='big', value=m.group(1), unit='%', title=first.rstrip('.'), lead=clip(rest[0], 90) if rest else None, notes=notes).items() if v}, '가운데 몇(%) → big(한 방)'
+
+    # '2,818명 가운데 31.2%가 …' → 비율을 크게
+    if len(u['paras']) == 1 and not texts and not u['tables']:
+        m = re.search(r'\d[\d,]*\s*(?:명|건|개|곳|대|팀|가구|농가|기업)\s*(?:중|가운데)(?:에서?)?\s*(?:약\s*)?(\d{1,3}(?:\.\d+)?)\s*(?:%|퍼센트)', u['paras'][0])
+        first, *rest = re.split(r'(?<=[^\d\s][.!?])\s+', u['paras'][0], maxsplit=1)
+        if m and m.group(0) in first and len(first) <= 60:
+            return 'big', {k: v for k, v in dict(base if head_ else {'kicker': short(part, 26)} if part else {}, layout='big', value=m.group(1), unit='%', title=first.rstrip('.'), lead=clip(rest[0], 90) if rest else None, notes=notes).items() if v}, '가운데 몇 % → big(한 방)'
 
     # 'N명 중 M명' → 픽토그램
     m = re.search(r'(\d+)\s*(명|개|곳|건|대|팀|회|학교|가구|농가|기업)\s*(?:중|가운데)(?:에서?)?\s*(\d+)\s*\2?', alltext)
@@ -1496,6 +1534,8 @@ def plan_unit(u, part):
 
     # 시기가 붙은 항목들 → 단계(타임라인)
     whens = [when_of(t) for t in texts]
+    if 5 <= len(texts) <= 8 and all(w for w, _ in whens) and sum(len(t) > 20 for _, t in whens) * 2 > len(whens) and not any(ORDER.match(t) for t in texts):      # 문장으로 쓴 연혁은 좁은 칸에서 잘린다
+        return 'table', dict(base, layout='table', title=title, columns=['때', '내용'], rows=[[w, clip(t + (' — ' + i['sub'][0] if i['sub'] else ''), 60)] for (w, t), i in zip(whens, items)], notes=notes), '문장으로 쓴 때와 일 → 표(table)'
     if 2 <= len(texts) <= 6 and sum(1 for w, _ in whens if w) >= max(2, len(texts) - 1):
         st = []
         for i, (when, rest) in zip(items, whens):
@@ -1610,7 +1650,7 @@ def plan_unit(u, part):
     first = re.split(r'(?<=[^\d\s][.!?])\s+', u['paras'][0], maxsplit=1) if len(u['paras']) == 1 and not texts else []
     if first and nums_in(first[0]) and (len(nums_in(first[0])) == 1 or first[0].find(nums_in(first[0])[0][0]) <= 8) and nums_in(first[0])[0][1] in ('%', '퍼센트', '배') and len(first[0]) <= 60:
         n = nums_in(first[0])[0]
-        return 'big', dict(base if head_ else {'kicker': short(part, 20)} if part else {}, layout='big', value=n[0], unit=n[1], title=first[0].rstrip('.') if not head_ else title,
+        return 'big', dict(base if head_ else {'kicker': short(part, 26)} if part else {}, layout='big', value=n[0], unit=n[1], title=first[0].rstrip('.') if not head_ else title,
                            lead=clip((first[1] if len(first) > 1 else '') if not head_ else u['paras'][0], 90), notes=notes), '앞세운 백분율 → big(한 방)'
 
     # 계획·일정 → plan
@@ -1738,6 +1778,10 @@ def make_deck(blocks, theme='stage', src=''):
         us = parts[0]['units']
         if len(us) == 1 and not us[0]['head'] and len(us[0]['paras']) == 1 and not (us[0]['items'] or us[0]['tables'] or us[0]['imgs'] or us[0]['quotes']) and len(us[0]['paras'][0]) <= 60 and not nums_in(us[0]['paras'][0]):
             cover['sub'], parts = us[0]['paras'][0].rstrip('.'), parts[1:]
+    if len(parts) > 1 and not parts[0]['name'] and not cover['sub']:      # 제목 아래 '> 한 줄 약속' 도
+        us = parts[0]['units']
+        if len(us) == 1 and not us[0]['head'] and len(us[0]['quotes']) == 1 and len(us[0]['quotes'][0]) <= 60 and not CITE.match(us[0]['quotes'][0]) and not any(us[0][k] for k in ('items', 'tables', 'imgs', 'paras')):
+            cover['sub'], parts = us[0]['quotes'][0].strip('"“”').rstrip('.'), parts[1:]
     slides.append({'layout': 'cover', 'kicker': kick, 'title': short(title, 40), 'lead': clip(cover['sub'], 60), 'notes': hello})
     why.append('문서 제목 → cover')
     named = [p for p in parts if p['name']]
@@ -1794,13 +1838,28 @@ def make_deck(blocks, theme='stage', src=''):
     if bye:
         slides[-1]['notes'] = bye
     for s in slides:
-        if s.get('kicker') and s.get('kicker') == s.get('title'):
+        if s.get('kicker') and (s.get('kicker') == s.get('title') or s['kicker'].endswith('…')):      # 되풀이하거나 잘린 윗줄은 뺀다
             s.pop('kicker')
         for k in ('kicker', 'lead', 'notes'):
             if s.get(k) == '':
                 s.pop(k)
     deck = {'title': short(title, 40), 'theme': theme, 'steps': 'auto', 'slides': slides}
     return deck, why
+
+
+def unseen(blocks, deck):
+    """원문에는 있는데 화면에는 (거의) 안 나온 문장들. notes 에는 남아 있다."""
+    def said(x):
+        return ' '.join(map(said, x.values() if isinstance(x, dict) else x)) if isinstance(x, (dict, list, tuple)) else str(x)
+    seen = re.sub(r'\s', '', ' '.join(said({k: v for k, v in s.items() if k != 'notes'}) for s in deck['slides']))
+    out = []
+    for kind, _, val in blocks:
+        for t in [val] if isinstance(val, str) else [' '.join(r) for r in val] if kind == 'table' else []:
+            for sent in re.split(r'(?<=[^\d\s][.!?])\s+', t):
+                ws = [w.strip('.,') for w in re.findall(r'[가-힣A-Za-z0-9.,%]+', sent) if len(w.strip('.,')) > 1]
+                if len(ws) >= 3 and sum(w[:max(2, len(w) - 1)] in seen for w in ws) * 2 < len(ws) and not (GREET.match(sent) or BYE.search(sent) or HELLO.match(sent)):
+                    out.append(sent)
+    return out
 
 
 # ---------------------------------------------------------------- 4. 내보내기
@@ -1878,6 +1937,11 @@ def main():
         with open(a.out, 'w', encoding='utf-8') as f:
             f.write(text)
         print(f'뼈대 원고: {a.out} — {len(deck["slides"])}장 (레이아웃: ' + ', '.join(sorted({s["layout"] for s in deck["slides"]})) + ')')
+        gone = unseen(blocks, deck)
+        if gone:
+            print(f'화면에 안 나온 문장 {len(gone)}개 (발표자 노트에는 있음) — 꼭 보여야 하면 장에 넣으세요:')
+            for t in gone[:6]:
+                print(f'  · {clip(t, 60)}')
     else:
         sys.stdout.write(text)
 
