@@ -141,7 +141,41 @@ ICONS = {
     'patent': '<circle cx="12" cy="9" r="6"/><path d="M9 14.5L7 22l5-3 5 3-2-7.5"/><path d="M10 9h3a1.5 1.5 0 0 0 0-3h-3v6"/>',
     'building': '<rect x="4" y="3" width="16" height="18" rx="1"/><path d="M8 7h2M14 7h2M8 11h2M14 11h2M8 15h2M14 15h2M10 21v-3h4v3"/>',
     'arrow': '<path d="M5 12h14M13 6l6 6-6 6"/>',
+    'drop': '<path d="M12 3c-3 4.5-6.5 8-6.5 11.8a6.5 6.5 0 0 0 13 0C18.5 11 15 7.5 12 3z"/><path d="M9 15a3 3 0 0 0 3 3"/>',
+    'sun': '<circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/>',
+    'cloud': '<path d="M7 18.5a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 11a3.8 3.8 0 0 1-.5 7.5z"/>',
+    'temp': '<path d="M14 14.5V5a2.5 2.5 0 0 0-5 0v9.5a4.5 4.5 0 1 0 5 0z"/><path d="M11.5 9v8M17.5 6H20M17.5 10H20"/>',
+    'calendar': '<rect x="3.5" y="5" width="17" height="16" rx="2"/><path d="M3.5 10h17M8 2.5V7M16 2.5V7M8 14h2M14 14h2M8 17.5h2"/>',
+    'phone': '<path d="M5 3h3.5l2 5-2.5 1.8a12 12 0 0 0 6.2 6.2L16 13.5l5 2V19a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z"/>',
+    'mail': '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 7l8.5 6 8.5-6"/>',
+    'book': '<path d="M12 6.5C10 4.7 7 4 3 4v14c4 0 7 .7 9 2.5 2-1.8 5-2.5 9-2.5V4c-4 0-7 .7-9 2.5zM12 6.5v14"/>',
+    'truck': '<path d="M2 6h12v11H2zM14 10h4.5l3.5 3.5V17h-8z"/><circle cx="6.5" cy="18" r="2"/><circle cx="17.5" cy="18" r="2"/>',
+    'heart': '<path d="M12 20.5C6 16 3 12.8 3 9a4.7 4.7 0 0 1 9-2 4.7 4.7 0 0 1 9 2c0 3.8-3 7-9 11.5z"/>',
+    'pin': '<path d="M12 21.5c-4.5-5-7-8.5-7-12a7 7 0 0 1 14 0c0 3.5-2.5 7-7 12z"/><circle cx="12" cy="9.5" r="2.5"/>',
+    'home': '<path d="M3 11.5L12 4l9 7.5"/><path d="M5.5 9.5V20h13V9.5M10 20v-6h4v6"/>',
+    'camera': '<path d="M3 8h4l1.5-3h7L17 8h4v11H3z"/><circle cx="12" cy="13" r="3.5"/>',
+    'lock': '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11M12 15v2.5"/>',
+    'warn': '<path d="M12 3.5L2.5 20h19z"/><path d="M12 10v4.5M12 17.3v.2"/>',
+    'bell': '<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l2 2H4z"/><path d="M10 21.5h4M12 5V2.5"/>',
+    'tool': '<path d="M20.5 6.5l-3.5 3.5-3-3 3.5-3.5a5.5 5.5 0 0 0-7 7L3.5 17.5a2.1 2.1 0 0 0 3 3l7-7a5.5 5.5 0 0 0 7-7z"/>',
+    'food': '<path d="M3 12h18a9 9 0 0 1-6 8.5H9A9 9 0 0 1 3 12z"/><path d="M8 8.5c0-1.5 1.5-1.5 1.5-3M13 8.5c0-1.5 1.5-1.5 1.5-3"/>',
+    'edit': '<path d="M4 20l1-4.5L16.5 4a2.1 2.1 0 0 1 3 3L8 18.5z"/><path d="M14.5 6l3 3M13 20.5h7"/>',
+    'mic': '<rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5v4M8.5 21.5h7"/>',
+    'gift': '<path d="M4 11.5h16V21H4zM3 7.5h18v4H3zM12 7.5V21"/><path d="M12 7.5C8 7.5 7 3 9.5 3S12 7.5 12 7.5s0-4.5 2.5-4.5S16 7.5 12 7.5z"/>',
+    'flag': '<path d="M5 22V3.5h13l-2.5 4.5 2.5 4.5H5"/>',
+    'cycle': '<path d="M20 11a8 8 0 0 0-14.3-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14.3 4L20 15M20 20v-5h-5"/>',
+    'box': '<path d="M12 2.5l9 4.7v9.6l-9 4.7-9-4.7V7.2zM3.3 7.3L12 12l8.7-4.7M12 12v9.3"/>',
 }
+# 흔히 떠올리는 다른 이름
+ICON_AKA = {a: k for k, v in {
+    'drop': 'water rain 물 비', 'sun': 'light weather 해 햇빛', 'temp': 'thermometer temperature 온도', 'calendar': 'date schedule 달력 날짜 일정', 'phone': 'call tel 전화', 'mail': 'email letter 메일 편지',
+    'book': 'education study learn school 책 교육', 'truck': 'delivery shipping car transport 배송 트럭', 'heart': 'health love care 건강 하트', 'pin': 'map location place marker 장소 지도 위치', 'home': 'house 집',
+    'camera': 'photo image picture 사진', 'lock': 'security password 보안 잠금', 'warn': 'warning alert danger error 주의 경고 위험', 'bell': 'alarm notification notice 알림 종', 'tool': 'wrench repair fix build 수리 공구',
+    'food': 'meal rice restaurant 음식 밥', 'edit': 'pencil pen write 연필 글', 'mic': 'voice speech 마이크', 'gift': 'present reward 선물', 'flag': 'goal milestone 깃발', 'cycle': 'refresh repeat recycle sync loop 순환 반복',
+    'box': 'package product 상자 제품', 'users': 'people person team group user 사람 팀', 'chart': 'graph stats data analytics 그래프 통계', 'doc': 'document file paper report note 문서', 'gear': 'settings setting system cog 설정 톱니',
+    'bolt': 'energy power electric lightning fast 전기 번개', 'leaf': 'plant eco nature green crop tree 잎 식물', 'money': 'cost price budget finance won coin 돈 비용', 'search': 'find magnifier zoom 검색 돋보기', 'clock': 'time hour timer 시간 시계',
+    'chat': 'talk message comment 대화 말', 'globe': 'world global internet web earth 세계 지구', 'link': 'connect connection chain network 연결', 'check': 'ok done complete success 완료 확인', 'target': 'aim focus 목표 과녁', 'star': 'best favorite 별',
+    'rocket': 'launch start growth 로켓 출시', 'shield': 'safe safety protect 안전 방패', 'ai': 'robot brain chip 인공지능', 'farm': 'barn field 농장', 'building': 'office company organization 건물 회사', 'patent': 'award medal certificate 특허 상장', 'cloud': '구름'}.items() for a in v.split()}
 # 인포그래픽 픽토그램(채운 도형, 24x24)
 PICTO = {
     'person': '<circle cx="12" cy="5.2" r="3.6"/><path d="M5.5 23v-9.2A4.8 4.8 0 0 1 10.3 9h3.4a4.8 4.8 0 0 1 4.8 4.8V23z"/>',
@@ -167,9 +201,10 @@ NO_ICON = set()      # 원고가 부른, 없는 아이콘
 
 def icon(name):
     name = str(name or '').strip()
-    p = ICONS.get(name)
+    p = ICONS.get(name) or ICONS.get(ICON_AKA.get(name.lower().rstrip('s')) or ICON_AKA.get(name.lower()) or name.lower())
     if name and not p:
         NO_ICON.add(name)
+        p = ICONS['star']                         # 비우면 그 칸만 줄이 어긋난다
     return f'<svg viewBox="0 0 24 24">{p}</svg>' if p else ''
 
 
@@ -394,8 +429,8 @@ def L_spotlight(s, c):
     return head(s) + bd(f'<div class="spot{" solo" if not specs else ""}"><div class="specs l">{L}</div>{hero}<div class="specs r">{R}</div></div>') + note(s, 3)
 
 
-def card(x, step, kind='up', extra=''):
-    ic = icon(x.get('icon'))
+def card(x, step, kind='up', extra='', extra_ico=''):
+    ic = icon(x.get('icon')) or extra_ico
     if x.get('lottie'):
         ic = ''
     no = f'<div class="no">{rt(x.get("no"), False)}</div>' if x.get('no') else ''
@@ -416,7 +451,8 @@ def L_cards(s, c):
         cs = [x.copy() for x in cs]
         for k, x in enumerate(cs, 1):
             x['no'] = f'{k:02d}'
-    body = ''.join(card(x, 1, 'flip') for x in cs)
+    room = '<svg viewBox="0 0 24 24"></svg>' if any(x.get('icon') for x in cs) else ''      # 어떤 칸만 아이콘이 없으면 빈 자리를 두어 제목 줄을 맞춘다
+    body = ''.join(card(x, 1, 'flip', extra_ico=room) for x in cs)
     return head(s) + bd(f'<div class="cards n{len(cs)}{" bare" if bare else ""}{" long" if bare and max(len(plain_text(x.get("title") or "")) for x in cs) > {2: 40, 3: 17, 4: 12}[len(cs)] else ""}" style="--n:{cols}">{body}</div>') + note(s, 2)
 
 
@@ -1419,7 +1455,7 @@ def build(deck_path, out_path=None, theme=None, warn=print, minimal_font=True, t
         notes = rt(s.get('notes'), False) if s.get('notes') else ''
         for n in sorted(NO_ICON):
             near = difflib.get_close_matches(n, ICONS, 3, .5)
-            warn(f'{i}장({lay}) 아이콘 "{n}" 은 없어서 비웠습니다' + (f' (비슷한 것: {", ".join(near)})' if near else ''))
+            warn(f'{i}장({lay}) 아이콘 "{n}" 은 없어서 별을 넣었습니다' + (f' (비슷한 것: {", ".join(near)})' if near else ''))
         NO_ICON.clear()
         for w in unused(s):
             warn(f'{i}장({lay}) {w}')

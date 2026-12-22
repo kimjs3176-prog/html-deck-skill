@@ -768,3 +768,16 @@ def test_one_line_lists(tmp_path):
     assert d['title'] == '5억원을 모읍니다' and d['chart']['type'] == 'donut' and d['chart']['series'][0]['data'] == [60, 25, 15]
     assert [(i['when'], i['title']) for i in e['items']] == [('1회', '주의'), ('2회', '한 달 정지'), ('3회', '취소')]
     assert f['layout'] == 'steps' and '뜨거운 비커' in f['note']
+
+
+def test_icons_by_other_names_never_leave_a_hole():
+    sys.path.insert(0, str(SCRIPTS)) if 'SCRIPTS' in globals() else None
+    import build
+    assert set(build.ICON_AKA.values()) <= set(build.ICONS)
+    for a, b in (('water', 'drop'), ('People', 'users'), ('settings', 'gear'), ('물', 'drop')):
+        assert build.icon(a) == build.icon(b)
+    assert not build.NO_ICON
+    assert build.icon('없는것') == build.icon('star') and build.NO_ICON == {'없는것'}
+    build.NO_ICON.clear()
+    html = build.L_cards({'title': '가', 'cards': [{'title': '나', 'text': '다', 'icon': 'sun'}, {'title': '라', 'text': '마'}]}, {})
+    assert html.count('class="ico"') == 2

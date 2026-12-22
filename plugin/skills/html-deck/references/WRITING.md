@@ -160,7 +160,7 @@ keynote·launch는 표지를 가운데 정렬로, `ring`은 제목 위 작은 �
 cards:
   - {no: "01", icon: search, title: 단계 이름, text: 한 줄 설명, hot: true}
 ```
-`icon`: search · doc · link · users · chart · bolt · leaf · rocket · shield · clock · target · check · gear · chat · globe · star · money · ai · farm · patent · building · arrow.
+`icon`: search · doc · link · users · chart · bolt · leaf · rocket · shield · clock · target · check · gear · chat · globe · star · money · ai · farm · patent · building · arrow · drop(물) · sun · cloud · temp(온도) · calendar · phone · mail · book · truck · heart · pin(장소) · home · camera · lock · warn(주의) · bell · tool · food · edit · mic · gift · flag · cycle · box. 비슷한 이름(`water` `people` `물` `교육` …)도 알아듣는다.
 `hot: true`는 위쪽 강조선. 6장은 3×2로 놓인다.
 
 ### steps — 단계(타임라인) 2~6개
