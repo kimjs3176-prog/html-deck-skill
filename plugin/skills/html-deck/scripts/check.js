@@ -11,22 +11,27 @@
      화면 속도(fps)는 참고로만 찍음. --motion-only: 멈춘 화면 점검은 건너뛰고 이것만
    - --print: 브라우저 인쇄(?print)에서 바탕에 묻혀 사라지는 글을 찾음 (이것만은 --print-only)
    - --only 3,7-9: 고친 장만 다시 점검 (멈춘 화면·인쇄 점검에 적용)
-   - --no-contrast: 대비 검사 생략(빠르게) */
+   - --no-contrast: 대비 검사 생략(빠르게) · --jobs N: 나란히 볼 창 수(기본 CPU 절반, 최대 4) */
 const path = require('path'), fs = require('fs');
 const { pathToFileURL } = require('url');
 let chromium; try { ({ chromium } = require('playwright')); } catch (e) { console.error('Playwright가 필요합니다: npm i -D playwright && npx playwright install chromium'); process.exit(2); }
 const args = process.argv.slice(2);
-const si = args.indexOf('--shots'), ri = args.indexOf('--capture-report'), oi = args.indexOf('--only');
-const valuePositions = new Set([si, ri, oi].filter(i => i >= 0).map(i => i + 1));
+const si = args.indexOf('--shots'), ri = args.indexOf('--capture-report'), oi = args.indexOf('--only'), ti = args.indexOf('--texts'), bi = args.indexOf('--bare');
+const valuePositions = new Set([si, ri, oi, ti, bi, args.indexOf('--jobs')].filter(i => i >= 0).map(i => i + 1));
 const file = path.resolve(args.find((a, j) => !a.startsWith('--') && !valuePositions.has(j)) || '');
 const shots = si >= 0 ? path.resolve(args[si + 1]) : null;
 const report = ri >= 0 ? path.resolve(args[ri + 1]) : null;
+/* 내보내기용: --texts 파일 → 장마다 글의 자리와 모양(JSON), --bare 폴더 → 그 글을 지운 그림 */
+const textsTo = ti >= 0 ? path.resolve(args[ti + 1]) : null, bare = bi >= 0 ? path.resolve(args[bi + 1]) : null, texts = [];
+const textmap = textsTo ? require('./textmap.js') : null;
 /* --only 3,7-9 → 그 장만 */
 const only = oi >= 0 ? String(args[oi + 1] || '').split(',').map(x => x.trim().match(/^(\d+)(?:-(\d+))?$/)) : null;
 if (only && only.some(m => !m)) { console.error('--only 는 3 또는 3,7-9 처럼 적습니다'); process.exit(2); }
 const wanted = i => !only || only.some(m => i >= +m[1] && i <= +(m[2] || m[1]));
 const motionOnly = args.includes('--motion-only'), motion = motionOnly || args.includes('--motion');
 const printOnly = args.includes('--print-only'), print = printOnly || args.includes('--print'), press = args.includes('--press'), contrast = !args.includes('--no-contrast');
+/* 한꺼번에 여는 창 수: --jobs N, 없으면 CPU 절반(1~4) */
+const ji = args.indexOf('--jobs'), JOBS = Math.max(1, ji >= 0 ? parseInt(args[ji + 1], 10) || 1 : Math.min(4, Math.floor(require('os').cpus().length / 2)));
 if (!fs.existsSync(file) || !fs.statSync(file).isFile()) { console.error('파일이 없습니다:', file); process.exit(2); }
 /* 장 안의 글: 자리·색·크기 (작은 글자·깨진 그림도 함께) */
 const gather = sel => {
@@ -180,16 +185,23 @@ async function checkMotion(p, N) {
 const url = q => pathToFileURL(file).href + q;
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-  const p = await b.newPage({ viewport: { width: 1920, height: 1080 } });
-  const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
+  const errs = [], newPage = async () => {
+    const q = await b.newPage({ viewport: { width: 1920, height: 1080 } });
+    q.on('pageerror', e => errs.push(e.message)); q.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
+    return q;
+  };
+  const p = await newPage();
   await p.goto(url('?still&nomenu'));
   await p.waitForFunction(() => window.Deck && Deck.cur >= 0);
   const N = await p.evaluate(() => Deck.N);
   if (!Number.isSafeInteger(N) || N < 1) throw new Error('슬라이드를 찾지 못했습니다');
   if (shots) fs.mkdirSync(shots, { recursive: true });
-  const problems = [];
-  for (let i = 1; i <= N && !motionOnly && !printOnly; i++) {
-    if (!wanted(i)) continue;
+  if (bare) fs.mkdirSync(bare, { recursive: true });
+  const problems = [], still = [];
+  /* 장마다 새로 열고 자리 잡기를 기다리는 일이라, 창 여럿으로 나눠 나란히 본다(결과는 장 순서대로) */
+  const todo = motionOnly || printOnly ? [] : Array.from({ length: N }, (_, j) => j + 1).filter(wanted);
+  async function look(p, i) {
+    const problems = still[i] = [];
     await p.goto(url(`?still&nomenu&s=${i}`));
     await p.waitForFunction(index => window.Deck && Deck.cur === index &&
       Deck.slides[index]?.classList.contains('on'), i - 1);
@@ -251,7 +263,17 @@ const url = q => pathToFileURL(file).href + q;
       low.forEach(x => problems.push(`${i}장 대비 부족: ${x.ratio.toFixed(1)}:1 (기준 ${x.need}:1) "${x.txt}"`));
     }
     if (shots) await p.screenshot({ path: path.join(shots, String(i).padStart(2, '0') + '.png') });
+    if (textmap) {
+      texts[i - 1] = await p.evaluate(textmap.read);
+      if (bare) { await p.evaluate(textmap.hide); await p.waitForTimeout(80); await p.screenshot({ path: path.join(bare, String(i).padStart(2, '0') + '.png') }); }
+    }
   }
+  await Promise.all(Array.from({ length: Math.min(JOBS, todo.length) }, async (_, j) => {
+    const q = j ? await newPage() : p;
+    while (todo.length) await look(q, todo.shift());
+    if (j) await q.close();
+  }));
+  still.forEach(x => problems.push(...x));
   let pressed = null;
   if (press) {
     await p.goto(url('?nomenu')); await p.waitForFunction(() => window.Deck, null, { timeout: 60000 }); await p.waitForTimeout(1500);
@@ -269,6 +291,7 @@ const url = q => pathToFileURL(file).href + q;
     mo.problems.forEach(x => problems.push(x));
   }
   await b.close();
+  if (textsTo) fs.writeFileSync(textsTo, JSON.stringify(texts));
   console.log(`장 ${N}개${only ? ` 가운데 ${args[oi + 1]}장만` : ''} · 오류 ${errs.length}개 · 문제 ${problems.length}개` + (press ? ` · 끝까지 ${pressed}번 누름` : ''));
   if (mo) console.log('  움직임: ' + mo.summary);
   errs.forEach(e => console.log('  오류:', e)); problems.forEach(x => console.log('  ' + x));

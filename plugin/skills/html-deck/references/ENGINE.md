@@ -10,7 +10,7 @@ themes/<이름>/theme.json 이름·설명·캔버스 마크업·같이 넣을 �
 vendor/                 GSAP 3.13(SplitText·ScrollTrigger) · Lenis · PixiJS 8 · OGL 1 · Motion 11 · Rough Notation · Anime.js 3 · Lottie · ECharts 5 · D3 7 · Pretendard
 scripts/build.py        원고 → HTML (레이아웃 함수 L_<이름>, 인포그래픽 ig_<종류>)
 scripts/draft.py        초안(.md .txt .docx .hwpx .pptx .pdf) → 뼈대 원고 (구조 나누기 + 레이아웃 고르기)
-scripts/check.js        Playwright 점검   scripts/export.py  PNG·PDF·미리보기
+scripts/check.js        Playwright 점검   scripts/export.py  PNG·PDF·PPTX·미리보기 (textmap.js 글의 자리 읽기 · pdftext.py 글이 든 PDF)
 ```
 
 ## 장 안 연출: `data-a`

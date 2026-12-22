@@ -18,6 +18,7 @@ DECK = {'slides': [
     {'layout': 'table', 'title': LONG, 'columns': ['사업명', '부서', '예산(백만원)', '비고'],
      'rows': [[f'{i}번째 창구 통합 사업', '기획팀', '1,234', '신규 과제'] for i in range(8)]},
     {'layout': 'stats', 'title': LONG, 'items': [{'value': '1,234,567', 'unit': '백만원', 'label': '총사업비'}] * 4},
+    {'layout': 'infographic', 'type': 'pyramid', 'title': '층', 'items': [{'title': '위'}, {'title': '가운데'}, {'title': '아래'}]},
 ]}
 
 
@@ -26,9 +27,30 @@ def test_long_text_fits(tmp_path):
         pytest.skip('node·Playwright 없음')
     y = tmp_path / 'd.yaml'
     y.write_text(yaml.safe_dump(DECK, allow_unicode=True), encoding='utf-8')
-    themes = ['classic', 'briefing', 'route', 'keynote']
+    themes = ['classic', 'briefing', 'route', 'keynote', 'editorial']
     files = [build.build(str(y), str(tmp_path / f'{t}.html'), t, warn=lambda m: None)[0] for t in themes]
     r = subprocess.run(['node', os.path.join(HERE, 'fit.js'), *files], capture_output=True, text=True, timeout=110)
     assert r.returncode == 0, r.stderr[-800:]
     for t, got in zip(themes, json.loads(r.stdout)):
-        assert got == {'cover': True, 'titleLines': 1, 'table': True, 'nums': True}, t
+        assert got == {'cover': True, 'titleLines': 1, 'table': True, 'pyramid': True, 'nums': True}, t
+
+
+def test_text_goes_into_pdf_and_editable_pptx(tmp_path):
+    """PDF 에서 글을 찾고, 파워포인트에서 글을 고칠 수 있어야 한다."""
+    pptx = pytest.importorskip('pptx')
+    pypdf = pytest.importorskip('pypdf')
+    if not shutil.which('node') or subprocess.run(['node', '-e', "require('fs').accessSync(require('playwright').chromium.executablePath())"], capture_output=True).returncode:
+        pytest.skip('node·Playwright 없음')
+    y = tmp_path / 'd.yaml'
+    y.write_text('title: 새 창구\nslides:\n  - {layout: cover, title: "창구를\\n==하나로== 모읍니다"}\n'
+                 '  - {layout: stats, title: 줄어든 시간, items: [{value: "3.2", unit: 배, label: 빨라진 처리}], notes: 여기서 잠깐}\n', encoding='utf-8')
+    h = build.build(str(y), str(tmp_path / 'd.html'), 'keynote', warn=lambda m: None)[0]
+    r = subprocess.run([sys.executable, os.path.join(os.path.dirname(build.__file__), 'export.py'), h, '--pdf', str(tmp_path / 'd.pdf'), '--pptx-edit', str(tmp_path / 'd.pptx')],
+                       capture_output=True, text=True, timeout=110)
+    assert r.returncode == 0, r.stderr[-800:]
+    pdf = pypdf.PdfReader(str(tmp_path / 'd.pdf'))
+    assert '하나로 모읍니다' in pdf.pages[0].extract_text() and pdf.metadata.title == '새 창구' and pdf.outline[1]['/Title'] == '줄어든 시간'
+    a, b = pptx.Presentation(str(tmp_path / 'd.pptx')).slides
+    assert a.shapes.title.text_frame.text.replace('\v', '\n') == '창구를\n하나로 모읍니다'
+    assert '3.2배' in [s.text_frame.text for s in b.shapes] and b.notes_slide.notes_text_frame.text == '여기서 잠깐'
+    assert not [s for s in b.shapes if s.shape_type == 13]          # 그림은 배경이라 글을 고를 때 걸리지 않는다

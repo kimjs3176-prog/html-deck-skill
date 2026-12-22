@@ -248,7 +248,10 @@
     el._finish = () => draw(1);
   };
   /* 테마가 등장 효과를 바꿀 수 있음: DeckBG.anims(A) 안에서 A.lines = A.blur 처럼 */
+  const up0 = A.up;
   if (BG.anims) { try { BG.anims(A); } catch (e) { console.warn(e); } }
+  /* 피라미드 층은 모양이 clip-path 라서, 등장에 clip-path 를 쓰고 지우는 테마(editorial)에서도 기본 등장을 쓴다 */
+  if (A.up !== up0) { const own = A.up; A.up = (tl, el, t) => (el.matches('.ps') ? up0 : own)(tl, el, t); }
   if (MODE !== 'present') BG.persist = false;
 
   /* ---------- 손글씨 강조 ----------

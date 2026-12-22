@@ -16,6 +16,7 @@ const { pathToFileURL } = require('url');
         cover: inside(of('cover')),
         titleLines: lines(of('table').querySelector('.title')),
         table: tb.scrollHeight <= tb.clientHeight + 4 && tb.getBoundingClientRect().bottom <= of('table').getBoundingClientRect().bottom - 60,
+        pyramid: Array.from(of('infographic').querySelectorAll('.ps')).every(e => getComputedStyle(e).clipPath.startsWith('polygon')),
         nums: Array.from(of('stats').querySelectorAll('.v')).every(v => v.scrollWidth <= v.clientWidth + 2),
       };
     });
