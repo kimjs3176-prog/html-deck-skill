@@ -236,13 +236,14 @@ def shape(blocks, hashless=True):
     # 글머리표 없이 이어 쓴 '1953년 …' 줄들, '20대 65' 줄들도 목록. 바로 위 짧은 줄은 그 목록의 제목
     dated = lambda t: len(t) <= 80 and bool(YEAR.match(t) and re.match(r'\D', t[YEAR.match(t).end():].strip() or '0') or WHEN.match(t))   # noqa: E731
     valued = lambda t: bool(re.fullmatch(r'[^\s\d.,][^:：.,]{0,16}?\s\d[\d,.]*\s?' + UNIT + r'?|\d0대(?:\s?이상)?\s\d[\d,.]*\s?' + UNIT + '?', t))   # noqa: E731
-    for test in (dated, valued):
+    scored = lambda t: bool(re.fullmatch(r'\S.{1,22}?\s*[-–—:：]\s*\d[\d,.]*\s?' + UNIT, t))      # '1안 따뜻한 회색 - 214표'   # noqa: E731
+    for test in (dated, valued, scored):
         k = 0
         while k < len(blocks):
             j = k
             while j < len(blocks) and blocks[j][0] == 'p' and test(blocks[j][2]):
                 j += 1
-            if j - k >= 3 and (j == len(blocks) or blocks[j][0] != 'p'):
+            if j - k >= 3 and (test is scored or j == len(blocks) or blocks[j][0] != 'p'):
                 blocks[k:j] = [('li', 1, b[2]) for b in blocks[k:j]]
                 t = blocks[k - 1][2] if k > 1 and blocks[k - 1][0] == 'p' and blocks[k - 2][0] in ('gap', 'h', 'n') else ''
                 if t and len(t) <= 24 and not SENT.search(t) and not re.search(r'[.,:：]$', t) and not hashless:
@@ -1019,8 +1020,8 @@ def tidy_units(units, name=''):
 
 
 # ---------------------------------------------------------------- 3. 단위 → 레이아웃
-UNITS = ('% 퍼센트 %p 배 건 명 인분 개사 개소 개교 개국 개월 개 곳 원 천원 만원 백만원 천만원 억원 조원 억 조 톤 t kg g km cm mm m m² m³ km² cm² ℃ °C ha ㎡ ㎥ 평 년 주 일 '
-         '실 석 면 학급 강좌 과목 필지 시간 분기 분 초 회 점 위 종 호 대 권 편 쪽 가구 세대 농가 기업 팀 kW MW GWh MB GB TB').split()
+UNITS = ('% 퍼센트 %p 배 건 명 인분 개사 개소 개교 개국 개월 개 곳 원 천원 만원 백만원 천만원 억원 조원 억 조 톤 t kg g km cm mm m m² m³ km² cm² mL ml L ℃ °C ha ㎡ ㎥ 평 년 주 일 '
+         '실 석 면 학급 강좌 과목 필지 시간 분기 분 초 회 점 위 종 호 대 권 편 쪽 가구 세대 농가 기업 팀 kW MW GWh MB GB TB 표').split()
 # 긴 단위부터 맞춰 '3개월' 이 '3개' 로 읽히지 않게, '백만 원' 처럼 띄어 쓴 돈 단위도 하나로
 UNIT = '(' + '|'.join(re.sub(r'원$', r'\\s?원', re.escape(u)) if len(u) > 1 and u.endswith('원') else re.escape(u)
                       for u in sorted(UNITS, key=len, reverse=True)) + ')'
@@ -1458,7 +1459,7 @@ def unroll(u):
         return u
     one = u['paras'][0].strip()
     bits = [x.strip() for x in re.split(r'\s+[/|]\s+', one)]
-    if 3 <= len(bits) <= 8 and all(2 <= len(x) <= 32 and not SENT.search(x) for x in bits):
+    if 3 <= len(bits) <= 8 and all(2 <= len(x) <= 32 and (len(x) <= 22 or not SENT.search(x)) for x in bits):
         return dict(u, paras=[], items=[{'text': x, 'sub': []} for x in bits])
     bits = [x.strip(' .') if not re.search(r'\d\.$', x.strip()) else x.strip() for x in re.split(r',\s+', one)]
     if 3 <= len(bits) <= 6:
@@ -1594,6 +1595,9 @@ def plan_unit(u, part):
     # '[x] 한 일 / [ ] 남은 일' → 상태 표
     box = [re.match(r'^\[\s*([xXvV✓✔]?)\s*\]\s*(\S.*)$', t) for t in texts]
     if 2 <= len(texts) <= 8 and all(box):
+        own_ = [re.match(r'^(.{2,}?)\s*(?:\s[—–-]\s|[(（:：])\s*([^,/·()（）]{2,12}?)\s*[,/·]\s*([^,()（）]*(?:월|일|주|분기|까지|말|\d)[^,()（）]*?)\s*[)）]?$', m.group(2)) for m in box]
+        if all(own_) and not any(i['sub'] for i in items):      # '방문 12곳 — 영업1팀, 10월' → 담당과 기한은 따로
+            return 'table', dict(base, layout='table', title=title, columns=['할 일', '담당', '기한', '상태'], rows=[[clip(o.group(1), 40), o.group(2), o.group(3), '완료' if m.group(1) else '남음'] for m, o in zip(box, own_)], notes=notes), '체크 목록 → 표(table)'
         return 'table', dict(base, layout='table', title=title, columns=['할 일', '상태'], rows=[[clip(m.group(2) + (' — ' + i['sub'][0] if i['sub'] else ''), 60), '완료' if m.group(1) else '남음'] for m, i in zip(box, items)], notes=notes), '체크 목록 → 표(table)'
     # 할 일 (담당: 누구, 언제까지) → 표
     tk = [TASK.match(t) for t in texts]
@@ -2052,7 +2056,7 @@ def make_deck(blocks, theme='stage', src=''):
                 parts[-1]['units'].remove(tail)
             break
     if len(named) >= 3:
-        slides.append({'layout': 'agenda', 'title': '목차', 'items': [short(re.sub(r'\s*[:：]\s*(?:총|약)?\s*\d.*$', '', p['name']), 24) for p in named[:8]]})
+        slides.append({'layout': 'agenda', 'title': '목차', 'items': [short(re.sub(r'^제?\s*\d{1,2}\s*부\s*[.:：)]?\s+(?=\S)|\s*[:：]\s*(?:총|약)?\s*\d.*$', '', p['name']), 24) for p in named[:8]]})
         why.append(f'큰 제목 {len(named)}개 → agenda(목차)')
     sec_no = 0
     for p in parts:
@@ -2072,6 +2076,8 @@ def make_deck(blocks, theme='stage', src=''):
             if aside and not sl.get('note') and u['items'] and lay in ('cards', 'stats', 'steps', 'chart', 'table', 'plan', 'infographic') and aside not in str({k: v for k, v in sl.items() if k != 'notes'}):
                 sl['note'] = aside
             sl = {kk: vv for kk, vv in sl.items() if vv not in (None, '', [])}
+            if lay == 'cards' and all(c.get('icon') == 'star' for c in sl['cards']):      # 뜻에 맞는 그림이 하나도 없으면 별만 늘어놓지 않는다
+                sl['cards'] = [{kk: vv for kk, vv in c.items() if kk != 'icon'} for c in sl['cards']]
             slides.append(dict([('layout', sl.pop('layout'))] + list(sl.items())))
             why.append(reason)
     # 문서 끝의 인용 한 줄은 맺음말로. 발표자·연락처는 모르는 값이라 지어내지 않는다

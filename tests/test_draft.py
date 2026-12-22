@@ -794,3 +794,14 @@ def test_bands_people_dates_and_step_headings(tmp_path):
     assert d['title'] == '빌리기' and [(i['when'], i['title']) for i in d['items']] == [('1단계', '앱 깔기'), ('2단계', '자전거 찾기'), ('3단계', 'QR 찍기')]
     assert [(i['value'], i['label']) for i in e['items']] == [('1,000', '기본 30분'), ('200', '추가 10분마다'), ('8,000', '하루 최대')]
     assert f['rows'][0] == ['가구 수리', '낡은 의자를 고칩니다']
+
+
+def test_votes_slashes_and_checklists(tmp_path):
+    ss = slides('주민 투표 결과\n\n1안 따뜻한 회색 - 214표\n2안 흰색과 남색 - 287표\n3안 연한 갈색 - 110표\n\n결정: 2안 흰색과 남색\n', tmp_path, 'txt')
+    s = pick(ss, 'stats')
+    assert [(i['label'], i['value'], i['unit']) for i in s['items']] == [('1안 따뜻한 회색', '214', '표'), ('2안 흰색과 남색', '287', '표'), ('3안 연한 갈색', '110', '표')]
+    ss = slides('# 가\n## 1부. 병원으로\n다리가 저리다 / 밤에 더 아프다 / 2주 넘게 이어진다\n## 2부. 할 일\n[ ] 방문 12곳 — 영업1팀, 10월\n[x] 양식 통일 — 지원팀, 9월\n## 3부. 끝맺기\n한 문장.\n', tmp_path)
+    assert pick(ss, 'agenda')['items'][:2] == ['병원으로', '할 일']
+    c = pick(ss, 'cards')['cards']
+    assert [x['title'] for x in c] == ['다리가 저리다', '밤에 더 아프다', '2주 넘게 이어진다'] and not any('icon' in x for x in c)
+    assert pick(ss, 'table')['rows'] == [['방문 12곳', '영업1팀', '10월', '남음'], ['양식 통일', '지원팀', '9월', '완료']]
