@@ -384,6 +384,41 @@ html .slide.wide.wide.wide > .kicker { justify-content: flex-start !important; }
 html .slide.wide.wide.wide > .lead { margin-left: 0; margin-right: 0; text-align: left; }
 html .slide.wide > .no { font-size: 90px !important; line-height: 1 !important; margin: 0 0 auto !important; }
 
+/* 큰 문단 한 장 */
+.L-statement { justify-content: center; }
+.say { font-family: var(--title-font); font-size: 74px; font-weight: var(--title-weight, 800); letter-spacing: -.035em; line-height: 1.36; max-width: 1560px; margin: 0; color: var(--ink-strong, var(--ink)); word-break: keep-all; text-wrap: pretty; }
+.say.l { font-size: 108px; line-height: 1.24; }
+.say.s { font-size: 60px; line-height: 1.42; }
+.say .lab { color: var(--mute); margin-right: .22em; }
+html[data-theme] .slide .say .hl { background: none; color: var(--ac1); -webkit-text-fill-color: currentColor; box-shadow: none; padding: 0; }
+html[data-theme] .slide.on-pic .say .hl { color: #fff; text-decoration: underline; text-decoration-thickness: .06em; text-underline-offset: .16em; }
+.sfacts { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 40px; margin-top: 84px; max-width: 1560px; }
+.sfacts > div { border-top: 2px solid var(--line2); padding-top: 20px; }
+.sfacts span { display: block; font-size: 24px; font-weight: 600; color: var(--mute); }
+.sfacts b { display: block; font-size: 32px; font-weight: 700; letter-spacing: -.02em; margin-top: 4px; color: var(--ink); }
+
+/* 이름 색인 */
+.bd:has(> .roster) { justify-content: flex-start; padding-top: 34px; }
+.roster { list-style: none; margin: 0; padding: 0; }
+.rg { display: grid; grid-template-columns: 300px minmax(0, 1fr); column-gap: 48px; border-top: 2px solid var(--line2); padding: 21px 0; position: relative; }
+.rg:first-child { border-top: 0; }
+.rl { display: flex; align-items: baseline; gap: 14px; align-self: start; padding-top: calc(var(--px) * .75 - 21px); }
+.rl h3 { font-size: 28px; font-weight: 700; letter-spacing: -.02em; line-height: 1.4; color: var(--ink2); }
+.rl em { font-style: normal; font-size: 24px; font-weight: 700; color: var(--ac1); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rn { display: flex; flex-wrap: wrap; column-gap: calc(var(--px) * .95); font-family: var(--title-font); font-size: var(--px); font-weight: var(--title-weight, 800); letter-spacing: -.03em; line-height: 1.5; color: var(--ink-strong, var(--ink)); }
+.rn > span { white-space: nowrap; }
+html[data-theme] .slide .rn .hl { background: none; color: var(--ac1); -webkit-text-fill-color: currentColor; box-shadow: none; }
+html[data-hover] .rn { transition: translate .35s cubic-bezier(.16, 1, .3, 1); }
+html[data-hover] .rg.hv-on .rn { translate: 14px 0; }
+
+/* 색면: 강조색 하나의 농담으로 짠 바탕 (글은 흰색) */
+html { --tone: var(--ac1); }
+.backpic.tones { display: flex; background: #14161d; }
+.tones i { flex: 1 1 0; display: flex; flex-direction: column; min-width: 0; }
+.tones b { flex: 1 1 0; margin: -.5px; background: color-mix(in oklab, var(--tone) calc(var(--k) * 60%), #0a0c14); background: oklch(from var(--tone) calc(min(l, .56) * var(--k)) calc(min(c, .21) * var(--k)) h); }
+.tones .t1 { --k: .55; } .tones .t2 { --k: .64; } .tones .t3 { --k: .73; } .tones .t4 { --k: .82; } .tones .t5 { --k: .91; } .tones .t6 { --k: 1; }
+.slide > .backpic.tones::after { background: none; }
+
 /* 화면을 가득 채우는 사진: 글이 놓이는 쪽을 어둡게 눌러 어떤 사진에서도 읽히게 */
 .backpic { position: absolute; inset: -2px; z-index: -1; overflow: hidden; background: #08090d; }
 .backpic img { width: 100%; height: 100%; object-fit: cover; display: block; }

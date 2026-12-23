@@ -73,3 +73,6 @@ html[data-theme=orbit] .L-cover .orb{display:none}
 .sbar{color:var(--ink);border:1px solid var(--card-line)}
 .sbar svg{stroke:var(--ac2)}
 .sbar .q::after{background:var(--ac2)}
+/* 사진·색면 위의 구분 장: 글 뒤에 까는 큰 숫자는 흐리게 */
+html[data-theme=orbit] .slide.L-section.on-pic.on-pic.on-pic .no{background:linear-gradient(180deg,rgba(255,255,255,.26),rgba(255,255,255,.06));-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
+html[data-theme=orbit] .slide.L-section.on-pic .k1{color:#fff}

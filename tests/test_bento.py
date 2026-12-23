@@ -91,3 +91,29 @@ def test_wall_needs_a_picture_for_every_work(tmp_path):
     for items, why in ((f'{row}, {row}', '3~8'), (f'{row}, {row}, {{title: 나}}', 'src')):
         with pytest.raises(build.DeckError, match=why):
             make(f'{{layout: works, wall: true, items: [{items}]}}', tmp_path)
+
+
+def test_statement_joins_label_and_text_and_limits_length(tmp_path):
+    h = make('{layout: statement, label: 하는 일, text: "길을 ==냅니다==", facts: [시작: 2019년, {label: 사람, text: 열둘}]}', tmp_path)
+    assert '<span class="lab">하는 일</span> 길을' in h and 'class="say l"' in h and '<span>시작</span><b>2019년</b>' in h and 'data-title="하는 일"' in h
+    for body, why in (('{layout: statement, label: 가}', 'text'), (f'{{layout: statement, text: {"가" * 191}}}', '190자')):
+        with pytest.raises(build.DeckError, match=why):
+            make(body, tmp_path)
+
+
+def test_roster_shrinks_names_to_fit(tmp_path):
+    def px(n):
+        h = make(f'{{layout: roster, title: t, unit: 곳, groups: [{{name: 가, items: [{", ".join(["시립 도서관"] * n)}]}}, 나: [x, y]]}}', tmp_path)
+        assert h.count('data-gap="0.03"') == n + 2 and f'<em>{n}곳</em>' in h
+        return int(re.search(r'--px:(\d+)px', h).group(1))
+    assert px(3) == 58 > px(44) >= 27
+    with pytest.raises(build.DeckError, match='48개'):
+        px(60)
+
+
+def test_tones_is_a_background_that_yields_to_a_photo(tmp_path):
+    h = make('{layout: section, title: t, tones: true}', tmp_path)
+    assert 'L-section on-pic' in h and h.count('<b class="t') == 12
+    h = make(f'{{layout: section, title: t, tones: true, photo: "{PIC}"}}', tmp_path)
+    assert '<b class="t' not in h and '<div class="backpic"' in h
+    assert all(sum(w for w, _ in t) == 100 and all(sum(x for x, _ in b) == 100 for _, b in t) for t in build.TONES)

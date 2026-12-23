@@ -312,6 +312,26 @@ lanes·branch·stairs·parts 는 화면을 넓게 쓰므로 `points`(옆 설명)
 성격이 다른 것(숫자·글·사진·한마디)을 한 장에 요약할 때 쓴다. 같은 성격끼리면 `stats`·`cards`가 낫다.
 긴 글·목록·사진은 넓은 칸으로 저절로 가고(`size: wide`로 지정 가능), 나머지는 적은 차례대로 놓인다. `hot`은 한 칸만.
 
+### statement — 큰 문단 하나
+```yaml
+- layout: statement
+  label: 우리가 하는 일               # (선택) 흐린 머리말. 글과 한 줄로 이어진다
+  text: 누구나 처음 보는 화면 앞에서 ==망설이지 않도록== 길을 냅니다. …      # 190자까지, 60~110자가 알맞다
+  facts: [시작: 2019년, 사람: 열두 명]     # (선택) 4개까지
+```
+소개·취지·비전처럼 카드로 쪼개면 힘이 빠지는 글에 쓴다. 글이 읽는 차례대로 밝아지므로 소리 내어 읽으며 연다. 한 발표에 한두 장만.
+
+### roster — 이름 색인
+```yaml
+- layout: roster
+  title: 함께한 ==열일곱 곳==
+  unit: 곳                            # (선택) 갈래 이름 옆 개수에 붙는 말. count: false 면 개수를 숨긴다
+  groups:                             # 1~5갈래, 이름은 모두 48개까지
+    - {name: 공공 기관, items: [시립 도서관, 교육청, ==기록원==]}
+    - {name: 기업, items: [가람 식품, 미르 전자]}
+```
+협력 기관·고객·참여자·수상자처럼 이름만 많을 때. 글자 크기는 이름 수에 맞춰 저절로 정해진다. 설명이 붙으면 `works`나 `table`.
+
 ### works — 작업·실적 목록 2~6줄
 ```yaml
 - layout: works
@@ -342,7 +362,10 @@ lanes·branch·stairs·parts 는 화면을 넓게 쓰므로 `points`(옆 설명)
 `section · big`(모든 테마)과 `cover · ending`(`photo:`를 깔았거나 `poster` 테마일 때)에 `wide: true`를 더하면 제목이 화면 끝까지 커진다. 한 줄 4~9자, 두 줄까지가 알맞다.
 
 ### photo: — 화면을 가득 채우는 사진
-`cover · section · question · big · quote · ending`에 `photo: 사진.jpg`(선택 `focus: "50% 30%"`)를 더하면 사진이 화면 전체에 깔리고 글은 흰색이 된다. 글이 놓이는 쪽은 저절로 어두워진다.
+`cover · section · question · big · statement · quote · ending`에 `photo: 사진.jpg`(선택 `focus: "50% 30%"`)를 더하면 사진이 화면 전체에 깔리고 글은 흰색이 된다. 글이 놓이는 쪽은 저절로 어두워진다.
+
+### tones: — 강조색 색면
+사진이 없을 때 `photo:` 대신 `tones: true`를 더하면 테마의 강조색 하나를 여러 농도로 짠 색면이 화면 전체에 깔린다(쓸 수 있는 장은 `photo:`와 같다). 장마다 짜임이 조금씩 다르다. 구분 장 몇 곳에만 쓴다.
 
 ### photos — 사진 1~4장
 ```yaml
