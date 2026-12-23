@@ -1,0 +1,68 @@
+:root{--body:#DCDDE0;--bg:#F5F5F3;--ink:#15151D;--ink2:#3C3D49;--mute:#646572;--line:rgba(21,21,29,.13);--line2:rgba(21,21,29,.3);--card:#FFFFFF;--card-line:transparent;--card-shadow:none;--chip:rgba(21,21,29,.07);--on-ac:#fff;--dim-bg:none;--dim-op:0;--menu-bg:rgba(255,255,255,.98);--sbar:#fff;--photo-shadow:none;--title-font:Pretendard;--title-weight:900;--radius:10px;--ac1:#2B3FE6;--ac2:#E8481B;--ac3:#B8437F;--grad:linear-gradient(90deg,#2B3FE6,#2B3FE6);--glow:rgba(43,63,230,.1);--glow2:rgba(43,63,230,.32);--ink-strong:#15151D;--hero-radius:10px;--hv-shadow:rgba(21,21,29,.32);--spot:rgba(43,63,230,.05);--sig:#2B3FE6;--sig-base:rgba(21,21,29,.2);--up:#2B3FE6;--down:#C93A10;
+--c:#2B3FE6;--v:#F4562A;--p:#F7A8CB}
+#po{z-index:0;background:var(--bg);overflow:hidden}
+#po i{position:absolute;display:block}
+#po .f{inset:0;clip-path:circle(0% at 82% 40%)}
+#po .s{border-radius:50%;opacity:0;left:0;top:0;width:600px;height:600px;margin:-300px 0 0 -300px}
+#po .s2{border-radius:300px 300px 0 0;height:300px;margin-top:-150px;mix-blend-mode:multiply}
+#po .s3{border-radius:600px 0 0 0;mix-blend-mode:multiply}
+#po .grain{inset:0;opacity:.5}
+html[data-theme=poster] .title{letter-spacing:-.045em}
+html[data-theme=poster] .kicker{letter-spacing:.01em;font-size:26px}
+html[data-theme=poster] .kicker::before{width:16px;height:16px;border-radius:50%}
+html[data-theme=poster] .hl{background:none;color:var(--ac1);-webkit-text-fill-color:var(--ac1)}
+/* 색면 장: 표지·마무리·인용은 코발트, 구분은 주홍, 질문·한 문장은 분홍 */
+html[data-theme=poster] .slide:is(.L-cover,.L-ending,.L-quote){--ink:#fff;--ink-strong:#fff;--ink2:rgba(255,255,255,.9);--mute:rgba(255,255,255,.82);--line2:rgba(255,255,255,.45);--ac1:#F7A8CB;color:#fff}
+html[data-theme=poster] .slide.L-section{--ink2:#15151D;--mute:#15151D;--ac1:#15151D}
+html[data-theme=poster] .slide:is(.L-question,.L-big){--ink2:#26262F;--mute:#3A2030}
+html[data-theme=poster] .L-cover{padding-right:640px}
+html[data-theme=poster] .L-cover .title.xl{font-size:138px;line-height:1.02;letter-spacing:-.06em}
+html[data-theme=poster] .L-cover .title.xl.short{font-size:230px}
+html[data-theme=poster] .L-cover .orb{display:none}
+html[data-theme=poster] .L-ending{padding-right:560px}
+html[data-theme=poster] .L-ending .title{font-size:112px;line-height:1.08;letter-spacing:-.05em}
+html[data-theme=poster] .L-section{align-items:flex-start;text-align:left;justify-content:flex-end}
+html[data-theme=poster] .L-section .no{font-size:420px;line-height:.8;letter-spacing:-.07em;margin-left:-.05em}
+html[data-theme=poster] .L-section .title.l{font-size:124px;line-height:1.05;letter-spacing:-.055em;margin-top:52px}
+html[data-theme=poster] .L-section .lead{margin:28px 0 0}
+html[data-theme=poster] .L-section .kicker{justify-content:flex-start!important}
+html[data-theme=poster] .L-question{align-items:flex-start;text-align:left}
+html[data-theme=poster] .L-question .title{font-size:128px;line-height:1.08;letter-spacing:-.055em}
+html[data-theme=poster] .L-big{align-items:flex-start;text-align:left}
+html[data-theme=poster] .L-big .title.xl{font-size:128px;letter-spacing:-.055em}
+html[data-theme=poster] .L-big .big .v{font-size:440px;letter-spacing:-.07em;line-height:.86}
+html[data-theme=poster] .L-big .big .v.m{font-size:280px}
+html[data-theme=poster] .L-big .big .v.s{font-size:180px}
+html[data-theme=poster] .L-big .big + .title{color:var(--ink);font-weight:800;margin-top:48px}
+html[data-theme=poster] .L-big .lead{margin-left:0}
+html[data-theme=poster] .L-quote blockquote{font-weight:800;font-size:84px;line-height:1.22;letter-spacing:-.045em}
+/* 카드: 색면 네 가지가 차례로 */
+html[data-theme=poster] .card.deck::before{display:none}
+html[data-theme=poster] .cards .card.deck h3{letter-spacing:-.035em}
+html[data-theme=poster] .cards .card.deck:nth-child(4n+1){--c0:var(--c);--t0:#fff}
+html[data-theme=poster] .cards .card.deck:nth-child(4n+2){--c0:var(--p);--t0:#15151D}
+html[data-theme=poster] .cards .card.deck:nth-child(4n+3){--c0:var(--v);--t0:#15151D}
+html[data-theme=poster] .cards .card.deck:nth-child(4n+4){--c0:#15151D;--t0:#fff}
+html[data-theme=poster] .cards .card.deck{background:var(--c0)}
+html[data-theme=poster] .cards .card.deck :is(h3,p,.no,.ico,.hl,b){color:var(--t0);-webkit-text-fill-color:var(--t0)}
+html[data-theme=poster] .cards .card.deck.hot{box-shadow:0 0 0 6px var(--bg),0 0 0 12px #15151D}
+html[data-theme=poster] .bento .tile:not(.pic):nth-child(3){background:var(--p)}
+html[data-theme=poster] .bento .tile:not(.pic):nth-child(5){background:#15151D;--ink:#fff;--ink-strong:#fff;--ink2:rgba(255,255,255,.86);--ac1:#F7A8CB;--up:#F7A8CB;--down:#F7A8CB;--line:rgba(255,255,255,.22);--glow:rgba(247,168,203,.2)}
+html[data-theme=poster] .L-bento .bento .tile.hot{--ac1:#2B3FE6;--ink:#fff}
+html[data-theme=poster] .compare .after.card.deck{background:var(--c);--ink:#fff;--ink-strong:#fff;--ink2:#fff;--mute:rgba(255,255,255,.82);--ac1:#F7A8CB;--line:rgba(255,255,255,.24)}
+html[data-theme=poster] .compare .after.card.deck .lbl{color:#fff}
+html[data-theme=poster] .numi{border-top:10px solid var(--c);padding-top:30px}
+html[data-theme=poster] .numi:nth-child(4n+2){border-top-color:var(--v)}
+html[data-theme=poster] .numi:nth-child(4n+3){border-top-color:var(--p)}
+html[data-theme=poster] .numi:nth-child(4n+4){border-top-color:#15151D}
+html[data-theme=poster] .numi .meter{height:14px;border-radius:0}
+html[data-theme=poster] .numi .meter i{border-radius:0}
+html[data-theme=poster] .tbl .th .td{background:#15151D;color:#fff}
+html[data-theme=poster]:is([data-layout=cover],[data-layout=ending],[data-layout=quote]) #sig{--sig:#F7A8CB;--sig-base:rgba(255,255,255,.3);--glow:transparent;--glow2:transparent}
+html[data-theme=poster][data-layout=section] #sig{--sig:#15151D;--glow:transparent;--glow2:transparent}
+html[data-theme=poster]:is([data-layout=cover],[data-layout=ending],[data-layout=quote]) :is(#pg,#pg b,#brand){color:#fff}
+html[data-theme=poster]:is([data-layout=section],[data-layout=question],[data-layout=big]) :is(#pg,#pg b,#brand){color:#15151D}
+html[data-theme=poster]:is([data-mode=print],[data-mode=scroll]) #flow .slide:is(.L-cover,.L-ending,.L-quote){background:radial-gradient(circle at 84% 34%,#F4562A 0 300px,transparent 301px),#2B3FE6}
+html[data-theme=poster]:is([data-mode=print],[data-mode=scroll]) #flow .slide.L-quote{background:#2B3FE6}
+html[data-theme=poster]:is([data-mode=print],[data-mode=scroll]) #flow .slide.L-section{background:#F4562A}
+html[data-theme=poster]:is([data-mode=print],[data-mode=scroll]) #flow .slide:is(.L-question,.L-big){background:#F7A8CB}

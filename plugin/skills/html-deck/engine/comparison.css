@@ -64,6 +64,10 @@ html[data-theme=grid] {
   --cmp-panel: #faf8f2; --cmp-head: #eae6df; --cmp-base: #8b857f;
   --cmp-radius: 0px; --cmp-border: 2px; --cmp-bar: 8px;
 }
+html[data-theme=poster] {
+  --cmp-panel: #ffffff; --cmp-head: #ececf4; --cmp-base: #8a8b98;
+  --cmp-radius: 10px; --cmp-border: 0px; --cmp-bar: 14px;
+}
 html[data-theme=data] {
   --cmp-panel: #101d30; --cmp-head: #213249; --cmp-base: #5a7c94;
   --cmp-radius: 5px; --cmp-bar: 10px; --cmp-border: 2px;

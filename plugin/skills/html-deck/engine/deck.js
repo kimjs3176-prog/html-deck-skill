@@ -23,6 +23,7 @@
   const HOLD = CFG.hold ?? 0.7, SPEED = CFG.speed ?? 1.1;
   const AUTO = (CFG.steps || 'auto') === 'auto';
   document.documentElement.dataset.mode = MODE;
+  if (QS.has('still')) document.documentElement.dataset.still = 1;
   /* 발표자 보기 창(engine/presenter.js): 무대를 돌리지 않음 */
   const PRES = QS.has('presenter');
   if (PRES) document.documentElement.classList.add('presenter');
@@ -83,6 +84,10 @@
     /* 큰 글씨가 살짝 커지며 나타남 */
     rise: (tl, el, t) => tl.fromTo(el, { autoAlpha: 0, scale: .9, filter: 'blur(18px)' }, { autoAlpha: 1, scale: 1, filter: 'blur(0px)', duration: MO.long, ease: MO.settle }, t),
     zoom: (tl, el, t) => tl.fromTo(el, { autoAlpha: 0, scale: 1.12, filter: 'blur(10px)' }, { autoAlpha: 1, scale: 1, filter: 'blur(0px)', duration: MO.slow, ease: MO.enter }, t),
+    /* 전·후 비교: 가르는 선이 오른쪽 끝에서 가운데로 */
+    sweep: (tl, el, t) => { tl.fromTo(el, { autoAlpha: 0 }, { autoAlpha: 1, duration: MO.quick, ease: MO.soft }, t); return tl.fromTo(el, { '--cut': '100%' }, { '--cut': '50%', duration: MO.slow, ease: MO.move }, t + .2); },
+    /* 전체 사진: 살짝 크게 들어와 제자리로 */
+    backpic: (tl, el, t) => { tl.fromTo(el, { autoAlpha: 0 }, { autoAlpha: 1, duration: MO.base, ease: MO.soft }, 0); return tl.fromTo(el.firstElementChild, { scale: 1.1 }, { scale: 1, duration: MO.cam, ease: MO.enter }, 0); },
     flip: (tl, el, t) => tl.fromTo(el, { autoAlpha: 0, rotateX: -70, y: 30, transformPerspective: 900, transformOrigin: '50% 0%' }, { autoAlpha: 1, rotateX: 0, y: 0, duration: MO.base, ease: MO.enter }, t),
     /* 제목: 줄 단위로 가림막 아래에서 올라옴 (SplitText) */
     lines: (tl, el, t) => {
@@ -404,6 +409,7 @@
      표지·구분·마무리처럼 제목이 주인공인 장은 내용이 화면을 벗어날 때 줄인다 */
   const OWN = ['cover', 'section', 'ending', 'question', 'big', 'spotlight'];
   function fitTitle(s) {
+    if (s.matches('.wide')) return fitWide(s);
     const t = $(':scope > .title', s);
     if (!t || CFG.fit === false || s.dataset.layout === 'org') return;
     const f0 = parseFloat(getComputedStyle(t).fontSize), size = k => { t.style.fontSize = k === 1 ? '' : Math.floor(f0 * k) + 'px'; };
@@ -465,7 +471,28 @@
       }
     });
   }
+  /* 벤토: 칸의 높이는 정해져 있으므로, 글이 넘치는 칸만 그 안의 글을 함께 줄인다 */
+  /* wide: 가장 긴 줄이 화면 폭에 닿을 때까지 키우되, 다른 글이 들어갈 높이는 남긴다 */
+  function fitWide(s) {
+    const t = $(':scope > .title', s); if (!t) return;
+    const r = document.createRange(), k = s.getBoundingClientRect().width / 1920 || 1;
+    t.style.fontSize = '100px'; r.selectNodeContents(t);
+    const w = r.getBoundingClientRect().width / k, n = Math.max(1, Math.round(t.offsetHeight / 102));
+    t.style.fontSize = Math.floor(Math.min(172800 / w, (s.querySelector(':scope > .big') ? 300 : 640) / n / 1.02)) + 'px';
+  }
+  function fitTiles(s) {
+    if (CFG.fit === false) return;
+    const r = document.createRange(), scale = el => el.getBoundingClientRect().width / el.offsetWidth || 1, width = v => { r.selectNodeContents(v); return r.getBoundingClientRect().width / scale(v); };
+    $$('.tile:not(.pic)', s).forEach(t => {
+      const v = $('.v', t), side = v && [$('.gauge', t), $('.spark', t)].find(g => g && getComputedStyle(g).position === 'absolute');
+      const room = v && v.clientWidth - (side ? side.getBoundingClientRect().width / scale(t) + 12 : 0);
+      /* 숫자가 칸보다 길면 숫자만, 높이가 넘치면 칸의 글을 함께 줄인다 */
+      for (let k = .95; v && width(v) > room && k >= .3; k -= .05) t.style.setProperty('--kv', k.toFixed(2));
+      for (let k = .95; (t.scrollHeight > t.clientHeight + 1 || t.scrollWidth > t.clientWidth + 1) && k >= .7; k -= .05) t.style.setProperty('--k', k.toFixed(2));
+    });
+  }
   function fitBody(s) {
+    if (s.dataset.layout === 'bento') return fitTiles(s);
     if (CFG.fit !== false && s.dataset.layout === 'spotlight') {      /* 제목이 두 줄이면 가운데 그림을 남은 높이에 맞춰 줄인다 */
       const b = $(':scope > .bd', s), h = b && $('.hero', b), left = b && b.clientHeight - parseFloat(getComputedStyle(b).paddingTop);
       if (h && h.offsetHeight > left && left > 320) h.style.height = Math.floor(left) + 'px';
@@ -744,6 +771,7 @@
     try { travel = paced(() => BG.go(n, N, dir, instant || RM || slow && heavy())) || 0; } catch (e) { console.warn(e); }
     document.documentElement.dataset.slide = n + 1;
     document.documentElement.dataset.layout = B.dataset.layout;
+    document.documentElement.classList.toggle('on-pic', B.classList.contains('on-pic'));
     if (instant || RM || prev < 0) {
       if (prev >= 0) { slides[prev].classList.remove('on'); if (!BG.persist) gsap.set(slides[prev], { autoAlpha: 0 }); }
       B.classList.add('on'); gsap.set(B, { autoAlpha: 1, y: 0 });
@@ -975,6 +1003,11 @@
       $$('[data-a=graph]').forEach(el => { if (!el.firstChild) graphs.play(el); });
     }
   }
+  /* 전·후 비교: 마우스를 올리면 가르는 선이 따라온다 */
+  if (MODE !== 'print') $$('.cshot.ba').forEach(el => el.addEventListener('pointermove', e => {
+    if (e.pointerType === 'touch') return;
+    const b = el.getBoundingClientRect(); el.style.setProperty('--cut', Math.max(2, Math.min(98, (e.clientX - b.left) / b.width * 100)).toFixed(1) + '%');
+  }));
   function boot() {
     if (PRES) return;
     slides.forEach(unglue); slides.forEach(fitTitle); slides.forEach(fitNums); slides.forEach(fitBody); slides.forEach(fitCells); slides.forEach(unglue);

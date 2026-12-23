@@ -464,7 +464,8 @@ def to_pptx_edit(html_path, bare, texts, out):
                 if j:
                     para.add_line_break()
                 for run in ln['runs']:
-                    style_run(para.add_run(), run)
+                    # 화면 폭을 채운 제목(wide)은 바뀐 글꼴이 넓어 끝이 잘리므로 조금 줄인다
+                    style_run(para.add_run(), dict(run, size=run['size'] * .86) if run['size'] >= 150 and box['w'] > 1500 else run)
             sh.name = ('제목' if box['title'] else '글') + ' · ' + ''.join(r['t'] for r in box['lines'][0]['runs'])[:20]
         t, note = meta[i] if i < len(meta) else ('', '')
         if title is not None:                                     # 제목 칸이 없는 장: 화면 밖 제목으로 개요에만 보이게

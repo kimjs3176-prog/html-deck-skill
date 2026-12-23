@@ -9,7 +9,7 @@ LAYOUT = {
     'toc': 'agenda', 'contents': 'agenda', 'kpi': 'stats', 'numbers': 'stats', 'metrics': 'stats', 'stat': 'stats',
     'title': 'cover', 'closing': 'ending', 'thanks': 'ending', 'end': 'ending', 'comparison': 'compare', 'before-after': 'compare',
     'photo': 'photos', 'image': 'photos', 'images': 'photos', 'gallery': 'photos', 'divider': 'section', 'chapter': 'section',
-    'statement': 'big', 'card': 'cards', 'graph': 'chart',
+    'case-study': 'case', 'casestudy': 'case', 'project': 'case', 'before-after': 'case', 'portfolio': 'works', 'projects': 'works', 'work': 'works', 'dashboard': 'bento', 'mosaic': 'bento', 'bento-grid': 'bento', 'statement': 'big', 'card': 'cards', 'graph': 'chart',
 }
 KINDS = ('ratio', 'rings', 'funnel', 'cycle', 'pyramid', 'versus', 'matrix', 'stairs', 'branch', 'lanes', 'parts', 'gantt', 'hierarchy')
 # 레이아웃 → {제 칸: 다른 이름들}
@@ -20,19 +20,22 @@ FIELD = {
     'compare': {'before': ('left',), 'after': ('right',)},
     'quote': {'text': ('quote',), 'cite': ('by', 'author', 'source', 'who')},
     'photos': {'photos': ('images', 'items', 'photo', 'image')},
-    'big': {'value': ('number',)},
+    'big': {'value': ('number',)}, 'bento': {'items': ('tiles', 'cards', 'boxes')}, 'case': {'items': ('story', 'cards', 'points'), 'src': ('image', 'photo'), 'facts': ('meta', 'info'), 'stats': ('results', 'result')}, 'works': {'items': ('works', 'projects', 'rows', 'cards')},
 }
 TITLE = {'title': ('name', 'label', 'heading'), 'text': ('desc', 'description', 'body', 'detail')}
 LABEL = {'value': ('number', 'num'), 'label': ('title', 'name'), 'desc': ('text', 'description', 'detail')}
 ITEM = {'cards': TITLE, 'steps': dict(TITLE, when=('date', 'time')), 'agenda': TITLE, 'stats': LABEL, 'plan': {'title': ('name', 'label'), 'points': ('items', 'list')},
-        'rings': LABEL, 'funnel': LABEL, 'cycle': TITLE, 'pyramid': TITLE, 'stairs': TITLE, 'parts': TITLE, 'matrix': TITLE}
+        'rings': LABEL, 'funnel': LABEL, 'cycle': TITLE, 'pyramid': TITLE, 'stairs': TITLE, 'parts': TITLE, 'matrix': TITLE,
+        'case': {'title': ('label', 'name'), 'text': ('desc', 'description')},
+        'works': {'title': ('name', 'label'), 'text': ('desc', 'description', 'role', 'client'), 'when': ('year', 'date', 'time', 'no'), 'tag': ('kind', 'category', 'type', 'value'), 'src': ('image', 'photo', 'file', 'path')},
+        'bento': {'title': ('name', 'label', 'heading'), 'text': ('desc', 'description', 'body', 'detail', 'caption'), 'src': ('image', 'photo', 'file', 'path'), 'points': ('list',), 'cite': ('by', 'author', 'source')}}
 CHART = {'column': 'bar', 'columns': 'bar', 'vertical': 'bar', 'horizontal': 'hbar', 'barh': 'hbar', 'area': 'line', 'lines': 'line', 'doughnut': 'donut'}
 SHAPE = {
     'cards': 'cards: [{title: 제목, text: 설명}, …]', 'steps': 'items: [{when: 3월, title: 이름, text: 설명}, …]',
     'stats': 'items: [{value: 42, unit: 명, label: 이름}, …]', 'plan': 'items: [{no: 1, title: 이름, points: [글, 글]}, …]',
     'compare': 'before: {title: 전, items: [글]}, after: {title: 후, items: [글]}', 'table': 'columns: [가, 나], rows: [[1, 2], [3, 4]]',
     'chart': 'chart: {type: bar, labels: [가, 나], series: [{name: 이름, data: [1, 2]}]}', 'photos': 'photos: [{src: 사진.jpg, caption: 설명}]',
-    'agenda': 'items: [가, 나, 다]', 'network': 'center: 가운데, nodes: [가, 나], links: [[가, 나]]', 'infographic': 'type: rings, items: [{value: 40, label: 이름}, …]',
+    'case': 'src: 사진.jpg · facts: [기간: 2026, 역할: 설계] · stats: [{value: 32, unit: "%", label: 결과}] · items: [{title: 문제, text: 글}]', 'agenda': 'items: [가, 나, 다]', 'works': 'items: [{when: 2026, title: 이름, text: 한 일, tag: 분야, src: 사진.jpg}, …]', 'bento': 'items: [{value: 42, unit: 명, title: 이름}, {title: 제목, text: 설명}, {src: 사진.jpg}]', 'network': 'center: 가운데, nodes: [가, 나], links: [[가, 나]]', 'infographic': 'type: rings, items: [{value: 40, label: 이름}, …]',
 }
 
 
@@ -68,13 +71,23 @@ def item(x, kind):
     table = ITEM[kind]
     numeric = 'value' in table
     if isinstance(x, dict):
-        known = set(table) | {o for v in table.values() for o in v} | {'icon', 'no', 'hot', 'more', 'status', 'unit', 'prefix', 'delta', 'trend', 'gauge', 'meter', 'lottie', 'when'}
+        known = set(table) | {o for v in table.values() for o in v} | {'icon', 'no', 'hot', 'more', 'status', 'unit', 'prefix', 'delta', 'trend', 'gauge', 'meter', 'lottie', 'when', 'value', 'chart', 'quote', 'size', 'focus', 'tag'}
         if len(x) == 1 and next(iter(x)) not in known:            # '- 예산: 3억원'
             k, v = next(iter(x.items()))
             if isinstance(v, (dict, list)) or v is None:
                 return x
+            if kind == 'works':
+                return {'when' if re.match(r"['’]?\d", str(k)) else 'title': str(k), 'title' if re.match(r"['’]?\d", str(k)) else 'text': v}
+            if kind == 'bento':
+                n = number_text(v) or {'text': v}
+                if n.get('label'):                             # '접수: 하루 평균 42건'
+                    n['text'] = n.pop('label')
+                return dict(n, title=str(k))
             return dict(number_text(v) or {'value': v}, label=str(k)) if numeric else {'title': str(k), 'points' if kind == 'plan' else 'text': [str(v)] if kind == 'plan' else v}
-        return rename(x, table)
+        x = rename(x, table)
+        if kind == 'bento' and isinstance(x.get('chart'), dict):
+            chart(x)
+        return x
     if isinstance(x, (list, bool)) or x is None:
         return x
     if numeric:
@@ -154,6 +167,24 @@ def tidy(s):
             cols = s['columns'] = s.get('columns') or list(dict.fromkeys(k for r in rows for k in r))
             if all(set(r) <= set(cols) for r in rows):
                 s['rows'] = [[r.get(c) for c in cols] for r in rows]
+    elif lay == 'case':
+        for k in ('facts', 'stats'):
+            v = s.get(k)
+            v = [{a: b} for a, b in v.items()] if isinstance(v, dict) and k == 'facts' else v if isinstance(v, list) else [v] if v else []
+            out = []
+            for x in v:
+                if isinstance(x, dict) and len(x) == 1 and not set(x) & {'label', 'text', 'value'}:
+                    (a, b), = x.items()
+                    x = {'label': str(a), 'text': b} if k == 'facts' else dict(number_text(b) or {'value': b}, label=str(a))
+                elif isinstance(x, dict):
+                    x = rename(dict(x), {'label': ('title', 'name'), **({'text': ('value',)} if k == 'facts' else {})})
+                elif k == 'stats':
+                    x = number_text(x) or {'value': x}
+                else:
+                    x = {'label': '', 'text': x}
+                out.append(x)
+            if out:
+                s[k] = out
     elif lay == 'photos' and s.get('photos') is not None:
         ps = s['photos'] if isinstance(s['photos'], list) else [s['photos']]
         s['photos'] = [rename(dict(p), {'src': ('image', 'photo', 'file', 'url', 'path'), 'caption': ('title', 'text', 'label')}) if isinstance(p, dict) else p for p in ps]

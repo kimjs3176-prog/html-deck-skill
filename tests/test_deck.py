@@ -26,12 +26,13 @@ def test_every_theme_builds(tmp_path, theme, name):
 @pytest.mark.parametrize('theme,count,texts', [
     ('motion', 12, ('발표 제목 첫 줄', '설명 한 줄', '마무리 전에 남길 말', '감사합니다')),
     ('route', 13, ('업무 이름', '신청서 작성', '붙임 서류', '검토가 필요한가?', '함께 확인', '감사합니다')),
+    ('portfolio', 13, ('쉽게 읽히는', '도서관 예약 화면', '다시 맡긴 비율', '감사합니다')),
     ('maker', 11, ('발표 제목 첫 줄', '둘째 단계', '설명 한 줄', '근거 한 줄', '감사합니다')),
 ])
 def test_starter_templates_show_every_filled_field(tmp_path, theme, count, texts):
     out, n, _, _ = build.build(os.path.join(EX, theme + '.yaml'), str(tmp_path / 'm.html'), warn=lambda m: None)
     html = open(out, encoding='utf-8').read()
-    assert n == count and f'data-theme="{theme}"' in html
+    assert n == count and f'data-theme="{"poster" if theme == "portfolio" else theme}"' in html
     html = re.sub(r'</?(?:span|em|b)\b[^>]*>', '', html).replace('\xa0', ' ').replace('&nbsp;', ' ')   # 줄바꿈용 묶음·붙임 칸은 빼고 글만
     for t in texts:
         assert t in html
