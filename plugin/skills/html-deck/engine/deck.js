@@ -86,6 +86,21 @@
     zoom: (tl, el, t) => tl.fromTo(el, { autoAlpha: 0, scale: 1.12, filter: 'blur(10px)' }, { autoAlpha: 1, scale: 1, filter: 'blur(0px)', duration: MO.slow, ease: MO.enter }, t),
     /* 전·후 비교: 가르는 선이 오른쪽 끝에서 가운데로 */
     sweep: (tl, el, t) => { tl.fromTo(el, { autoAlpha: 0 }, { autoAlpha: 1, duration: MO.quick, ease: MO.soft }, t); return tl.fromTo(el, { '--cut': '100%' }, { '--cut': '50%', duration: MO.slow, ease: MO.move }, t + .2); },
+    /* 큰 문단: 어절이 읽는 차례대로 밝아짐 */
+    ink: (tl, el, t) => {
+      if (!el._ink) {
+        const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), nodes = [];
+        while (w.nextNode()) nodes.push(w.currentNode);
+        nodes.forEach(n => {
+          const f = document.createDocumentFragment();
+          n.data.split(/(\s+)/).forEach(p => { if (!p) return; if (/^\s/.test(p)) return f.append(p); const s = document.createElement('span'); s.className = 'iw'; s.textContent = p; f.append(s); });
+          n.replaceWith(f);
+        });
+        el._ink = $$('.iw', el);
+      }
+      tl.set(el, { autoAlpha: 1 }, t);
+      return tl.fromTo(el._ink, { opacity: .14 }, { opacity: 1, duration: MO.base, stagger: { amount: Math.min(2.2, .07 * el._ink.length) }, ease: MO.soft }, t);
+    },
     /* 전체 사진: 살짝 크게 들어와 제자리로 */
     backpic: (tl, el, t) => { tl.fromTo(el, { autoAlpha: 0 }, { autoAlpha: 1, duration: MO.base, ease: MO.soft }, 0); return tl.fromTo(el.firstElementChild, { scale: 1.1 }, { scale: 1, duration: MO.cam, ease: MO.enter }, 0); },
     flip: (tl, el, t) => tl.fromTo(el, { autoAlpha: 0, rotateX: -70, y: 30, transformPerspective: 900, transformOrigin: '50% 0%' }, { autoAlpha: 1, rotateX: 0, y: 0, duration: MO.base, ease: MO.enter }, t),
@@ -311,7 +326,7 @@
     stage.appendChild(sig);
     document.documentElement.classList.add('sig');
   }
-  const SIG_OWN = { cover: 1, ending: 1, section: 1 }, SIG_FOOT = { question: 1, big: 1, quote: 1, spotlight: 1, embed: 1 };
+  const SIG_OWN = { cover: 1, ending: 1, section: 1 }, SIG_FOOT = { question: 1, big: 1, quote: 1, statement: 1, spotlight: 1, embed: 1 };
   function sigTarget(n) {
     const s = slides[n], lay = s.dataset.layout;
     const t = s.querySelector(':scope > .title');

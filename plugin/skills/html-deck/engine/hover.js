@@ -32,7 +32,7 @@
 
   /* 오버 대상: 카드형(떠오름)과 줄형(배경 강조) */
   const LIFT = '.card.deck,.numi,.tline .st,.rg,.py,.cn,.spec,.photos figure,.hero,.ig-ratio .pi,.ig-branch .bn,.ig-hier .hg,.screen .pin';
-  const ROW = '.agenda .ag,.tbl .tr:not(.th),.fn,.vr,.side li,.cdesc li,.ig-stairs .sr,.ig-lanes .lr,.ig-gantt .gr,.ig-parts :is(.ap,.an),.screen .how li,.wk,.wl';
+  const ROW = '.agenda .ag,.tbl .tr:not(.th),.fn,.vr,.side li,.cdesc li,.ig-stairs .sr,.ig-lanes .lr,.ig-gantt .gr,.ig-parts :is(.ap,.an),.screen .how li,.wk,.wl,.rog';
   const SEL = LIFT + ',' + ROW;
   const TILT = '.card.deck,.numi,.rg,.spec,.photos figure,.hero';
 

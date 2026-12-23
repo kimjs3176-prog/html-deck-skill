@@ -942,3 +942,16 @@ def test_case_number_keeps_its_name(tmp_path):
 
 def test_roman_numbered_heading_can_be_saved():
     assert 'title: 향후 계획' in draft.dump_yaml({'slides': [{'layout': 'big', 'title': draft.Roman('향후 계획')}]}, [], 'd')
+
+
+def test_name_lists_become_a_roster_but_duties_do_not(tmp_path):
+    ss = slides('# 소개\n## 협력 기관\n- 공공: 시립 도서관, 교육청, 기록원\n- 기업: 가람 식품, 미르 전자, Contoso\n## 참여 기관\n- 도서관: 자료를 모으고, 전시를 연다\n- 교육청: 강사를 보낸다\n- 군청: 자리를 빌려준다\n', tmp_path)
+    assert pick(ss, 'roster')['groups'] == [{'name': '공공', 'items': ['시립 도서관', '교육청', '기록원']}, {'name': '기업', 'items': ['가람 식품', '미르 전자', 'Contoso']}]
+    assert sum(s['layout'] == 'roster' for s in ss) == 1 and pick(ss, 'cards')
+
+
+def test_intro_paragraph_becomes_a_statement(tmp_path):
+    t = '누구나 처음 보는 화면 앞에서 망설이지 않도록 길을 냅니다. 글자는 줄이고, 순서는 바로 세웁니다.'
+    ss = slides(f'# 모임\n## 우리가 하는 일\n{t}\n## 비 오는 날\n{t}\n', tmp_path)
+    s = pick(ss, 'statement')
+    assert s['title'] == '우리가 하는 일' and s['text'] == t and sum(x['layout'] == 'statement' for x in ss) == 1

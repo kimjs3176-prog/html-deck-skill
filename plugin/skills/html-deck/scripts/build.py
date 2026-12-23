@@ -34,7 +34,7 @@ ENGINE, VENDOR, THEMES = (os.path.join(ROOT, d) for d in ('engine', 'vendor', 't
 THEME_NAMES = ['stage', 'keynote', 'launch', 'glass', 'zoom', 'classic', 'briefing', 'grid', 'data', 'editorial', 'tree', 'treelite', 'field', 'orbit', 'voyage', 'breeze', 'motion', 'maker', 'route', 'poster', 'basic']
 HOVER = ('off', 'light', 'full')
 LAYOUTS = ['cover', 'section', 'question', 'big', 'agenda', 'cards', 'steps', 'compare', 'stats', 'chart', 'table',
-           'infographic', 'bento', 'works', 'case', 'photos', 'screen', 'spotlight', 'search', 'network', 'plan', 'quote', 'ending', 'embed', 'org']
+           'infographic', 'statement', 'bento', 'works', 'case', 'roster', 'photos', 'screen', 'spotlight', 'search', 'network', 'plan', 'quote', 'ending', 'embed', 'org']
 
 
 class DeckError(Exception):
@@ -277,7 +277,8 @@ def head(s, size=None, step=0):
         b = f'<span class="badge deck">{rt(s["badge"], False)}</span>' if s.get('badge') else ''
         out += f'<div class="kicker"{A("left", step)}>{whole(s.get("kicker"))}{b}</div>'
     if s.get('title'):
-        out += f'<h2 class="title {size or s.get("size", "")}"{A("lines", step)}>{rt(s["title"])}</h2>'
+        tail = f'<br><span class="ttl2">{rt(s["tail"])}</span>' if s.get('tail') else ''
+        out += f'<h2 class="title {size or s.get("size", "")}"{A("lines", step)}>{rt(s["title"])}{tail}</h2>'
     if s.get('lead'):
         out += f'<p class="lead"{A("up", step)}>{rt(s["lead"])}</p>'
     return out
@@ -821,7 +822,7 @@ def L_case(s, c):
 
 
 # 화면을 가득 채우는 사진(photo:)을 깔 수 있는 장 — 글이 몇 줄뿐이라 사진 위에서도 읽힌다
-ON_PHOTO = ('cover', 'section', 'question', 'big', 'quote', 'ending')
+ON_PHOTO = ('cover', 'section', 'question', 'big', 'statement', 'quote', 'ending')
 
 
 def wide_title(s, lay, theme, warn, i, pic):
@@ -841,8 +842,87 @@ def back_photo(s, c):
     return f'<div class="backpic"{A("backpic")}><img src="{d}" alt="" style="object-position:{attr(s.get("focus", "center"))}"></div>'
 
 
+def L_statement(s, c):
+    """우리가 누구인지·왜 하는지를 한 문단으로. 흐린 머리말에 이어 읽는 차례대로 밝아진다."""
+    text = s.get('text')
+    n = len(re.sub(r'\*\*|==', '', plain_text(text or '')))
+    if not n:
+        raise DeckError('statement: text(한 문단)가 있어야 합니다')
+    if n > 190:
+        raise DeckError(f'statement: 글은 190자까지 (지금 {n}자) — 줄이거나 장을 나누세요')
+    label = s.get('label') or s.get('title')
+    facts = s.get('facts') or []
+    if len(facts) > 4:
+        raise DeckError('statement: facts 는 4개까지')
+    f = ''
+    for x in facts:
+        k, v = (x.get('label'), x.get('text')) if isinstance(x, dict) and ('label' in x or 'text' in x) else next(iter(x.items())) if isinstance(x, dict) and len(x) == 1 else ('', x)
+        f += f'<div{A("up", 1, None, .08)}>{f"<span>{rt(k, False)}</span>" if k else ""}<b>{rt(v, False)}</b></div>'
+    size = 'l' if n <= 60 else 'm' if n <= 110 else 's'
+    lab = f'<span class="lab">{rt(label, False)}</span> ' if label else ''
+    return f'<p class="stmt {size}"{A("ink")}>{lab}{rt(text)}</p>' + (f'<div class="sfacts" style="--n:{len(facts)}">{f}</div>' if f else '') + note(s, 2)
+
+
+def L_roster(s, c):
+    """이름 색인: 갈래마다 한 줄, 그 안에 이름을 흘려 놓는다 (협력 기관·고객·참여자·수상)."""
+    gs = s.get('groups') or []
+    if not 1 <= len(gs) <= 5:
+        raise DeckError('roster: groups(갈래)는 1~5개')
+    gs = [g if isinstance(g, dict) and 'items' in g else {'name': next(iter(g)), 'items': next(iter(g.values()))} if isinstance(g, dict) and len(g) == 1 else g for g in gs]
+    if not all(isinstance(g.get('items'), list) and g['items'] for g in gs):
+        raise DeckError('roster: 갈래마다 items(이름 목록)가 있어야 합니다')
+    total = sum(len(g['items']) for g in gs)
+    if total > 48:
+        raise DeckError(f'roster: 이름은 모두 48개까지 (지금 {total}개) — 장을 나누세요')
+    # 이름 글자 크기: 큰 것부터 넣어 보고 높이에 맞는 첫 값 (한글 1em · 영문 .55em 어림)
+    room = 620 - (90 if s.get('note') else 0)
+    for px in (58, 50, 44, 38, 34, 30, 27):
+        used = 0
+        for g in gs:
+            x, lines = 0, 1
+            for it in g['items']:
+                w = sum(1 if ord(ch) > 0x2E80 else .56 for ch in plain_text(it).replace('==', '')) * px * .95 + px * .95
+                x, lines = (w, lines + 1) if x and x + w > 1290 else (x + w, lines)
+            used += max(74, lines * px * 1.5) + 44
+        if used <= room:
+            break
+    rows, unit = '', str(s.get('unit') or '')
+    for g in gs:
+        names = ''.join(f'<span{A("up", 1, None, .03)}>{rt(x, False)}</span>' for x in g['items'])
+        cnt = f'<em>{len(g["items"])}{rt(unit, False)}</em>' if s.get('count', True) else ''
+        rows += f'<li class="rog"><div class="rl"{A("fade", 1)}><h3>{rt(g.get("name"), False)}</h3>{cnt}</div><div class="rn">{names}</div></li>'
+    return head(s) + bd(f'<ul class="roster" style="--px:{px}px">{rows}</ul>') + note(s, 2)
+
+
+# 어긋난 사진: 장수 → 사진마다 (세로줄, 가로줄), 마지막은 글 자리
+LOOSE = {2: (('1/8', '1/13'), ('9/13', '6/13'), ('9/13', '1/6')),
+         3: (('1/7', '1/13'), ('7/10', '1/8'), ('10/13', '6/13'), ('10/13', '1/6')),
+         4: (('1/6', '1/13'), ('6/9', '1/7'), ('9/13', '5/13'), ('6/9', '7/13'), ('9/13', '1/5'))}
+
+
+def photos_loose(s, c, ps):
+    if len(ps) not in LOOSE:
+        raise DeckError('photos: spread 는 사진 2~4장')
+    spots, figs = LOOSE[len(ps)], ''
+    for k, (x, (col, row)) in enumerate(zip(ps, spots)):
+        x = x if isinstance(x, dict) else {'src': x}
+        d = image_data(x.get('src'), c.base, c.warn)
+        img = f'<img src="{d}" alt="{attr(x.get("caption"))}" style="object-position:{attr(x.get("focus", "center"))}">' if d else f'<div class="ph"><b>사진</b>{attr(os.path.basename(str(x.get("src") or "")))}</div>'
+        cap = f'<figcaption>{rt(x["caption"], False)}</figcaption>' if x.get('caption') else ''
+        figs += f'<figure style="grid-column:{col};grid-row:{row}{";padding-bottom:26px" if len(ps) == 4 and k == 1 else ""}"{A("zoom" if k == 0 else "up", 1, None, .18)}><div class="frame">{img}</div>{cap}</figure>'
+    if s.get('text'):
+        n = len(plain_text(s['text']))
+        if n > 90:
+            raise DeckError(f'photos: spread 의 글(text)은 90자까지 (지금 {n}자)')
+        col, row = spots[-1]
+        figs += f'<p class="ltx" style="grid-column:{col};grid-row:{row}"{A("fade", 2)}>{rt(s["text"])}</p>'
+    return head(s) + bd(f'<div class="photos loose">{figs}</div>') + note(s, 2)
+
+
 def L_photos(s, c):
     ps = s.get('photos') or []
+    if s.get('spread'):
+        return photos_loose(s, c, ps)
     film = bool(s.get('film'))
     if film and not 3 <= len(ps) <= 8:
         raise DeckError('photos: film 은 사진 3~8장')
@@ -1627,7 +1707,7 @@ def build(deck_path, out_path=None, theme=None, warn=print, minimal_font=True, t
             raise DeckError(f'{i}장({lay}) — {e}' + (f' (지금 {many}개' + (' — 장을 나누세요)' if many > 4 else ')') if many is not None and re.search(r'\d~\d+(장|개|줄)', str(e)) else ''))
         except (AttributeError, TypeError, KeyError, ValueError, IndexError) as e:
             raise DeckError(f'{i}장({lay}) — 칸의 모양이 다릅니다. 이렇게 쓰세요: {forgive.SHAPE.get(lay, "references/WRITING.md 의 예")} [{type(e).__name__}: {e}]')
-        title = re.sub(r'(\*\*|==)', '', str(s.get('title') or s.get('text') or s.get('kicker') or lay)).replace('\n', ' ')
+        title = re.sub(r'(\*\*|==)', '', str(s.get('title') or (s.get('label') if lay == 'statement' else '') or s.get('text') or s.get('kicker') or lay)).replace('\n', ' ')
         notes = rt(s.get('notes'), False) if s.get('notes') else ''
         for n in sorted(NO_ICON):
             near = difflib.get_close_matches(n, ICONS, 3, .5)

@@ -188,12 +188,13 @@ slides:
 ```
 
 - **화면 가득 사진:** 표지·구분·한 문장·인용·마무리 장에 `photo: 사진.jpg`를 더하면 사진이 전체에 깔립니다.
+- **두 톤 제목 · 어긋난 사진:** `tail:`은 제목 아래에 같은 크기의 흐린 글을 잇고, `photos`의 `spread: true`는 사진 2~4장을 크기와 높이를 달리해 놓습니다.
 - **폭을 채우는 제목 · 흐르는 사진:** `wide: true`는 제목을 화면 끝까지 키우고, `photos`의 `film: true`는 사진 3~8장을 옆으로 흘려보냅니다.
 - **글자 표시:** `==강조==`, `**굵게**`, `\n` 줄바꿈을 씁니다.
 - **발표자 메모:** 모든 장에 `notes:`를 붙일 수 있습니다.
 - **더 보기:** 전체 형식은 [`references/WRITING.md`](plugin/skills/html-deck/references/WRITING.md)에 있습니다. 예시 원고는 [`sample.yaml`](plugin/skills/html-deck/examples/sample.yaml)(16장)과 [`showcase.yaml`](plugin/skills/html-deck/examples/showcase.yaml)(22장)입니다.
 
-## 레이아웃 25종
+## 레이아웃 27종
 
 | 레이아웃 | 쓰는 곳 |
 |---|---|
@@ -206,6 +207,8 @@ slides:
 | `bento` | 크기가 다른 칸 3~7개에 숫자·그래프·글·사진·인용을 섞어 한눈에 |
 | `works` | 작업·실적 목록. 짚은 줄의 사진이 오른쪽에 나타남. `wall: true`면 사진을 가득 깐 벽 |
 | `case` | 작업 한 건: 전·후 사진 비교, 사실 띠, 결과 숫자, 짧은 이야기 |
+| `statement` | 소개·취지 한 문단을 크게. 읽는 차례대로 밝아짐 |
+| `roster` | 협력 기관·고객·참여자 이름 색인. 이름 수에 맞춰 글자 크기가 정해짐 |
 | `photos` `spotlight` `screen` | 사진 1~4장, 제품 공개(가운데 그림 + 양옆 사양), 화면 따라 하기(번호 + 순서) |
 | `search` `network` `embed` | 검색 장면, D3 관계도, Lottie·Spline |
 | `org` | 기관 소개: 건물 사진을 보고 적은 규모(층수·폭·유리·지붕·옆 동)로 3D 건물이 기초부터 지어지고, 끝나면 끌어서 360° 항공 시점 |

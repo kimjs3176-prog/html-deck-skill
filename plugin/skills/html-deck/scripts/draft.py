@@ -1707,10 +1707,36 @@ def bento_kits(u):
     return [('bento', dict({'items': tiles}, **({'note': ' '.join(u['paras'])} if u['paras'] else {})), f'숫자와 글이 섞인 한눈에 보기 {len(tiles)}칸 → bento', '')], []
 
 
+ROSTER = re.compile(r'(?:협력|참여|협업|후원|회원|제휴|거래|공동|주요\s*고객|함께\s*(?:한|하는))\s*(?:연구\s*)?(?:기관|기업|단체|업체|학교|대학|사|곳|분들?|사람들?|팀)(?:\s*(?:목록|현황|명단))?$|고객사(?:\s*(?:목록|현황))?$|파트너(?:사)?$|(?:수상|참가|참여)자\s*명단$|명단$|clients?$|partners?$', re.I)
+CREED = re.compile(r'^(?:우리(?:는|가\s*하는\s*일|의\s*\S{1,4})?|(?:회사|기관|단체|팀|가게|사업|작품|작가)\s*소개|소개|비전|미션|철학|취지|목적|(?:설립|사업|제작|기획)\s*(?:목적|취지|의도)|about(?:\s+us)?|mission|vision)$', re.I)
+
+
+def roster_kits(u):
+    """'공공: 도서관, 교육청, …' 처럼 갈래마다 이름만 늘어선 목록(또는 갈래 아래 이름들) → 이름 색인."""
+    if u['tables'] or u['imgs'] or u['quotes'] or not u['items'] or len(' '.join(u['paras'])) > 90:
+        return None
+    gs, loose = [], []
+    for i in u['items']:
+        m = LABELED.match(i['text'])
+        names = [x for t in ([m.group(2)] if m else []) + i['sub'] for x in re.split(r'\s*[,、·]\s+|\s*,\s*', t)]
+        if names and len(names) > 1:
+            gs.append({'name': m.group(1) if m else i['text'].strip(' :：'), 'items': names})
+        elif not m and not i['sub']:
+            loose += [x for x in re.split(r'\s*[,、]\s*', i['text'])]
+        else:
+            return None
+    names = [x.strip(' .') for g in gs for x in g['items']] + loose
+    if gs and loose or not 6 <= len(names) <= 48 or len(gs) == 1 or len(gs) > 5 or any(not 1 < len(x) <= roomy(x, 14) or nums_in(x) or re.search(r'(?:다|요|음|함|기)$', x) and ' ' in x for x in names) or any(len(g['name']) > roomy(g['name'], 9) for g in gs):
+        return None
+    if loose:
+        gs = [{'name': '모두', 'items': loose}]
+    return [('roster', dict({'groups': [dict(g, items=[x.strip(' .') for x in g['items']]) for g in gs]}, **({'note': ' '.join(u['paras'])} if u['paras'] else {})), f'이름 {len(names)}개' + (f'가 {len(gs)}갈래' if len(gs) > 1 else '') + ' → roster(이름 색인)', '')], []
+
+
 def showcase(u, name):
     """(장들, 남은 그림) 또는 None. tidy_units 가 표·그림을 떼어 놓기 전에 물어본다."""
     head = u['head'] or name or ''
-    return WORKS.search(head) and works_kits(u) or case_kits(u) or SUMMARY.search(head) and bento_kits(u) or None
+    return WORKS.search(head) and works_kits(u) or case_kits(u) or SUMMARY.search(head) and bento_kits(u) or ROSTER.search(head.strip()) and roster_kits(u) or None
 
 
 def one_case(name, units):
@@ -2181,6 +2207,9 @@ def plan_unit(u, part):
         return 'quote', dict(layout='quote', text=short(u['quotes'][0], 60), notes=notes), '인용 → quote'
     if QA.match(part) and len(u['paras']) == 1 and QA.match(u['paras'][0]):      # '## Q. …' 아래의 'A: …'
         u = dict(u, paras=[QA.match(u['paras'][0]).group(3)])
+    say = (head_ or part or '').strip()
+    if len(u['paras']) == 1 and not items and CREED.match(say) and 40 <= len(u['paras'][0]) <= 170:
+        return 'statement', dict(base if head_ else {}, layout='statement', title=say, text=u['paras'][0], notes=notes), '우리가 누구인지 한 문단 → statement(큰 문단)'
     if u['paras'] and not head_:       # 제목 없는 글: 첫 문장이 제목, 다음 문장이 설명
         first, *rest = re.split(r'(?<=[^\d\s][.!?])\s+', u['paras'][0], maxsplit=1)
         if len(first) > roomy(first, 44) and part:                # 첫 문장이 길면 자르지 않고 부 이름을 제목으로

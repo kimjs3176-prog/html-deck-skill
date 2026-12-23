@@ -1,4 +1,4 @@
-# 채워 쓰는 원고 — 작업·실적을 보여 주는 발표 (13장, 색면 포스터 테마).
+# 채워 쓰는 원고 — 작업·실적을 보여 주는 발표 (16장, 색면 포스터 테마).
 # 글·숫자·사진은 모두 자리 표시입니다. 사진은 src·photo 에 파일 경로를 적으면 바뀝니다.
 title: 작업 소개
 theme: poster
@@ -10,6 +10,12 @@ slides:
     # wide: true                     # 제목이 화면 폭을 채운다 (짧은 제목에)
     who: [이름, 하는 일]
     notes: 하는 일을 한 문장으로 말하고 시작합니다.
+
+  - layout: statement
+    label: 하는 일
+    text: 누구나 처음 보는 화면 앞에서 ==망설이지 않도록== 길을 냅니다. 글자는 줄이고, 순서는 바로 세우고, 남은 자리는 비워 둡니다.
+    facts: [시작: 2019년, 분야: 화면 · 표지 · 책, 있는 곳: 도시 이름]
+    notes: 글이 밝아지는 속도에 맞춰 천천히 읽습니다.
 
   - layout: bento
     title: 한눈에 보는 ==지난 한 해==
@@ -49,6 +55,16 @@ slides:
     notes: 사진 위에 마우스를 올리면 전·후를 가르는 선이 따라옵니다.
 
   - layout: photos
+    spread: true                      # 큰 사진 하나와 작은 사진들을 높이를 달리해 놓는다
+    title: 길 찾기 표지
+    tail: 묻지 않아도 되는 건물
+    text: 갈림길마다 한 번씩만 말합니다. 글자보다 놓는 자리를 먼저 정했습니다.
+    photos:
+      - {src: assets/photo_3.jpg, caption: 1층 들머리}
+      - {src: assets/photo_1.jpg, caption: 층 안내}
+      - {src: assets/photo_2.jpg, caption: 방 이름}
+
+  - layout: photos
     film: true                        # 3~8장이 옆으로 천천히 흐른다
     title: 지난 작업을 ==한 줄로==
     photos:
@@ -86,6 +102,14 @@ slides:
   - layout: quote
     text: "덕분에 ==처음으로== 혼자 신청했어요"
     cite: 이용자
+
+  - layout: roster
+    title: 함께한 ==곳==
+    unit: 곳
+    groups:
+      - {name: 공공 기관, items: [시립 도서관, 마을 문화재단, 교육청, 기록원]}
+      - {name: 교육, items: [초등학교, ==대학교==, 평생 학습관]}
+      - {name: 기업, items: [식품 회사, 전자 회사, 출판사]}
 
   - layout: ending
     title: "같이\n만들어요"

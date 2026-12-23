@@ -9,7 +9,7 @@ LAYOUT = {
     'toc': 'agenda', 'contents': 'agenda', 'kpi': 'stats', 'numbers': 'stats', 'metrics': 'stats', 'stat': 'stats',
     'title': 'cover', 'closing': 'ending', 'thanks': 'ending', 'end': 'ending', 'comparison': 'compare', 'before-after': 'compare',
     'photo': 'photos', 'image': 'photos', 'images': 'photos', 'gallery': 'photos', 'divider': 'section', 'chapter': 'section',
-    'case-study': 'case', 'casestudy': 'case', 'project': 'case', 'before-after': 'case', 'portfolio': 'works', 'projects': 'works', 'work': 'works', 'dashboard': 'bento', 'mosaic': 'bento', 'bento-grid': 'bento', 'statement': 'big', 'card': 'cards', 'graph': 'chart',
+    'case-study': 'case', 'casestudy': 'case', 'project': 'case', 'before-after': 'case', 'portfolio': 'works', 'projects': 'works', 'work': 'works', 'dashboard': 'bento', 'mosaic': 'bento', 'bento-grid': 'bento', 'manifesto': 'statement', 'paragraph': 'statement', 'clients': 'roster', 'partners': 'roster', 'index': 'roster', 'card': 'cards', 'graph': 'chart',
 }
 KINDS = ('ratio', 'rings', 'funnel', 'cycle', 'pyramid', 'versus', 'matrix', 'stairs', 'branch', 'lanes', 'parts', 'gantt', 'hierarchy')
 # 레이아웃 → {제 칸: 다른 이름들}
@@ -20,12 +20,14 @@ FIELD = {
     'compare': {'before': ('left',), 'after': ('right',)},
     'quote': {'text': ('quote',), 'cite': ('by', 'author', 'source', 'who')},
     'photos': {'photos': ('images', 'items', 'photo', 'image')},
+    'statement': {'text': ('body', 'lead', 'paragraph')}, 'roster': {'groups': ('items', 'rows', 'sections')},
     'big': {'value': ('number',)}, 'bento': {'items': ('tiles', 'cards', 'boxes')}, 'case': {'items': ('story', 'cards', 'points'), 'src': ('image', 'photo'), 'facts': ('meta', 'info'), 'stats': ('results', 'result')}, 'works': {'items': ('works', 'projects', 'rows', 'cards')},
 }
 TITLE = {'title': ('name', 'label', 'heading'), 'text': ('desc', 'description', 'body', 'detail')}
 LABEL = {'value': ('number', 'num'), 'label': ('title', 'name'), 'desc': ('text', 'description', 'detail')}
 ITEM = {'cards': TITLE, 'steps': dict(TITLE, when=('date', 'time')), 'agenda': TITLE, 'stats': LABEL, 'plan': {'title': ('name', 'label'), 'points': ('items', 'list')},
         'rings': LABEL, 'funnel': LABEL, 'cycle': TITLE, 'pyramid': TITLE, 'stairs': TITLE, 'parts': TITLE, 'matrix': TITLE,
+        'roster': {'name': ('title', 'label', 'group'), 'items': ('names', 'list', 'members')},
         'case': {'title': ('label', 'name'), 'text': ('desc', 'description')},
         'works': {'title': ('name', 'label'), 'text': ('desc', 'description', 'role', 'client'), 'when': ('year', 'date', 'time', 'no'), 'tag': ('kind', 'category', 'type', 'value'), 'src': ('image', 'photo', 'file', 'path')},
         'bento': {'title': ('name', 'label', 'heading'), 'text': ('desc', 'description', 'body', 'detail', 'caption'), 'src': ('image', 'photo', 'file', 'path'), 'points': ('list',), 'cite': ('by', 'author', 'source')}}
@@ -35,6 +37,7 @@ SHAPE = {
     'stats': 'items: [{value: 42, unit: 명, label: 이름}, …]', 'plan': 'items: [{no: 1, title: 이름, points: [글, 글]}, …]',
     'compare': 'before: {title: 전, items: [글]}, after: {title: 후, items: [글]}', 'table': 'columns: [가, 나], rows: [[1, 2], [3, 4]]',
     'chart': 'chart: {type: bar, labels: [가, 나], series: [{name: 이름, data: [1, 2]}]}', 'photos': 'photos: [{src: 사진.jpg, caption: 설명}]',
+    'roster': 'groups: [{name: 공공, items: [이름, 이름]}, …]', 'statement': 'text: 한 문단 · label: 머리말 · facts: [시작: 2019년]',
     'case': 'src: 사진.jpg · facts: [기간: 2026, 역할: 설계] · stats: [{value: 32, unit: "%", label: 결과}] · items: [{title: 문제, text: 글}]', 'agenda': 'items: [가, 나, 다]', 'works': 'items: [{when: 2026, title: 이름, text: 한 일, tag: 분야, src: 사진.jpg}, …]', 'bento': 'items: [{value: 42, unit: 명, title: 이름}, {title: 제목, text: 설명}, {src: 사진.jpg}]', 'network': 'center: 가운데, nodes: [가, 나], links: [[가, 나]]', 'infographic': 'type: rings, items: [{value: 40, label: 이름}, …]',
 }
 
