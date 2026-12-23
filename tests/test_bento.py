@@ -82,3 +82,12 @@ def test_film_takes_three_to_eight(tmp_path):
     assert '<div class="reel" style="--n:5">' in make(f'{{layout: photos, title: t, film: true, photos: [{many}]}}', tmp_path)
     with pytest.raises(build.DeckError, match='film: true'):
         make(f'{{layout: photos, title: t, photos: [{many}]}}', tmp_path)
+
+
+def test_wall_needs_a_picture_for_every_work(tmp_path):
+    row = f'{{title: 가, when: 2025, src: "{PIC}"}}'
+    h = make(f'{{layout: works, wall: true, items: [{", ".join([row] * 5)}]}}', tmp_path)
+    assert re.findall(r'class="wl" style="grid-column:span (\d)"', h) == ['6', '6', '4', '4', '4']
+    for items, why in ((f'{row}, {row}', '3~8'), (f'{row}, {row}, {{title: 나}}', 'src')):
+        with pytest.raises(build.DeckError, match=why):
+            make(f'{{layout: works, wall: true, items: [{items}]}}', tmp_path)

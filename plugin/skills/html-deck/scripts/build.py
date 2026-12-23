@@ -746,9 +746,32 @@ def L_bento(s, c):
     return head(s) + bd(f'<div class="bento n{len(it)}">{body}</div>') + note(s, 2)
 
 
+# 사진 벽: 장수 → 12칸 격자에서 줄마다 놓을 장수
+WALL = {3: (3,), 4: (2, 2), 5: (2, 3), 6: (3, 3), 7: (3, 4), 8: (4, 4)}
+
+
+def works_wall(s, c, it):
+    """작업 사진을 좁은 틈으로 가득 깐 벽. 이름과 연도는 사진 아래쪽에 겹친다."""
+    if len(it) not in WALL:
+        raise DeckError('works: wall 은 사진 3~8장')
+    if not all(x.get('src') for x in it):
+        raise DeckError('works: wall 은 모든 줄에 src(사진)가 있어야 합니다')
+    spans, figs = [12 // n for n in WALL[len(it)] for _ in range(n)], ''
+    for x, w in zip(it, spans):
+        d = image_data(x['src'], c.base, c.warn)
+        img = f'<img src="{d}" alt="{attr(x.get("title"))}" style="object-position:{attr(x.get("focus", "center"))}">' if d else f'<div class="ph"><b>사진</b>{attr(os.path.basename(str(x["src"])))}</div>'
+        sub = ' · '.join(rt(x[k], False) for k in ('when', 'text', 'tag') if x.get(k))
+        mc, mh = more(x)
+        figs += (f'<figure class="wl{" hot" if x.get("hot") else ""}{mc}" style="grid-column:span {w}"{A("zoom", 1)}>{img}'
+                 f'<div class="wc"><h3>{rt(x.get("title"))}</h3>{f"<p>{sub}</p>" if sub else ""}</div>{mh}</figure>')
+    return head(s) + bd(f'<div class="wall" style="--rows:{len(WALL[len(it)])}">{figs}</div>') + note(s, 2)
+
+
 def L_works(s, c):
     """작업·실적 목록: 큰 글씨 줄이 차례로 놓이고, 오른쪽 그림은 짚은 줄의 것으로 바뀐다."""
     it = s.get('items') or []
+    if s.get('wall'):
+        return works_wall(s, c, it)
     if not 2 <= len(it) <= 6:
         raise DeckError('works: 줄은 2~6개')
     show = next((k for k, x in enumerate(it) if x.get('hot') and x.get('src')), None)
@@ -766,7 +789,7 @@ def L_works(s, c):
             img = f'<img src="{d}" alt="{attr(x.get("title"))}" style="object-position:{attr(x.get("focus", "center"))}">' if d else f'<div class="ph"><b>사진</b>{attr(os.path.basename(str(x["src"])))}</div>'
             shots += f'<div class="ws{" on" if k == show else ""}" data-k="{k}">{img}</div>'
     pics = f'<div class="wshots"{A("zoom", 1)}>{shots}</div>' if shots else ''
-    return head(s) + bd(f'<div class="works n{len(it)}{" pics" if shots else ""}"><ul>{rows}</ul>{pics}</div>') + note(s, 2)
+    return head(s) + bd(f'<div class="works n{len(it)}{" pics" if shots else ""}" style="--wn:{max(124, 17 * max(len(str(x.get("when") or "")) for x in it))}px"><ul>{rows}</ul>{pics}</div>') + note(s, 2)
 
 
 def L_case(s, c):

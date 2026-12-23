@@ -857,7 +857,7 @@ def units_of(blocks):
             cur['memo'] = val
     parts = then_now(parts)
     for p in parts:
-        p['units'] = tidy_units(side_by_side(p['name'], problem_pairs(p['name'], p['units'])), p['name'])
+        p['units'] = tidy_units(one_case(p['name'], side_by_side(p['name'], problem_pairs(p['name'], p['units']))), p['name'])
     return title, [p for p in parts if p['units'] or p['name']]
 
 
@@ -1002,6 +1002,10 @@ def tidy_units(units, name=''):
                 lone.append(u['head'])
             continue
         flush()
+        kit = showcase(u, name)
+        if kit:
+            out += [dict(u, group=group, kit=k, page=k[3]) for k in kit[0]] + ([dict(new_unit(u['head']), imgs=kit[1], group=group)] if kit[1] else [])
+            continue
         if len(u['paras']) == 1 and not (u['items'] or u['tables'] or u['imgs']):      # '접수 → 심사 → 통보' · '신청서 1부, 계획서 1부, 등본 1부'
             one = u['paras'][0].rstrip(' .')
             arrows, commas = re.split(r'\s*(?:→|➔|⇒|->|▶)\s*', one), re.split(r',\s+', one)
@@ -1049,6 +1053,7 @@ def tidy_units(units, name=''):
         if u['imgs'] and (bits[0]['items'] or bits[0]['tables']):
             bits[0]['imgs'], pics = [], u['imgs']
             bits.append(dict(new_unit(u['head']), imgs=pics))
+        bits = [dict(b, imgs=b['imgs'][k:k + 8], **({'page': f'{k // 8 + 1}/{-(-len(b["imgs"]) // 8)}'} if len(b['imgs']) > 8 else {})) for b in bits for k in range(0, max(1, len(b['imgs'])), 8)]      # 사진이 많으면 여덟 장씩
         out += [dict(b, group=group) for b in bits if has_body(b)] + own
     flush()
     return out
@@ -1541,6 +1546,186 @@ def unroll(u):
     return u
 
 
+# ---- 실적 목록(works) · 작업 한 건(case) · 한눈에 보기(bento): 원문에 뚜렷한 신호가 있을 때만 고른다
+WORKS = re.compile(r'(?:수행|사업|참여|유사|용역|시공|납품|공연|전시|연구|제작|설계|컨설팅|작업|과제)\s*실적|수행\s*(?:이력|경험|사례)|(?:주요|대표|지난|최근|그동안(?:의|\s*한)?)\s*(?:작업|작품|프로젝트|수행\s*과제|구축\s*사례)|포트폴리오|프로젝트\s*(?:목록|이력|경험)|작품\s*(?:목록|소개)|해\s?온\s*일|portfolio|selected\s+works?|past\s+projects', re.I)
+SUMMARY = re.compile(r'한눈에|하이라이트|요약|(?:핵심|주요|대표|올해|지난해|올\s?한\s?해|\d{4}년?)(?:의)?\s*(?:사업\s*)?(?:성과|기록)|highlights?|at a glance', re.I)
+STORY = re.compile(r'(?P<why>문제|배경|상황|어려움|애로\s?사항|필요성?|과제|problem|challenge)|(?P<did>한\s?일|해결|접근|방법|추진|개선|실행|진행|solution|approach|process)|(?P<got>결과|성과|효과|변화|results?|outcomes?|impact)|(?P<learn>배운\s?점|교훈|시사점|느낀\s?점|lessons?)', re.I)
+FACT = re.compile(r'(?:사업|수행|작업|제작|설치|주요|참여)?\s*(?:기간|시기|일시|역할|맡은\s?일|발주처?|발주\s?기관|의뢰(?:인|처)?|고객사?|클라이언트|맡긴\s?곳|대상|장소|위치|분야|규모|예산|사업비|인원|도구|팀|담당|client|role|year|period|team|budget)', re.I)
+BEFORE = re.compile(r'^(?:전|이전|기존|before)$|(?:^|\s)(?:개편|개선|도입|설치|공사|정비|변경|시공|리모델링|사업)?\s?전(?:\s*(?:사진|모습|화면))?$|\bbefore\b', re.I)
+AFTER = re.compile(r'^(?:후|이후|개선|after)$|(?:^|\s)(?:개편|개선|도입|설치|공사|정비|변경|시공|리모델링|사업)?\s?후(?:\s*(?:사진|모습|화면))?$|\bafter\b', re.I)
+SPLIT = re.compile(r'\s+[—–|/-]\s+|\s*[:：]\s+')
+
+
+def work_row(when, title, bits):
+    """실적 한 줄. 돈은 오른쪽 꼬리표로, 나머지는 이름 아래 한 줄로. 다 담을 수 없으면 None."""
+    bits = [b.strip(' .') for b in bits if b and b.strip(' .-')]
+    tag = next((b for b in bits if len(b) <= 14 and re.fullmatch(r'(?:약|총)?\s*[\d,.억조천백만\s]+(?:원|달러|유로)', b)), '')
+    text = ' · '.join(b for b in bits if b != tag)
+    if not (2 <= len(title) <= roomy(title, 26)) or len(text) > roomy(text, 48) or len(when) > 15:
+        return None
+    return {k: v for k, v in {'when': when, 'title': title, 'text': text, 'tag': tag}.items() if v}
+
+
+def works_of(u):
+    """'2025 도서관 예약 화면 — 시립 도서관, 3억원' 줄들이나 '연도 · 사업명 · 발주처 · 금액' 표 → works 줄. 하나라도 어긋나면 None."""
+    rows = []
+    if u['tables']:
+        t = [r for r in u['tables'][0] if any(c.strip() for c in r)]
+        if len(t) > 2 and re.fullmatch(r'번호|순번|연번|순|no\.?|#', t[0][0].strip(), re.I) and all(r and re.fullmatch(r'\d{1,3}\.?', r[0].strip()) for r in t[1:]):      # 차례만 적은 칸은 옮기지 않는다
+            t = [r[1:] for r in t]
+        if len(u['tables']) > 1 or u['items'] or len(t) < 3 or not 3 <= len(t[0]) <= 5 or any(len(r) != len(t[0]) for r in t):
+            return None
+        hdr = [h.strip() for h in t[0]]
+        at = next((j for j, h in enumerate(hdr) if re.search(r'연도|년도|기간|시기|일자|^때$|year|date|period', h, re.I)), None)
+        nm = next((j for j, h in enumerate(hdr) if j != at and re.search(r'(?:사업|과제|용역|작업|작품|행사|공사|제품|프로젝트|건)\s*명|^(?:사업|과제|용역|작업|작품|프로젝트|이름|제목|project|title)$', h, re.I)), None)
+        if at is None or nm is None:
+            return None
+        cash = {j: column_unit(h, [r[j] for r in t[1:]]) for j, h in enumerate(hdr) if re.search(r'금액|예산|사업비|계약액|규모', h)}
+        for r in t[1:]:
+            when = re.sub(r'\s*([~∼–-])\s*', r'\1', re.sub(r'\s*년$', '', r[at].strip()))
+            bits = [r[j].strip() + (cash[j] if cash.get(j) and re.fullmatch(r'[\d,.]+', r[j].strip()) else '') for j in range(len(hdr)) if j not in (at, nm)]
+            rows.append((when, r[nm].strip(), bits))
+    else:
+        for i in u['items']:
+            m = re.match(r'^(.{2,}?)\s*[(（]\s*[\'’]?((?:19|20)\d{2}[^,()（）]{0,9}?)\s*년?\s*,\s*([^()（）]+)[)）]\.?$', i['text'])      # '예약 화면 (2025, 시립 도서관)'
+            y = re.match(r'^([\'’‘]\d{2})(?:\s*년|\.(?=\D))?\s*[:：.)-]?\s+(?=\D)(\S.*)$', i['text'])      # \'23년 …
+            when, rest = (m.group(2), m.group(1) + ' — ' + m.group(3)) if m else y.groups() if y else (i['when'], i['text']) if i.get('when') else when_of(i['text'])
+            rest += ')' if rest.count('(') > rest.count(')') else ''      # when_of 가 끝 괄호를 떼어 낸 줄
+            title, *more = SPLIT.split(rest, maxsplit=1)
+            p = re.match(r'^(.{2,}?)\s*[(（]([^()（）]{2,})[)）]$', title) if not more else None
+            title, more = (p.group(1), [p.group(2)]) if p else (title, more)
+            rows.append((re.sub(r'\s*년$', '', when), title.strip(' .'), [b for x in more for b in re.split(r',\s+|\s+[·/|]\s+', x)] + [re.sub(r'^\S{2,5}\s*[:：]\s*', '', x) for x in i['sub']]))
+    got = [work_row(*r) for r in rows if re.match(r'(?:(?:19|20)\d{2}|[\'’‘]\d{2})(?!\d)', r[0])]
+    return got if len(got) == len(rows) >= 2 and all(got) else None
+
+
+def works_kits(u):
+    """실적 목록을 6줄까지씩 나눈 장들. 그림은 설명에 작업 이름이 있거나 수가 꼭 맞을 때만 줄에 붙인다."""
+    rows = works_of(u)
+    if not rows or len(' '.join(u['paras'])) > 90 or u['quotes']:
+        return None
+    bare = lambda t: re.sub(r'\s', '', t)   # noqa: E731
+    left = []
+    for k, (alt, src) in enumerate(u['imgs']):
+        hit = next((w for w in rows if 'src' not in w and len(bare(alt)) > 1 and (bare(w['title']) in bare(alt) or bare(alt) in bare(w['title']))), None)
+        if not hit and len(u['imgs']) == len(rows) and 'src' not in rows[k]:
+            hit = rows[k]
+        if hit:
+            hit['src'] = src
+        else:
+            left.append((alt, src))
+    wall = len(rows) >= 3 and all('src' in w for w in rows)      # 모든 줄에 사진이 있으면 사진 벽
+    n = -(-len(rows) // (8 if wall else 6))
+    step = -(-len(rows) // n)
+    wall = wall and len(rows) - step * (n - 1) >= 3
+    if not wall and step > 6:
+        n = -(-len(rows) // 6)
+        step = -(-len(rows) // n)
+    note = {'note': ' '.join(u['paras'])} if u['paras'] else {}
+    return [('works', dict({'wall': True} if wall else {}, items=rows[k * step:(k + 1) * step], **(note if k == n - 1 else {})), f'연도가 붙은 실적 {len(rows)}건 → works' + (' wall(사진 벽)' if wall else ''), f'{k + 1}/{n}' if n > 1 else '') for k in range(n)], left
+
+
+def case_kits(u):
+    """문제 · 한 일 · 결과가 이름표로 나뉘고 사진이 있으면 작업 한 건."""
+    if not u['imgs'] or u['tables'] or u['quotes']:
+        return None
+    facts, story, stats, note = [], [], [], []
+    for i in u['items'] + [{'text': t, 'sub': []} for t in u['paras']]:
+        m = LABELED.match(i['text'])
+        k, v = (m.group(1).strip(), m.group(2)) if m else (i['text'].strip(' :：'), '')
+        role = STORY.match(k)
+        if role and len(k) <= 9 and (v or i['sub']):
+            if any(role.lastgroup == g for g, _, _ in story):
+                return None
+            story.append((role.lastgroup, k, [x for x in [v] + i['sub'] if x]))
+        elif m and FACT.fullmatch(k) and not i['sub'] and len(v) <= roomy(v, 20):
+            facts.append({'label': k, 'text': v})
+        elif i['text'] in u['paras'] and not note and len(i['text']) <= 90:
+            note.append(i['text'])
+        else:
+            return None
+    kinds = {g for g, _, _ in story}
+    if not kinds & {'why', 'did'} or len(kinds) < 2 or len(facts) > 4:
+        return None
+    for one in story:
+        bits = [b.strip(' .') for x in one[2] for b in re.split(r',\s+', x)]
+        if one[0] == 'got' and len(bits) <= 2 and all(nums_in(b) and len(b) <= 36 for b in bits):      # 결과가 수로만 적혔으면 크게
+            for b in bits:
+                it = number_item(b, best_num(nums_in(b), b))
+                stats.append({k: v for k, v in {'value': it['value'], 'unit': it.get('unit'), 'label': it['label'] if not it.get('desc') else it['desc'] if it['label'].split()[0] in it['desc'] else f"{it['label']} {it['desc']}"}.items() if v})
+            story.remove(one)
+            break
+    if len(story) > 3 or not story:
+        return None
+    pics = list(u['imgs'])
+    a, b = next((x for x in pics if BEFORE.search(x[0].strip())), None), next((x for x in pics if AFTER.search(x[0].strip()) and not BEFORE.search(x[0].strip())), None)
+    shot = {'before': a[1], 'after': b[1]} if a and b else {'src': pics[0][1]}
+    left = [x for x in pics if x not in ((a, b) if a and b else pics[:1])]
+    return [('case', {k: v for k, v in dict(shot, facts=facts, stats=stats, items=[{'title': k, 'text': clip(' '.join(x), 80)} for _, k, x in story], note=' '.join(note)).items() if v},
+             '문제·한 일·결과와 사진 → case' + ('(전·후 비교)' if a and b else ''), '')], left
+
+
+def bento_kits(u):
+    """'한눈에 보는 성과' 아래에 숫자와 글(또는 사진·한마디)이 섞여 있으면 크기가 다른 칸으로."""
+    if u['tables'] or not u['items'] or len(u['imgs']) > 1 or len(u['quotes']) > 1 or len(' '.join(u['paras'])) > 64:
+        return None
+    tiles, kinds = [], []
+    for i in u['items']:
+        t, ns = i['text'].strip(), nums_in(i['text'])
+        if ns and len(t) <= roomy(t, 40) and len(i['sub']) <= 1 and not when_of(t)[0]:
+            it = number_item(t, best_num(ns, t))
+            tiles.append({k: v for k, v in {'value': it['value'], 'unit': it.get('unit'), 'title': it['label'], 'text': it.get('desc') or (i['sub'] or [''])[0]}.items() if v})
+            kinds.append('num')
+        elif 2 <= len(i['sub']) <= 3 and len(t) <= roomy(t, 20) and all(len(x) <= roomy(x, 24) for x in i['sub']):
+            tiles.append({'title': t, 'points': i['sub']})
+            kinds.append('list')
+        elif not ns and len(i['sub']) <= 1 and len(t) <= roomy(t, 44):
+            m = LABELED.match(t)
+            h, more = (m.group(1), m.group(2)) if m else (t.rstrip('.'), (i['sub'] or [''])[0])
+            if m and i['sub'] or len(h) > roomy(h, 30):
+                return None
+            icon = guess_icon(t)
+            tiles.append({k: v for k, v in {'title': h, 'text': more, 'icon': '' if icon == 'star' else icon}.items() if v})
+            kinds.append('word')
+        else:
+            return None
+    for alt, src in u['imgs']:
+        tiles.append({k: v for k, v in {'src': src, 'title': clip(alt, 24)}.items() if v})
+        kinds.append('pic')
+    for q in u['quotes']:
+        m = CITE.match(q)
+        text = (m.group(1) if m else q).strip('"“”').rstrip('.')
+        if len(text) > roomy(text, 36):
+            return None
+        tiles.append({k: v for k, v in {'quote': text, 'cite': m.group(2) if m else ''}.items() if v})
+        kinds.append('say')
+    nums = kinds.count('num')
+    if not 3 <= len(tiles) <= 7 or not nums or len(set(kinds)) < 2 or set(kinds) == {'num', 'word'} and kinds.count('word') < 2:      # 숫자뿐이면 stats 가 낫다
+        return None
+    k = kinds.index('num')
+    tiles[k] = dict(tiles[k], hot=True, **({'size': 'big'} if k else {}))
+    return [('bento', dict({'items': tiles}, **({'note': ' '.join(u['paras'])} if u['paras'] else {})), f'숫자와 글이 섞인 한눈에 보기 {len(tiles)}칸 → bento', '')], []
+
+
+def showcase(u, name):
+    """(장들, 남은 그림) 또는 None. tidy_units 가 표·그림을 떼어 놓기 전에 물어본다."""
+    head = u['head'] or name or ''
+    return WORKS.search(head) and works_kits(u) or case_kits(u) or SUMMARY.search(head) and bento_kits(u) or None
+
+
+def one_case(name, units):
+    """'### 문제' '### 한 일' '### 결과' 로 나눠 쓴 사례(사진 있음)는 세 장으로 흩지 않고 한 장으로."""
+    heads = [u for u in units if u['head']]
+    if not name or not 2 <= len(heads) <= 4 or not any(u['imgs'] for u in units) or not all(len(u['head']) <= 9 and STORY.match(u['head']) for u in heads) or any(u['tables'] or u['quotes'] for u in units):
+        return units
+    lines = [[i['text'] for i in u['items']] + u['paras'] for u in heads]
+    if any(not x or len(' '.join(x)) > 90 or any(i['sub'] for i in u['items']) for x, u in zip(lines, heads)):
+        return units
+    whole = dict(new_unit(name), items=[i for u in units if not u['head'] for i in u['items']] + [{'text': u['head'], 'sub': x} for u, x in zip(heads, lines)],
+                 paras=[t for u in units if not u['head'] for t in u['paras']], imgs=[x for u in units for x in u['imgs']], memo='\n\n'.join(filter(None, (u['memo'] for u in units))))
+    return [whole] if case_kits(whole) else units
+
+
 def plan_unit(u, part):
     """단위 하나 → (layout, 장 dict, 이유)."""
     u = unroll(u)
@@ -1564,6 +1749,9 @@ def plan_unit(u, part):
         title = '주요 내용'
     if u.get('page'):
         title = f'{title} ({u["page"]})'
+    if u.get('kit'):
+        lay, fields, reason, _ = u['kit']
+        return lay, dict(base, layout=lay, title=title, **fields, notes=notes), reason
     if re.fullmatch(r'목\s*차|차\s*례|순\s*서|contents|agenda|index', head_.strip(), re.I) and 2 <= len(texts or u['paras']) <= 8:
         return 'agenda', dict(layout='agenda', title=title, items=[short(bare_head(t), 24) for t in texts or u['paras']], notes=notes), '목차 → agenda'
     star = re.search(r'(\d(?:\.\d+)?)\s*(?:점)?\s*/\s*(5|10|100)(?:\.0)?\s*(?:점)?', alltext) if len(items) + len(u['paras']) == 1 and not (u['tables'] or u['imgs'] or u['quotes']) and re.search(r'★|별점|평점|만족도', alltext) else None
@@ -1657,9 +1845,9 @@ def plan_unit(u, part):
 
     # 그림
     if u['imgs'] and not items:
-        pics = u['imgs'][:4]
+        pics = u['imgs'][:8]
         return 'photos', dict(base, layout='photos', title=(head_ or part or clip(pics[0][0], 30) or '사진'), photos=[{k: v for k, v in {'src': f, 'caption': clip(a, 30)}.items() if v} for a, f in pics],
-                              note=clip(u['paras'][0], 60) if u['paras'] else '', notes=notes), '그림 → photos'
+                              film=len(pics) > 4 or None, note=clip(u['paras'][0], 60) if u['paras'] else '', notes=notes), f'그림 {len(pics)}장 → photos' + (' film(흐르는 띠)' if len(pics) > 4 else '')
 
     # '[x] 한 일 / [ ] 남은 일' → 상태 표
     box = [re.match(r'^\[\s*([xXvV✓✔]?)\s*\]\s*(\S.*)$', t) for t in texts]
@@ -2184,7 +2372,7 @@ def unseen(blocks, deck):
     seen = re.sub(r'\s|(?<=\d),(?=\d)', '', ' '.join(said({k: v for k, v in s.items() if k != 'notes'}) for s in deck['slides']))
     out = []
     for kind, _, val in blocks:
-        for t in [val] if isinstance(val, str) else [' '.join(r) for r in val] if kind == 'table' else []:
+        for t in [val] if isinstance(val, str) else [' '.join(r) for r in (val[1:] if any(s['layout'] == 'works' for s in deck['slides']) and works_of(dict(new_unit(), tables=[val])) else val)] if kind == 'table' else []:
             for sent in re.split(r'(?<=[^\d\s][.!?])\s+', t):
                 ws = [w.strip('.,') for w in re.findall(r'[가-힣A-Za-z0-9.,%]+', re.sub(r'(?<=\d),(?=\d)', '', sent)) if len(w.strip('.,')) > 1]
                 if len(ws) >= 3 and sum(w[:max(2, len(w) - 1)] in seen or bool(re.match(r'\d', w)) and re.match(r'\d[\d.]*', w).group(0) in seen for w in ws) * 2 < len(ws) and not (GREET.match(sent) or BYE.search(sent) or HELLO.match(sent)):
@@ -2200,7 +2388,7 @@ def dump_yaml(deck, why, src):
             '# 표지 who: [발표자 이름, 소속] 과 마무리 lead: 연락처 는 아는 값이 있을 때만 넣으세요.\n')
     class D(yaml.SafeDumper):
         pass
-    D.add_representer(str, lambda d, v: d.represent_scalar('tag:yaml.org,2002:str', v, style='|' if '\n' in v else None))
+    D.add_multi_representer(str, lambda d, v: d.represent_scalar('tag:yaml.org,2002:str', v, style='|' if '\n' in v else None))
     # 짧은 목록·짝(dict)은 한 줄로, 나머지는 펼쳐서
     def flow_list(d, v):
         flat = all(not isinstance(x, (dict, list)) and '\n' not in str(x) for x in v)
