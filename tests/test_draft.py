@@ -871,3 +871,74 @@ def test_from_first_to_now():
     t = '처음 10명에서 지금 34명으로'
     n = draft.best_num(draft.nums_in(t), t)
     assert n == ('34', '명') and draft.number_item(t, n)['label'] == '지금'
+
+
+PICS = ['![개편 전](a.jpg)', '![개편 후](b.jpg)', '![현장](c.jpg)']
+
+
+def test_track_record_becomes_works(tmp_path):
+    ss = slides('# 소개\n## 수행 실적\n- 2025 예약 화면 개편 — 시립 도서관, 3억원\n- 2023년 길 찾기 표지 (교육청)\n- 겨울 포스터 (2022, 문화재단)\n', tmp_path)
+    assert pick(ss, 'works')['items'] == [{'when': '2025', 'title': '예약 화면 개편', 'text': '시립 도서관', 'tag': '3억원'},
+                                          {'when': '2023', 'title': '길 찾기 표지', 'text': '교육청'}, {'when': '2022', 'title': '겨울 포스터', 'text': '문화재단'}]
+    ss = slides('# 소개\n## 용역 실적\n| 연도 | 사업명 | 발주처 | 금액(백만원) |\n|---|---|---|---|\n| 2025 | 화면 개편 | 도서관 | 300 |\n| 2024 | 지도 제작 | 군청 | 80 |\n', tmp_path)
+    assert pick(ss, 'works')['items'][1] == {'when': '2024', 'title': '지도 제작', 'text': '군청', 'tag': '80백만원'}
+
+
+def test_long_track_record_is_split_and_nothing_is_lost(tmp_path):
+    ss = slides('# 소개\n## 수행 실적\n' + ''.join(f'- {2025 - k} 작업{k}호 — 기관{k}\n' for k in range(10)), tmp_path)
+    ws = [s for s in ss if s['layout'] == 'works']
+    assert [len(w['items']) for w in ws] == [5, 5] and [i['title'] for w in ws for i in w['items']] == [f'작업{k}호' for k in range(10)] and '1/2' in ws[0]['title']
+
+
+def test_years_without_a_works_heading_stay_a_timeline(tmp_path):
+    ss = slides('# 소개\n## 연혁\n- 2021년 설립\n- 2023년 확장 이전\n- 2025년 인증 획득\n## 수행 실적\n- 빠르게 처리했다\n- 꼼꼼하게 검토했다\n', tmp_path)
+    assert pick(ss, 'steps') and pick(ss, 'cards') and not any(s['layout'] == 'works' for s in ss)
+
+
+def test_works_with_a_picture_each_become_a_wall(tmp_path):
+    md = '# 소개\n## 대표 작업\n- 2025 마을 지도\n- 2024 예약 화면\n- 2023 축제 포스터\n'
+    s = pick(slides(md + '![예약 화면](b.jpg)\n![마을 지도](a.jpg)\n![축제 포스터](c.jpg)\n', tmp_path), 'works')
+    assert s['wall'] is True and [i['src'][-5:] for i in s['items']] == ['a.jpg', 'b.jpg', 'c.jpg']
+    ss = slides(md + '![사무실](z.jpg)\n', tmp_path)      # 어느 작업의 것인지 모르는 그림은 따로 한 장
+    assert 'wall' not in pick(ss, 'works') and len(pick(ss, 'photos')['photos']) == 1
+
+
+def test_problem_action_result_with_photos_become_a_case(tmp_path):
+    ss = slides('# 소개\n## 도서관 사례\n### 문제\n화면 아홉 장을 지나야 했습니다.\n### 한 일\n순서를 바꿨습니다.\n### 결과\n예약 포기율이 32% 줄었습니다.\n' + '\n'.join(PICS) + '\n', tmp_path)
+    c = pick(ss, 'case')
+    assert c['before'].endswith('a.jpg') and c['after'].endswith('b.jpg') and c['stats'][0]['value'] == '32' and [i['title'] for i in c['items']] == ['문제', '한 일']
+    assert pick(ss, 'photos')['photos'][0]['caption'] == '현장'
+    ss = slides('# 소개\n## 표지판 사례\n- 기간: 2025년 3월~8월\n- 문제: 길을 묻는 사람이 많았다\n- 해결: 순서를 다시 정했다\n![현장](c.jpg)\n', tmp_path)
+    assert pick(ss, 'case')['facts'] == [{'label': '기간', 'text': '2025년 3월~8월'}]
+    ss = slides('# 소개\n## 도서관 사례\n### 문제\n화면이 많았습니다.\n### 한 일\n순서를 바꿨습니다.\n', tmp_path)      # 사진이 없으면 그대로
+    assert not any(s['layout'] == 'case' for s in ss)
+
+
+def test_mixed_summary_becomes_bento_but_plain_numbers_stay_stats(tmp_path):
+    ss = slides('# 보고\n## 한눈에 보는 성과\n- 하루 두 번 점검\n- 참여 농가 120곳\n- 물 사용량 38% 절감\n- 고장은 문자로 알림\n> "걱정이 줄었어요" — 참여 농가\n', tmp_path)
+    it = pick(ss, 'bento')['items']
+    assert len(it) == 5 and it[1]['value'] == '120' and it[1]['hot'] and it[1]['size'] == 'big' and it[4] == {'quote': '걱정이 줄었어요', 'cite': '참여 농가'}
+    ss = slides('# 보고\n## 주요 성과\n- 참여 농가 120곳\n- 매출 45억원\n- 신규 고용 32명\n', tmp_path)
+    assert pick(ss, 'stats') and not any(s['layout'] == 'bento' for s in ss)
+
+
+def test_many_photos_flow_and_none_is_dropped(tmp_path):
+    ss = slides('# 보고\n## 현장\n' + ''.join(f'![사진{k}](p{k}.jpg)\n' for k in range(11)), tmp_path)
+    ps = [s for s in ss if s['layout'] == 'photos']
+    assert [len(p['photos']) for p in ps] == [8, 3] and ps[0]['film'] is True and 'film' not in ps[1]
+
+
+def test_works_reads_short_years_and_skips_the_number_column(tmp_path):
+    ss = slides("# 보고\n## 최근 3년 사업 실적\n- '23년 시범 온실 구축 (국비 3억원)\n- '24년 관수 장비 보급\n## 용역 수행 실적\n| 번호 | 용역명 | 발주기관 | 기간 | 금액(천원) |\n|---|---|---|---|---|\n| 1 | 관수 설계 | A시 | 2024.03~2024.11 | 120,000 |\n| 2 | 관제 화면 | B군 | 2023.05~2023.12 | 85,000 |\n", tmp_path)
+    a, b = [s['items'] for s in ss if s['layout'] == 'works']
+    assert a == [{'when': "'23", 'title': '시범 온실 구축', 'text': '국비 3억원'}, {'when': "'24", 'title': '관수 장비 보급'}]
+    assert b[0] == {'when': '2024.03~2024.11', 'title': '관수 설계', 'text': 'A시', 'tag': '120,000천원'}
+
+
+def test_case_number_keeps_its_name(tmp_path):
+    ss = slides('# 소개\n## 온실 사례\n- 배경: 누수가 잦았음\n- 추진 내용: 배관 교체\n- 성과: 누수 신고 75% 감소, 점검 시간 3시간 → 30분\n![현장](c.jpg)\n', tmp_path)
+    assert [s['label'] for s in pick(ss, 'case')['stats']] == ['누수 신고 감소', '점검 시간 3시간 → 30분']
+
+
+def test_roman_numbered_heading_can_be_saved():
+    assert 'title: 향후 계획' in draft.dump_yaml({'slides': [{'layout': 'big', 'title': draft.Roman('향후 계획')}]}, [], 'd')

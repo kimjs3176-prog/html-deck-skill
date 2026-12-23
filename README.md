@@ -204,7 +204,7 @@ slides:
 | `stats` `chart` `table` | 큰 숫자 + 막대, ECharts 차트, 비교표 |
 | `infographic` | 위 13종 |
 | `bento` | 크기가 다른 칸 3~7개에 숫자·그래프·글·사진·인용을 섞어 한눈에 |
-| `works` | 작업·실적 목록. 짚은 줄의 사진이 오른쪽에 나타남 |
+| `works` | 작업·실적 목록. 짚은 줄의 사진이 오른쪽에 나타남. `wall: true`면 사진을 가득 깐 벽 |
 | `case` | 작업 한 건: 전·후 사진 비교, 사실 띠, 결과 숫자, 짧은 이야기 |
 | `photos` `spotlight` `screen` | 사진 1~4장, 제품 공개(가운데 그림 + 양옆 사양), 화면 따라 하기(번호 + 순서) |
 | `search` `network` `embed` | 검색 장면, D3 관계도, Lottie·Spline |
