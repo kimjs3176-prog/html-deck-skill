@@ -46,6 +46,11 @@
 | 항목×기준 비교표, ✓/— 표 | `table` (`highlight`로 추천 열 강조, `true`/`false`는 ✓/—) |
 | 제품·결과물 사진 + 사양 | `spotlight` |
 | 이유·특징 3~6개 | `cards` |
+| 숫자·글·사진·한마디가 섞인 요약(한눈에 보기) | `bento` |
+| 작업·수행 실적·참여 사업 목록 | `works` (사진이 있으면 `src`) |
+| 사업·작업 한 건의 앞뒤와 결과 | `case` (전·후 사진이 있으면 `before`·`after`) |
+| 사진 5~8장 | `photos` + `film: true` |
+| 분위기를 여는 사진 한 장 + 한 문장 | `cover`·`section`·`big` 에 `photo:` |
 | 흩어진 주체를 하나로 엮음 | `network` |
 | 앞으로 할 일 묶음 | `plan` |
 | 청중에게 던질 물음 | `question` |

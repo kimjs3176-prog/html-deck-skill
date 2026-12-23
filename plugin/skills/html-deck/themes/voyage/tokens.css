@@ -59,3 +59,4 @@ html.embed #ship{display:none}
 .sbar{color:var(--ink);border:1px solid var(--card-line)}
 .sbar svg{stroke:var(--ac2)}
 .sbar .q::after{background:var(--ac2)}
+html[data-theme=voyage] .slide.L-section.wide::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(20,12,18,.72),rgba(20,12,18,.35))}

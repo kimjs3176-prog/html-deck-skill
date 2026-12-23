@@ -120,7 +120,7 @@ $ python3 scripts/draft.py examples/draft-sample.md --outline
 - `table`: 비교표(✓/—, 추천 열 강조)
 - `screen`: 화면 그림 위에 누를 곳 번호, 옆에 순서(이용 방법 안내)
 
-## 3. 테마 20종
+## 3. 테마 21종
 
 같은 예시 원고(`examples/showcase.yaml`, `examples/sample.yaml`)를 테마만 바꿔 만들었습니다.
 
@@ -145,6 +145,7 @@ $ python3 scripts/draft.py examples/draft-sample.md --outline
 <td><b>motion</b> 카메라 워크 · 어두움<br><sub>먹빛 바탕의 모션그래픽형. 조리개가 열리는 표지, 장마다 다가가고 물러나는 카메라, 색 띠가 쓸고 가는 구분 장, 선이 터지는 큰 숫자. 행사 오프닝, 성과·홍보 발표. 채워 쓰는 원고는 <code>examples/motion.yaml</code></sub><br><img src="docs/previews/motion-motion.jpg"></td></tr>
 <tr><td><b>maker</b> 작성 과정 · 밝음<br><sub>슬라이드가 눈앞에서 만들어지는 연출. 마우스 커서가 도형·카드·차트를 끌어서 그리고, 글은 자판으로 한 글자씩 타이핑. 기획 과정 설명, 교육·워크숍. 채워 쓰는 원고는 <code>examples/maker.yaml</code></sub><br><img src="docs/previews/maker-maker.jpg"></td>
 <td><b>route</b> 길 안내 지도 · 밝음<br><sub>크림색 종이 지도와 등고선, 굵은 제목. 초록 면 위 점선 길에서 구분 장이 정류장이 되고 표식이 걸어감. 목차는 노선도, 단계는 굽이치는 길. 업무 절차·이용 방법 안내, 실습 교육. 채워 쓰는 원고는 <code>examples/route.yaml</code></sub><br><img src="docs/previews/route-route.jpg"></td></tr>
+<tr><td><b>poster</b> 색면 포스터 · 밝음/색면<br><sub>코발트·주홍·분홍 세 잉크. 표지·구분·한 문장 장은 화면 전체가 한 색이 되고, 겹쳐 찍은 도형이 장마다 자리를 옮김. 카드도 색면으로. 포트폴리오·브랜드·전시·캠페인. 채워 쓰는 원고는 <code>examples/portfolio.yaml</code></sub><br><img src="docs/previews/portfolio-poster.jpg"></td><td></td></tr>
 </table>
 
 ### 모든 테마에 공통
@@ -152,7 +153,7 @@ $ python3 scripts/draft.py examples/draft-sample.md --outline
 |---|---|
 | 시그니처 — 이어지는 한 줄 | 선 하나가 장을 꿰뚫음. 내용 장은 제목 밑줄, 표지·구분·마무리는 제목 폭, 제목 없는 장은 아래 여백 선. 진한 부분 = 진행 정도. 은은하게, 테마는 색만 바꿈 (`signature: false`로 끔) |
 | 오프닝·구분·마무리의 한 줄 | 오프닝은 선이 먼저 그어지고 표지 글이 뒤따름. 구분 장은 지나온 부가 점으로 남음. 마지막 장은 선이 끝까지 찬 뒤 제목 밑으로 모여 닫힘 |
-| 테마다운 오프닝과 장 바꿈 | 20개 테마 모두 저마다의 오프닝·장 바꿈·등장을 갖춤 (editorial은 종이 넘기기, stage는 조명과 카메라, tree는 나무 타고 오르기 …). 오프닝은 `intro: false`로 끔 |
+| 테마다운 오프닝과 장 바꿈 | 21개 테마 모두 저마다의 오프닝·장 바꿈·등장을 갖춤 (editorial은 종이 넘기기, stage는 조명과 카메라, tree는 나무 타고 오르기 …). 오프닝은 `intro: false`로 끔 |
 | 뜻이 있는 움직임 | 갈래길·단계·순환·해부도는 빛 한 점이 길을 따라 달리고, 계단은 솟아올라 깃발이 펼쳐지고, 화면의 번호는 내려꽂히며 물결을 남김 |
 | 앞 장과 이어지는 글 | 목차 항목 → 구분 장 제목, 숫자 → 다음 장 큰 숫자처럼 같은 글이 이어지면 사라지지 않고 새 자리로 옮겨 감. 자동 (`link: false`로 끔) |
 | 마우스 오버 `light` | 올린 항목이 떠오르고 나머지는 물러남 · `more:` 풀이 말풍선 · 표·목차·막대 줄 강조 · 차트 값 풀이 (classic · briefing · editorial · zoom) |
@@ -186,11 +187,13 @@ slides:
       - {label: 처리 시간, left: 48, right: 15, unit: 분}
 ```
 
+- **화면 가득 사진:** 표지·구분·한 문장·인용·마무리 장에 `photo: 사진.jpg`를 더하면 사진이 전체에 깔립니다.
+- **폭을 채우는 제목 · 흐르는 사진:** `wide: true`는 제목을 화면 끝까지 키우고, `photos`의 `film: true`는 사진 3~8장을 옆으로 흘려보냅니다.
 - **글자 표시:** `==강조==`, `**굵게**`, `\n` 줄바꿈을 씁니다.
 - **발표자 메모:** 모든 장에 `notes:`를 붙일 수 있습니다.
 - **더 보기:** 전체 형식은 [`references/WRITING.md`](plugin/skills/html-deck/references/WRITING.md)에 있습니다. 예시 원고는 [`sample.yaml`](plugin/skills/html-deck/examples/sample.yaml)(16장)과 [`showcase.yaml`](plugin/skills/html-deck/examples/showcase.yaml)(22장)입니다.
 
-## 레이아웃 22종
+## 레이아웃 25종
 
 | 레이아웃 | 쓰는 곳 |
 |---|---|
@@ -200,6 +203,9 @@ slides:
 | `cards` `steps` `compare` `plan` | 특장점 카드, 경과 타임라인, 기존 → 개선, 계획 열 |
 | `stats` `chart` `table` | 큰 숫자 + 막대, ECharts 차트, 비교표 |
 | `infographic` | 위 13종 |
+| `bento` | 크기가 다른 칸 3~7개에 숫자·그래프·글·사진·인용을 섞어 한눈에 |
+| `works` | 작업·실적 목록. 짚은 줄의 사진이 오른쪽에 나타남 |
+| `case` | 작업 한 건: 전·후 사진 비교, 사실 띠, 결과 숫자, 짧은 이야기 |
 | `photos` `spotlight` `screen` | 사진 1~4장, 제품 공개(가운데 그림 + 양옆 사양), 화면 따라 하기(번호 + 순서) |
 | `search` `network` `embed` | 검색 장면, D3 관계도, Lottie·Spline |
 | `org` | 기관 소개: 건물 사진을 보고 적은 규모(층수·폭·유리·지붕·옆 동)로 3D 건물이 기초부터 지어지고, 끝나면 끌어서 360° 항공 시점 |

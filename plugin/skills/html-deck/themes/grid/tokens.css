@@ -51,3 +51,4 @@ html[data-theme=grid][data-layout=section] #sig,html[data-theme=grid][data-layou
 html[data-theme=grid][data-mode=print] #flow .slide:is(.L-section,.L-quote,.L-question){background:#121212}
 html[data-theme=grid][data-mode=print] .L-section .no{display:block;font-size:130px;-webkit-text-fill-color:#D63A1F;box-shadow:none}
 html[data-theme=grid][data-mode=print] #flow .slide:is(.L-cover,.L-ending){background:linear-gradient(90deg,#F2EEE6 0 1200px,#121212 1200px)}
+html[data-theme=grid] :is(.tile .v,.cnum) .hl{box-shadow:none}

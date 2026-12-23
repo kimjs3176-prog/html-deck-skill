@@ -237,6 +237,151 @@ html.nomenu #hud { display: none; }
 .side li::before { content: ""; position: absolute; left: 4px; top: 30px; width: 14px; height: 14px; border-radius: 4px; background: var(--ac1); transform: rotate(45deg); }
 
 /* ---------- 레이아웃: 사진 ---------- */
+/* 벤토: 크기가 다른 칸을 4열 격자에 빈틈없이. --k 는 넘칠 때 그 칸의 글만 함께 줄이는 배율(engine/deck.js fitTiles) */
+.bd:has(> .bento) { justify-content: stretch; padding-top: 34px; }
+.bento { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 20px; }
+.L-bento .bento .tile.card.deck { padding: 26px 32px 28px; display: flex; flex-direction: column; min-width: 0; min-height: 0; --f: var(--k, 1); }
+.L-bento .bento .tile.big.card.deck { padding: 38px 44px 40px; }
+.L-bento .bento:is(.n6, .n7) .tile.card.deck:not(.big) { padding: 20px 30px 22px; }
+.tile > * { flex: none; }
+.tile .sp { flex: 1 1 0; min-height: 0; }
+.tile .tk { font-size: calc(30px * var(--f)); font-weight: 700; line-height: 1.28; color: var(--ink); }
+.tile .td { font-size: calc(25px * var(--f)); font-weight: 500; line-height: 1.45; color: var(--ink2); margin-top: 8px; }
+.tile.word .tk { font-family: var(--title-font); font-size: calc(36px * var(--f)); font-weight: var(--title-weight, 800); letter-spacing: -.02em; color: var(--ink-strong, var(--ink)); }
+.tile.big .tk { font-size: calc(38px * var(--f)); }
+.tile.big.word .tk { font-size: calc(68px * var(--f)); line-height: 1.2; }
+.tile.big .td { font-size: calc(30px * var(--f)); margin-top: 14px; }
+.tile.card.deck .ico { width: 60px; height: 60px; margin: 0 0 12px; }
+.tile.big.card.deck .ico { width: 104px; height: 104px; margin-bottom: 20px; }
+.tile .v { white-space: nowrap; font-size: calc(92px * var(--f) * var(--kv, 1)); font-weight: 900; letter-spacing: -.04em; line-height: 1.02; font-variant-numeric: tabular-nums; color: var(--ink-strong, var(--ink)); }
+.tile .v:is(.m, .s) { font-size: calc(64px * var(--f) * var(--kv, 1)); }
+.tile.wide .v { font-size: calc(112px * var(--f) * var(--kv, 1)); }
+.bento:is(.n6, .n7) .tile:not(.big) .v { font-size: calc(80px * var(--f) * var(--kv, 1)); }
+.tile.big .v { font-size: calc(230px * var(--f) * var(--kv, 1)); }
+.tile.big .v:is(.m, .s) { font-size: calc(140px * var(--f) * var(--kv, 1)); }
+.tile .v small { font-size: .4em; letter-spacing: -.01em; margin-left: 6px; font-weight: 800; }
+.tile .v .pre { font-size: .5em; margin-right: 8px; }
+.tile .delta { display: inline-flex; align-items: center; gap: 8px; margin-top: 10px; font-size: calc(26px * var(--f)); font-weight: 800; color: var(--up, var(--ac1)); font-variant-numeric: tabular-nums; }
+.tile .delta i { font-style: normal; font-size: .72em; }
+.tile .delta.dn { color: var(--down, #D9480F); }
+.tile .spark { display: block; width: 100%; flex: 1 1 0; height: 0; min-height: 34px; max-height: 120px; margin: 10px 0 14px; overflow: visible; }
+.tile.big .spark { max-height: 260px; margin: 26px 0 30px; }
+.tile:has(.spark) .sp { flex: 0 1 0; }
+.bento:is(.n6, .n7) .tile.wide .spark { position: absolute; right: 30px; top: 58px; bottom: 26px; width: 52%; height: auto; max-height: none; margin: 0; }
+.tile .spark polyline { fill: none; stroke: var(--ac1); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.tile .spark .ar { fill: var(--glow); stroke: none; }
+.tile .spark circle { display: none; }
+.tile .gauge { display: block; position: absolute; right: 28px; bottom: 34px; width: 132px; height: 74px; overflow: visible; }
+.tile.big .gauge { position: static; width: 360px; height: 202px; margin-bottom: 26px; }
+.tile .gauge path { fill: none; stroke-width: 22; stroke-linecap: round; }
+.tile .gauge .gb { stroke: var(--line); }
+.tile .gauge .gv { stroke: var(--ac1); }
+.tile ul { margin: auto 0 0; padding: 12px 0 0; list-style: none; }
+.tile li { font-size: calc(27px * var(--f)); font-weight: 600; line-height: 1.4; padding: 9px 0 9px 26px; position: relative; color: var(--ink); }
+.tile.big li { font-size: calc(33px * var(--f)); padding: 14px 0 14px 32px; }
+.tile li::before { content: ""; position: absolute; left: 0; top: calc(9px + .52em); width: 11px; height: 11px; border-radius: 50%; background: var(--ac1); }
+.tile.big li::before { top: calc(14px + .52em); }
+.tile blockquote { font-family: var(--title-font); font-size: calc(38px * var(--f)); font-weight: var(--title-weight, 800); line-height: 1.38; letter-spacing: -.02em; color: var(--ink-strong, var(--ink)); }
+.tile:not(.wide):not(.big) blockquote { font-size: calc(31px * var(--f)); }
+.tile.big blockquote { font-size: calc(62px * var(--f)); }
+.tile.big.say::after { content: "\201C"; position: absolute; left: 40px; top: 30px; font: 900 220px/1 Pretendard, sans-serif; color: var(--ac1); opacity: .9; }
+.tile.big.say.hot::after { color: var(--on-ac); }
+.tile cite { font-style: normal; font-size: calc(25px * var(--f)); font-weight: 600; color: var(--ink2); margin-top: 14px; }
+.tile .chartbox { flex: 1 1 0; height: auto; min-height: 0; margin-top: 22px; }
+.L-bento .bento .tile.pic.card.deck:is(.big, :not(.big)) { padding: 0; }
+.tile.pic img, .tile.pic .ph { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.tile.pic .cap { margin-top: auto; position: relative; padding: 70px 32px 26px; background: linear-gradient(to top, rgba(6, 8, 14, .92), rgba(6, 8, 14, .78) 55%, rgba(6, 8, 14, 0)); }
+.tile.pic .cap :is(.tk, .td) { color: #fff; }
+.tile.pic:has(.ph) .cap { background: none; }
+.tile.pic:has(.ph) .cap .tk { color: var(--ink); }
+.tile.pic:has(.ph) .cap .td { color: var(--ink2); }
+/* 주인공 칸 하나는 강조색으로 채운다 */
+.L-bento .bento .tile.card.deck.hot { background: var(--ac1); border-color: transparent; }
+.L-bento .bento .tile.card.deck.hot :is(.tk, .td, .v, .v .hl, li, blockquote, cite, .delta, .ico, .hl, b) { color: var(--on-ac); -webkit-text-fill-color: var(--on-ac); background: none; box-shadow: none; }
+.L-bento .bento .tile.hot li::before { background: currentColor; }
+.tile.hot .td { font-size: max(24px, calc(25px * var(--f))); }
+.tile.hot .spark polyline, .tile.hot .gauge .gv { stroke: var(--on-ac); }
+.tile.hot .spark .ar { fill: color-mix(in srgb, var(--on-ac) 20%, transparent); }
+.tile.hot .gauge .gb { stroke: color-mix(in srgb, var(--on-ac) 28%, transparent); }
+
+/* 작업 목록: 줄은 큰 글씨, 오른쪽 그림은 짚은 줄(마우스·자동 커서)의 것 */
+.bd:has(> .works) { justify-content: stretch; padding-top: 34px; }
+.works { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 56px; }
+.works.pics { grid-template-columns: minmax(0, 1.32fr) minmax(0, 1fr); }
+.works ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; min-height: 0; }
+.wk { flex: 0 1 168px; min-height: 0; display: grid; grid-template-columns: 124px minmax(0, 1fr) auto; align-items: center; column-gap: 26px; border-top: 2px solid var(--line2); position: relative; padding: 6px 0; }
+.wk:first-child { border-top: 0; }
+.wn { font-size: 28px; font-weight: 700; color: var(--mute); font-variant-numeric: tabular-nums; letter-spacing: -.01em; white-space: nowrap; }
+.wk h3 { font-family: var(--title-font); font-size: 50px; font-weight: var(--title-weight, 800); letter-spacing: -.03em; line-height: 1.18; color: var(--ink-strong, var(--ink)); }
+.works:not(.pics) h3 { font-size: 56px; }
+.works:is(.n5, .n6) h3 { font-size: 42px; }
+.works:is(.n5, .n6) .wk { flex-basis: 130px; }
+.wk p { font-size: 25px; font-weight: 500; color: var(--ink2); line-height: 1.4; margin-top: 6px; }
+.works.n6 .wk p { font-size: 23px; margin-top: 2px; }
+.wt { font-size: 26px; font-weight: 700; color: var(--ink2); white-space: nowrap; }
+.wk.hot h3, .wk.hot .wn { color: var(--ac1); }
+.wshots { position: relative; min-height: 0; border-radius: var(--radius, 22px); overflow: hidden; background: var(--card); }
+.ws { position: absolute; inset: 0; opacity: 0; clip-path: inset(100% 0 0 0); transition: clip-path .55s cubic-bezier(.16, 1, .3, 1), opacity 0s .55s; }
+.ws :is(img, .ph) { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ws .ph { display: flex; }
+.ws.on { opacity: 1; clip-path: inset(0); transition: clip-path .55s cubic-bezier(.16, 1, .3, 1), opacity 0s; z-index: 1; }
+html[data-hover] .wk > :is(.wn, .wb) { transition: translate .35s cubic-bezier(.16, 1, .3, 1); }
+html[data-hover] .wk.hv-on > :is(.wn, .wb) { translate: 14px 0; }
+
+/* 작업 한 건: 큰 그림 + 사실 띠 | 결과 숫자 + 이야기 */
+.bd:has(> .case) { justify-content: stretch; padding-top: 36px; }
+.case { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.62fr) minmax(0, 1fr); gap: 64px; }
+.cl, .cr { display: flex; flex-direction: column; min-height: 0; }
+.cshot { flex: 1; min-height: 0; position: relative; border-radius: var(--radius, 22px); overflow: hidden; background: var(--card); --cut: 50%; }
+.cshot :is(img, .ph) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.cshot .aft { position: absolute; inset: 0; clip-path: inset(0 0 0 var(--cut)); }
+.cshot .cut { position: absolute; top: 0; bottom: 0; left: var(--cut); width: 6px; margin-left: -3px; background: #fff; }
+.cshot .cut::after { content: ""; position: absolute; left: 50%; top: 50%; width: 60px; height: 60px; margin: -30px; border-radius: 50%; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23181a20' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 7l-5 5 5 5M15 7l5 5-5 5'/%3E%3C/svg%3E") center / 34px no-repeat; }
+.cshot :is(.bl, .al) { position: absolute; top: 22px; padding: 7px 18px; border-radius: 99px; background: rgba(10, 12, 18, .82); color: #fff; font-size: 24px; font-weight: 700; line-height: 1.4; }
+.cshot .bl { left: 22px; } .cshot .al { right: 22px; }
+.cfacts { display: grid; grid-template-columns: repeat(var(--n), auto); justify-content: space-between; gap: 30px; margin: 26px 0 0; }
+.cfacts dt { font-size: 22px; font-weight: 600; color: var(--ink2); line-height: 1.4; }
+.cfacts dd { margin: 2px 0 0; font-size: 27px; font-weight: 700; color: var(--ink); line-height: 1.35; }
+.cnums { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 30px; margin-bottom: 34px; }
+.cnum .v { font-family: var(--num-font, var(--title-font)); font-size: 132px; font-weight: 800; line-height: .95; letter-spacing: -.05em; color: var(--ac1); white-space: nowrap; }
+.cnums[style*="2"] .v { font-size: 84px; }
+.cnum .v :is(.u, small) { font-size: .4em; letter-spacing: -.02em; margin-left: .08em; }
+.cnum p { font-size: 27px; font-weight: 600; color: var(--ink2); line-height: 1.4; margin-top: 14px; }
+.ct { flex: 1 1 auto; border-top: 2px solid var(--line2); padding: 20px 0 24px; }
+.ct h3 { font-size: 30px; font-weight: 800; color: var(--ink-strong, var(--ink)); line-height: 1.35; }
+.ct p { font-size: 27px; font-weight: 500; color: var(--ink2); line-height: 1.5; margin-top: 6px; }
+
+/* 흐르는 사진 띠: 발표에서는 화면 끝까지 천천히 지나가고, 인쇄·스크롤·모션 끔에서는 한 줄에 모두 보인다 */
+.film { margin: 0 -150px; overflow: hidden; }
+.reel { display: flex; gap: 26px; padding: 0 150px; }
+.reel figure { flex: 1 1 0; min-width: 0; }
+.reel figure:nth-child(3n+1) { flex-grow: 1.5; }
+.reel figcaption { overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: no-preference) {
+  html[data-mode=present]:not([data-still]) .reel { width: max-content; animation: reel calc(var(--n) * 4.5s) cubic-bezier(.45, .05, .55, .95) infinite alternate; animation-play-state: paused; }
+  html[data-mode=present]:not([data-still]) .slide.on .reel { animation-play-state: running; }
+  html[data-mode=present]:not([data-still]) .reel figure { flex: 0 0 auto; width: 600px; }
+  html[data-mode=present]:not([data-still]) .reel figure:nth-child(3n+1) { width: 880px; }
+}
+@keyframes reel { to { transform: translateX(calc(1920px - 100%)); } }
+
+/* 화면 폭을 채우는 제목 (크기는 deck.js fitWide 가 정한다) */
+html .slide.wide.wide.wide { padding: 118px 90px 104px; align-items: flex-start; text-align: left; justify-content: flex-end; }
+html .slide.wide.wide.wide > .title { max-width: none; width: 100%; white-space: nowrap; line-height: 1.02; letter-spacing: -.055em; margin-left: 0; margin-right: 0; }
+html .slide.wide.wide.wide > .kicker { justify-content: flex-start !important; }
+html .slide.wide.wide.wide > .lead { margin-left: 0; margin-right: 0; text-align: left; }
+html .slide.wide > .no { font-size: 90px !important; line-height: 1 !important; margin: 0 0 auto !important; }
+
+/* 화면을 가득 채우는 사진: 글이 놓이는 쪽을 어둡게 눌러 어떤 사진에서도 읽히게 */
+.backpic { position: absolute; inset: -2px; z-index: -1; overflow: hidden; background: #08090d; }
+.backpic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.backpic::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgba(6, 8, 13, .62), rgba(6, 8, 13, 0) 34%), rgba(6, 8, 13, .56); }
+:is(.L-cover, .L-ending, .L-quote) > .backpic::after { background: linear-gradient(to top, rgba(6, 8, 13, .6), rgba(6, 8, 13, 0) 34%), linear-gradient(90deg, rgba(6, 8, 13, .84), rgba(6, 8, 13, .66) 48%, rgba(6, 8, 13, .2)); }
+.slide.on-pic { --ink: #fff; --ink-strong: #fff; --ink2: rgba(255, 255, 255, .88); --mute: rgba(255, 255, 255, .78); --line2: rgba(255, 255, 255, .5); color: #fff; }
+html .slide.on-pic.on-pic.on-pic :is(.title, .title *, .kicker, .kicker *, .lead, .lead *, .en, .who *, blockquote, blockquote *, blockquote::before, cite, .note, .note *, .q, .v, .v *, .no, .thanks, .fine) { color: #fff; -webkit-text-fill-color: #fff; background: none; box-shadow: none; }
+html.on-pic #sig#sig { --sig: #fff; --sig-base: rgba(255, 255, 255, .34); --glow: transparent; --glow2: transparent; }
+html.on-pic #pg, html.on-pic #pg b, html.on-pic #brand { color: #fff; }
+
 .photos { display: grid; gap: 26px; grid-template-columns: var(--pcols, 1fr); }
 .frame { border-radius: 18px; overflow: hidden; background: var(--card); border: 1px solid var(--card-line); box-shadow: var(--photo-shadow); position: relative; }
 .frame img { display: block; width: 100%; height: 100%; object-fit: cover; }

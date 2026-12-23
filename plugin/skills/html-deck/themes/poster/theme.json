@@ -1,0 +1,8 @@
+{
+ "label": "색면 포스터",
+ "dark": 0,
+ "hover": "full",
+ "motion": { "tempo": 0.95, "enter": "expo.out" },
+ "canvas": "<div id=\"po\" class=\"bg-layer\"><i class=\"f f0\"></i><i class=\"f f1\"></i><i class=\"s s1\"></i><i class=\"s s2\"></i><i class=\"s s3\"></i><i class=\"grain\"></i></div>",
+ "desc": "코발트·주홍·분홍 세 가지 잉크로 찍은 포스터. 표지·구분·한 문장 장은 화면 전체가 색면이 되고, 겹쳐 찍은 도형이 장마다 자리를 옮깁니다. 카드도 색면으로 나뉩니다. 브랜드·전시·캠페인·포트폴리오 발표에 맞습니다."
+}

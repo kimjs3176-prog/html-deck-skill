@@ -60,7 +60,7 @@ slides:
 짚은 항목은 떠오르고 `more:` 풀이가 말풍선으로 뜬다. 한 장에 한 번만 돌고 사라지며, 발표자가 마우스를 움직이면 바로 물러난다.
 그러니 **강조하고 싶은 카드에 `hot: true`, 질문이 나올 곳에 `more:`** 를 달아 두면 커서가 그곳을 짚어 준다.
 
-## 테마 20종
+## 테마 21종
 | 테마 | 느낌 | 어울리는 발표 |
 |---|---|---|
 | `stage` | 어두운 3D 무대, 카메라가 천천히 이동 | 면접·개인 발표 |
@@ -82,6 +82,7 @@ slides:
 | `motion` | 먹빛 바탕, 장마다 다른 카메라 움직임, 조리개 표지, 색 띠 구분 장, 화면 전체가 강조색인 한 문장 장. 채워 쓰는 원고 `examples/motion.yaml`(12장) | 행사 오프닝, 성과 발표, 홍보 발표 |
 | `maker` | 밝은 모눈 작업판. 커서가 도형·카드·차트를 끌어 그리고 글은 자판으로 한 글자씩 침(한 장 8초 안팎까지, `speed`로 조절). 채워 쓰는 원고 `examples/maker.yaml`(11장) | 기획·제작 과정 설명, 교육·워크숍 |
 | `route` | 크림색 종이 지도와 등고선, 굵은 제목, 초록 면 위 점선 길. 구분 장이 길 위의 정류장이 되어 표식이 걸어가고(정류장을 누르면 그 장으로), 목차는 노선도, 단계는 굽이치는 길. 채워 쓰는 원고 `examples/route.yaml`(13장) | 업무 절차·이용 방법 안내, 실습 교육, 신청·승인 가이드 |
+| `poster` | 코발트·주홍·분홍 세 잉크의 색면. 표지·구분·한 문장 장은 화면 전체가 한 색, 겹쳐 찍은 도형이 장마다 자리를 옮김, 카드도 색면. 채워 쓰는 원고 `examples/portfolio.yaml`(13장) | 포트폴리오·브랜드·전시·캠페인 |
 | `basic` | PixiJS 빛 입자·오로라, 커서를 피하는 입자와 별자리 선 | 가볍고 어두운 일반 발표 |
 
 처음 열 때 오프닝: launch(빛 열림)·orbit(고리 펼침)·breeze(문서와 물방울이 떠오름)·motion(위아래 띠와 조리개가 열림)·maker(작업판이 펼쳐지고 커서가 들어옴)·route(초록 면이 들어오고 길이 그려짐)·field(들판에서 떠오름)·zoom·voyage(전체에서 표지로 날아듦). 끄려면 원고 맨 위 `intro: false`.
@@ -89,7 +90,7 @@ slides:
 마우스 오버: classic·briefing·editorial·zoom·voyage·maker·route는 `light`(올린 항목이 떠오르고 나머지는 물러남, 풀이 말풍선, 줄 강조, 차트 풀이),
 나머지는 `full`(+ 카드 3D 기울기와 빛 반사, 커서 조명, 배경 시차, 배경이 커서에 반응). 마우스를 2.5초 움직이지 않으면 조명·커서가 사라진다.
 
-## 레이아웃 22종
+## 레이아웃 25종
 
 ### cover — 표지
 ```yaml
@@ -295,12 +296,59 @@ lanes·branch·stairs·parts 는 화면을 넓게 쓰므로 `points`(옆 설명)
     - {value: "120", unit: g, label: 무게}
 ```
 
+### bento — 크기가 다른 칸 3~7개
+```yaml
+- layout: bento
+  title: 한눈에 보는 ==올해==
+  side: left                          # (선택) 큰 칸의 자리: left(기본) · right
+  items:                              # 첫 칸이 큰 칸. 다른 칸을 키우려면 그 칸에 size: big
+    - {value: "38", unit: "%", title: 물 사용량 절감, text: 12곳 평균, trend: [90, 77, 62], hot: true}   # 숫자 (delta · trend · gauge 가능)
+    - {title: 하루 두 번 점검, icon: clock}                      # 글 (text 가능)
+    - {title: 다음 할 일, points: [첫째, 둘째]}                    # 목록
+    - {src: 사진.jpg, title: 사진 설명}                           # 사진 (focus 가능)
+    - {quote: 물 걱정이 줄었어요, cite: 참여 농가}                  # 인용
+    # 큰 칸에는 그래프도: {title: 분기별 신청, chart: {type: bar, labels: […], series: […]}}
+```
+성격이 다른 것(숫자·글·사진·한마디)을 한 장에 요약할 때 쓴다. 같은 성격끼리면 `stats`·`cards`가 낫다.
+긴 글·목록·사진은 넓은 칸으로 저절로 가고(`size: wide`로 지정 가능), 나머지는 적은 차례대로 놓인다. `hot`은 한 칸만.
+
+### works — 작업·실적 목록 2~6줄
+```yaml
+- layout: works
+  title: 대표 작업
+  items:
+    - {when: 2026, title: 마을 안내 지도, text: 기획 · 그림, tag: 인쇄, src: 사진1.jpg}
+    - {when: 2025, title: 예약 화면, text: 화면 설계, tag: 앱, src: 사진2.jpg, hot: true}
+    - {when: 2024, title: 길 찾기 표지}      # 사진은 없는 줄이 있어도 된다
+```
+사진이 하나라도 있으면 오른쪽에 그림 칸이 생기고, 짚은 줄(마우스·자동 커서)의 그림으로 바뀐다. 처음에는 `hot` 줄의 그림. 인쇄·PPTX에는 그 한 장만 나온다.
+
+### case — 작업·사업 한 건
+```yaml
+- layout: case
+  title: 예약 화면을 ==세 번 누르면 끝나게== 바꿨습니다      # 결과를 제목에 적는다
+  before: 전.jpg                      # 전·후 비교. 한 장이면 둘 대신 src: 사진.jpg
+  after: 후.jpg
+  labels: [2024년, 2025년]            # (선택) 기본은 전 · 후
+  facts: [맡긴 곳: 시립 도서관, 기간: 여섯 달, 역할: 화면 설계]      # 4개까지
+  stats: [{value: "32", unit: "%", prefix: "−", label: 도중에 그만두는 사람}]   # 2개까지
+  items: [{title: 문제, text: …}, {title: 한 일, text: …}]        # 3개까지. stats·items 중 하나는 필요
+```
+전·후 사진은 가르는 선이 오른쪽에서 가운데로 와서 멈추고, 마우스를 올리면 선이 따라온다. 두 사진은 같은 자리에서 찍은 것이어야 비교가 된다.
+
+### wide: — 화면 폭을 채우는 제목
+`section · big`(모든 테마)과 `cover · ending`(`photo:`를 깔았거나 `poster` 테마일 때)에 `wide: true`를 더하면 제목이 화면 끝까지 커진다. 한 줄 4~9자, 두 줄까지가 알맞다.
+
+### photo: — 화면을 가득 채우는 사진
+`cover · section · question · big · quote · ending`에 `photo: 사진.jpg`(선택 `focus: "50% 30%"`)를 더하면 사진이 화면 전체에 깔리고 글은 흰색이 된다. 글이 놓이는 쪽은 저절로 어두워진다.
+
 ### photos — 사진 1~4장
 ```yaml
 photos:
   - {src: assets/photo.jpg, caption: 사진 설명, focus: top}   # focus: 잘릴 때 보일 부분 (center · top · "30% 20%")
 points: [옆 설명]
 ```
+`film: true`를 더하면 사진 3~8장이 화면 끝까지 옆으로 천천히 흐른다(설명 `points`는 못 씀). 인쇄·PPTX·움직임 끔에서는 한 줄에 모두 보인다.
 사진이 없거나 경로가 틀리면 빗금 자리 표시로 남고 빌드가 알려 준다. 인터넷 주소 사진은 넣지 않는다.
 
 ### screen — 화면 따라 하기

@@ -32,7 +32,7 @@
 
   /* 오버 대상: 카드형(떠오름)과 줄형(배경 강조) */
   const LIFT = '.card.deck,.numi,.tline .st,.rg,.py,.cn,.spec,.photos figure,.hero,.ig-ratio .pi,.ig-branch .bn,.ig-hier .hg,.screen .pin';
-  const ROW = '.agenda .ag,.tbl .tr:not(.th),.fn,.vr,.side li,.cdesc li,.ig-stairs .sr,.ig-lanes .lr,.ig-gantt .gr,.ig-parts :is(.ap,.an),.screen .how li';
+  const ROW = '.agenda .ag,.tbl .tr:not(.th),.fn,.vr,.side li,.cdesc li,.ig-stairs .sr,.ig-lanes .lr,.ig-gantt .gr,.ig-parts :is(.ap,.an),.screen .how li,.wk';
   const SEL = LIFT + ',' + ROW;
   const TILT = '.card.deck,.numi,.rg,.spec,.photos figure,.hero';
 
@@ -74,6 +74,8 @@
     if (busy() || !visible(el)) return;
     cur = el;
     el.classList.add('hv-on');
+    /* 작업 목록: 짚은 줄의 그림으로 바꿈 */
+    if (el.matches('.wk')) { const w = el.closest('.works'), n = w.querySelector(`.ws[data-k="${el.dataset.k}"]`); if (n) w.querySelectorAll('.ws').forEach(q => q.classList.toggle('on', q === n)); }
     peers(el).forEach(p => p.classList.add('hv-dim'));
     mates(el).forEach(p => p.classList.add('hv-mate'));
     const m = el.querySelector(':scope > .more, :scope .more');
@@ -172,6 +174,7 @@
     const items = Array.from(s.querySelectorAll(SEL)).filter(el => slideOf(el) === s && visible(el) && !el.closest('.th'));
     let pick = items.filter(el => el.matches('.hot,.has-more') || el.querySelector(':scope > .more'));
     if (!pick.length && items.length) pick = items.length <= 2 ? items : [items[0], items[items.length - 1]];
+    if (s.dataset.layout === 'works') { const w = items.filter(el => s.querySelector(`.ws[data-k="${el.dataset.k}"]`)); if (w.length > 1) pick = w; }
     pick = pick.slice(0, 3).map(el => ({ el }));
     if (!pick.length) {
       const em = s.querySelector('.title em.hl, .big .v, .L-section .no, blockquote em.hl, .title');

@@ -31,10 +31,10 @@ except ImportError:  # pragma: no cover
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ENGINE, VENDOR, THEMES = (os.path.join(ROOT, d) for d in ('engine', 'vendor', 'themes'))
-THEME_NAMES = ['stage', 'keynote', 'launch', 'glass', 'zoom', 'classic', 'briefing', 'grid', 'data', 'editorial', 'tree', 'treelite', 'field', 'orbit', 'voyage', 'breeze', 'motion', 'maker', 'route', 'basic']
+THEME_NAMES = ['stage', 'keynote', 'launch', 'glass', 'zoom', 'classic', 'briefing', 'grid', 'data', 'editorial', 'tree', 'treelite', 'field', 'orbit', 'voyage', 'breeze', 'motion', 'maker', 'route', 'poster', 'basic']
 HOVER = ('off', 'light', 'full')
 LAYOUTS = ['cover', 'section', 'question', 'big', 'agenda', 'cards', 'steps', 'compare', 'stats', 'chart', 'table',
-           'infographic', 'photos', 'screen', 'spotlight', 'search', 'network', 'plan', 'quote', 'ending', 'embed', 'org']
+           'infographic', 'bento', 'works', 'case', 'photos', 'screen', 'spotlight', 'search', 'network', 'plan', 'quote', 'ending', 'embed', 'org']
 
 
 class DeckError(Exception):
@@ -672,19 +672,170 @@ def L_chart(s, c):
     return head(s) + bd(f'<div class="split" style="--cols:{cols}">{inner}</div>') + note(s, 3)
 
 
+# 벤토: 칸 수 → 자리 [(시작 열, 시작 줄, 너비, 높이)]. 첫 자리가 주인공, 4열 격자를 빈틈없이 채운다
+BENTO = {
+    3: [(1, 1, 2, 2), (3, 1, 2, 1), (3, 2, 2, 1)],
+    4: [(1, 1, 2, 2), (3, 1, 2, 1), (3, 2, 1, 1), (4, 2, 1, 1)],
+    5: [(1, 1, 2, 2), (3, 1, 1, 1), (4, 1, 1, 1), (3, 2, 1, 1), (4, 2, 1, 1)],
+    6: [(1, 1, 2, 2), (3, 1, 1, 1), (4, 1, 1, 1), (3, 2, 2, 1), (1, 3, 2, 1), (3, 3, 2, 1)],
+    7: [(1, 1, 2, 2), (3, 1, 1, 1), (4, 1, 1, 1), (3, 2, 2, 1), (1, 3, 1, 1), (2, 3, 1, 1), (3, 3, 2, 1)],
+}
+
+
+def bento_weight(x):
+    """넓은 칸이 얼마나 필요한가: 사진·목록·추이선·긴 글이 앞선다."""
+    t = sum(len(plain_text(str(x.get(k) or ''))) for k in ('title', 'text', 'quote', 'cite'))
+    return t + 60 * bool(x.get('src')) + 40 * bool(x.get('trend')) + 30 * bool(x.get('quote')) + sum(12 + len(plain_text(str(p))) for p in x.get('points') or [])
+
+
+def bento_order(it, spots):
+    """칸을 자리에 앉힌다: 주인공(size: big → 그래프 → 첫 칸)이 큰 자리, 나머지는 원고 차례를 지키되 무거운 것이 넓은 자리로."""
+    lead = next((x for x in it if x.get('size') == 'big'), None) or next((x for x in it if x.get('chart')), None) or it[0]
+    rest = [x for x in it if x is not lead]
+    wide = sum(w > 1 for _, _, w, _ in spots[1:])
+    big = {id(x) for x in sorted(rest, key=lambda x: (x.get('size') != 'wide', -bento_weight(x)))[:wide]}
+    a, b = [x for x in rest if id(x) in big], [x for x in rest if id(x) not in big]
+    return [lead] + [(a if w > 1 else b).pop(0) for _, _, w, _ in spots[1:]]
+
+
+def L_bento(s, c):
+    it = s.get('items') or []
+    if not 3 <= len(it) <= 7:
+        raise DeckError('bento: 칸은 3~7개')
+    for x in it:
+        if x.get('size') not in (None, 'big', 'wide'):
+            raise DeckError('bento: size 는 big · wide')
+    if sum(x.get('size') == 'big' for x in it) > 1 or sum(bool(x.get('chart')) for x in it) > 1:
+        raise DeckError('bento: 큰 칸(size: big)과 그래프(chart)는 한 장에 하나')
+    side = s.get('side', 'left')
+    spots, body = BENTO[len(it)], ''
+    for k, (x, (cx, cy, w, h)) in enumerate(zip(bento_order(it, spots), spots)):
+        if x.get('chart') and k:
+            raise DeckError('bento: 그래프(chart)는 큰 칸에만 — size: big 을 그 칸으로 옮기세요')
+        if side == 'right':
+            cx = 6 - cx - w
+        name = f'<div class="tk">{rt(x["title"])}</div>' if x.get('title') else ''
+        text = f'<div class="td">{rt(x["text"])}</div>' if x.get('text') else ''
+        ico = f'<div class="ico">{icon(x["icon"])}</div>' if x.get('icon') else ''
+        kind = 'word'
+        if x.get('src'):
+            kind = 'pic'
+            d = image_data(x['src'], c.base, c.warn)
+            inner = (f'<img src="{d}" alt="{attr(x.get("title"))}" style="object-position:{attr(x.get("focus", "center"))}">' if d else f'<div class="ph"><b>사진</b>{attr(os.path.basename(str(x["src"])))}</div>')
+            inner += f'<div class="cap">{name}{text}</div>' if name or text else ''
+        elif x.get('chart'):
+            kind = 'plot'
+            c.need.add('echarts')
+            ch = check_chart(x['chart'])
+            say = '; '.join((f'{se["name"]}: ' if se.get('name') else '') + ', '.join(f'{lb} {v:g}{ch.get("unit") or ""}' for lb, v in zip(ch['labels'], se['data']) if v is not None) for se in ch['series'])
+            inner = name + text + f'<div class="chartbox" role="img" aria-label="{attr(builtin_text("차트 — ") + say)}" data-a="chart" data-step="1" data-chart="{attr(json.dumps(ch, ensure_ascii=False))}"></div>'
+        elif x.get('value') not in (None, ''):
+            kind = 'num'
+            inner = ico + name + '<i class="sp"></i>' + mini(x) + stat_value(x).replace('data-a="count"', 'data-a="count" data-step="1"') + delta(x) + text
+        elif x.get('quote'):
+            kind = 'say'
+            inner = f'<i class="sp"></i><blockquote>{rt(x["quote"])}</blockquote>' + (f'<cite>{rt(x["cite"], False)}</cite>' if x.get('cite') else '')
+        elif x.get('points'):
+            kind = 'list'
+            inner = ico + name + '<ul>' + ''.join(f'<li>{rt(p)}</li>' for p in x['points']) + '</ul>'
+        else:
+            inner = ico + '<i class="sp"></i>' + name + text
+        mc, mh = more(x)
+        body += (f'<div class="card deck tile {kind}{" big" if not k else " wide" if w > 1 else ""}{" hot" if x.get("hot") and kind != "pic" else ""}{mc}"'
+                 f' style="grid-area:{cy}/{cx}/span {h}/span {w}"{A("flip", 1)}>{inner}{mh}</div>')
+    return head(s) + bd(f'<div class="bento n{len(it)}">{body}</div>') + note(s, 2)
+
+
+def L_works(s, c):
+    """작업·실적 목록: 큰 글씨 줄이 차례로 놓이고, 오른쪽 그림은 짚은 줄의 것으로 바뀐다."""
+    it = s.get('items') or []
+    if not 2 <= len(it) <= 6:
+        raise DeckError('works: 줄은 2~6개')
+    show = next((k for k, x in enumerate(it) if x.get('hot') and x.get('src')), None)
+    if show is None:
+        show = next((k for k, x in enumerate(it) if x.get('src')), None)
+    rows = shots = ''
+    for k, x in enumerate(it):
+        sub = f'<p>{rt(x["text"])}</p>' if x.get('text') else ''
+        tag = f'<span class="wt">{rt(x["tag"], False)}</span>' if x.get('tag') else ''
+        mc, mh = more(x)
+        rows += (f'<li class="wk{" hot" if x.get("hot") else ""}{mc}" data-k="{k}"{A("up", 1)}><span class="wn">{rt(x.get("when") or f"{k + 1:02d}", False)}</span>'
+                 f'<div class="wb"><h3>{rt(x.get("title"))}</h3>{sub}</div>{tag}{mh}</li>')
+        if x.get('src'):
+            d = image_data(x['src'], c.base, c.warn)
+            img = f'<img src="{d}" alt="{attr(x.get("title"))}" style="object-position:{attr(x.get("focus", "center"))}">' if d else f'<div class="ph"><b>사진</b>{attr(os.path.basename(str(x["src"])))}</div>'
+            shots += f'<div class="ws{" on" if k == show else ""}" data-k="{k}">{img}</div>'
+    pics = f'<div class="wshots"{A("zoom", 1)}>{shots}</div>' if shots else ''
+    return head(s) + bd(f'<div class="works n{len(it)}{" pics" if shots else ""}"><ul>{rows}</ul>{pics}</div>') + note(s, 2)
+
+
+def L_case(s, c):
+    """작업 한 건: 큰 그림(또는 전·후 비교) + 사실 띠 + 결과 숫자 + 짧은 이야기."""
+    def pic(src, alt):
+        d = image_data(src, c.base, c.warn)
+        return f'<img src="{d}" alt="{attr(alt)}" style="object-position:{attr(s.get("focus", "center"))}">' if d else f'<div class="ph"><b>사진</b>{attr(os.path.basename(str(src or "")))}</div>'
+    if s.get('before') or s.get('after'):
+        if not (s.get('before') and s.get('after')):
+            raise DeckError('case: 전·후 비교는 before 와 after 사진이 둘 다 있어야 합니다')
+        a, b = (rt(x, False) for x in (list(s.get('labels') or []) + ['전', '후'][len(s.get('labels') or []):])[:2])
+        shot = (f'<div class="cshot ba"{A("sweep", 1)}>{pic(s["before"], "전")}<div class="aft">{pic(s["after"], "후")}</div>'
+                f'<i class="cut"></i><span class="bl">{a}</span><span class="al">{b}</span></div>')
+    elif s.get('src'):
+        shot = f'<div class="cshot"{A("zoom", 1)}>{pic(s["src"], s.get("title") or "")}</div>'
+    else:
+        raise DeckError('case: src(사진) 또는 before·after(전·후 사진)가 있어야 합니다')
+    facts, st, story = s.get('facts') or [], s.get('stats') or [], s.get('items') or []
+    if len(facts) > 4 or len(st) > 2 or len(story) > 3:
+        raise DeckError('case: facts 는 4개, stats 는 2개, items 는 3개까지')
+    if not (st or story):
+        raise DeckError('case: stats(결과 숫자) 또는 items(이야기)가 하나는 있어야 합니다')
+    fx = ''.join(f'<div><dt>{rt(f.get("label"), False)}</dt><dd>{rt(f.get("text"), False)}</dd></div>' for f in facts)
+    fx = f'<dl class="cfacts" style="--n:{len(facts)}"{A("up", 1)}>{fx}</dl>' if fx else ''
+    nums = ''.join(f'<div class="cnum"{A("up", 2)}>{stat_value(x)}<p>{rt(x.get("label") or x.get("title"))}</p></div>' for x in st)
+    nums = f'<div class="cnums" style="--n:{len(st)}">{nums}</div>' if nums else ''
+    tale = ''.join(f'<div class="ct"{A("up", 3 if st else 2)}><h3>{rt(x.get("title"))}</h3>' + (f'<p>{rt(x["text"])}</p>' if x.get('text') else '') + '</div>' for x in story)
+    return head(s) + bd(f'<div class="case"><div class="cl">{shot}{fx}</div><div class="cr">{nums}{tale}</div></div>') + note(s, 4)
+
+
+# 화면을 가득 채우는 사진(photo:)을 깔 수 있는 장 — 글이 몇 줄뿐이라 사진 위에서도 읽힌다
+ON_PHOTO = ('cover', 'section', 'question', 'big', 'quote', 'ending')
+
+
+def wide_title(s, lay, theme, warn, i, pic):
+    """wide: true → 제목이 화면 폭을 채운다. 표지·마무리는 테마가 오른쪽에 그림을 두므로 사진을 깔았거나 poster 일 때만."""
+    if lay not in ('cover', 'section', 'big', 'ending') or not s.get('wide'):
+        return False
+    if lay in ('cover', 'ending') and not pic and theme != 'poster':
+        warn(f'{i}장: wide 는 표지·마무리에서는 photo 와 함께 쓰거나 poster 테마에서만 됩니다')
+        return False
+    return True
+
+
+def back_photo(s, c):
+    d = image_data(s.get('photo'), c.base, c.warn)
+    if not d:
+        return ''
+    return f'<div class="backpic"{A("backpic")}><img src="{d}" alt="" style="object-position:{attr(s.get("focus", "center"))}"></div>'
+
+
 def L_photos(s, c):
     ps = s.get('photos') or []
-    if not 1 <= len(ps) <= 4:
-        raise DeckError('photos: 사진은 1~4장')
+    film = bool(s.get('film'))
+    if film and not 3 <= len(ps) <= 8:
+        raise DeckError('photos: film 은 사진 3~8장')
+    if not film and not 1 <= len(ps) <= 4:
+        raise DeckError('photos: 사진은 1~4장 (5~8장은 film: true 로 흐르는 띠)')
     figs = ''
-    h = {1: 620, 2: 560, 3: 470, 4: 300}[len(ps)]
+    h = 560 if film else {1: 620, 2: 560, 3: 470, 4: 300}[len(ps)]
     for x in ps:
         x = x if isinstance(x, dict) else {'src': x}
         d = image_data(x.get('src'), c.base, c.warn)
         pos = attr(x.get('focus', 'center'))
         img = f'<img src="{d}" alt="{attr(x.get("caption"))}" style="object-position:{pos}">' if d else f'<div class="ph"><b>사진</b>{attr(os.path.basename(str(x.get("src") or "")))}</div>'
         cap = f'<figcaption>{rt(x.get("caption"), False)}</figcaption>' if x.get('caption') else ''
-        figs += f'<figure{A("zoom", 1)}><div class="frame" style="height:{h}px">{img}</div>{cap}</figure>'
+        figs += f'<figure{"" if film else A("zoom", 1)}><div class="frame" style="height:{h}px">{img}</div>{cap}</figure>'
+    if film:
+        return head(s) + bd(f'<div class="film"{A("right", 1)}><div class="reel" style="--n:{len(ps)}">{figs}</div></div>') + note(s, 2)
     pc = {1: '1fr', 2: '1fr 1fr', 3: '1fr 1fr 1fr', 4: '1fr 1fr'}[len(ps)]
     grid = f'<div class="photos" style="--pcols:{pc}">{figs}</div>'
     side = side_list(s, 2)
@@ -1446,6 +1597,8 @@ def build(deck_path, out_path=None, theme=None, warn=print, minimal_font=True, t
             s['building'] = dict(s['building'])                   # 건물 값은 3D 엔진이 읽는다
         try:
             inner = RENDER[lay](s, c)
+            pic = back_photo(s, c) if lay in ON_PHOTO and s.get('photo') else ''
+            wide = ' wide' if wide_title(s, lay, theme, warn, i, pic) else ''
         except DeckError as e:
             many = next((len(s.get(k)) for k in ('cards', 'items', 'rows', 'photos') if isinstance(s.get(k), list)), None)
             raise DeckError(f'{i}장({lay}) — {e}' + (f' (지금 {many}개' + (' — 장을 나누세요)' if many > 4 else ')') if many is not None and re.search(r'\d~\d+(장|개|줄)', str(e)) else ''))
@@ -1459,7 +1612,7 @@ def build(deck_path, out_path=None, theme=None, warn=print, minimal_font=True, t
         NO_ICON.clear()
         for w in unused(s):
             warn(f'{i}장({lay}) {w}')
-        secs.append(f'<section class="slide L-{lay}" data-layout="{lay}" data-title="{attr(title[:40])}" data-notes="{attr(notes)}">{inner}</section>')
+        secs.append(f'<section class="slide L-{lay}{" on-pic" if pic else ""}{wide}" data-layout="{lay}" data-title="{attr(title[:40])}" data-notes="{attr(notes)}">{pic}{inner}</section>')
     # 화면에 쓰인 글자 → 폰트 줄이기 (footer·HUD 고정 문구 포함)
     visible = re.sub(r'<[^>]+>', ' ', ''.join(secs)) + html.unescape(''.join(secs)) + str(D.get('footer') or '') + ('빠른 이동메모 없음' if LANG[0] == 'ko' else 'Go to slideNo notesUnit:Rotate for a larger viewSwipe to move')
     font, did = subset_font(os.path.join(VENDOR, 'PretendardVariable.woff2'), visible) if minimal_font else (read(os.path.join(VENDOR, 'PretendardVariable.woff2'), 'rb'), False)
