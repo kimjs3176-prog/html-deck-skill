@@ -101,12 +101,6 @@
       tl.set(el, { autoAlpha: 1 }, t);
       return tl.fromTo(el._ink, { opacity: .14 }, { opacity: 1, duration: MO.base, stagger: { amount: Math.min(2.2, .07 * el._ink.length) }, ease: MO.soft }, t);
     },
-    /* 색면: 띠마다 번갈아 위아래에서 채워짐 */
-    tones: (tl, el, t) => {
-      tl.set(el, { autoAlpha: 1 }, 0);
-      const bits = $$('b', el);
-      return tl.fromTo(bits, { scaleY: 0, transformOrigin: j => Math.floor(j / 3) % 2 ? '50% 100%' : '50% 0%' }, { scaleY: 1, duration: MO.slow, ease: MO.move, stagger: .05 }, 0);
-    },
     /* 전체 사진: 살짝 크게 들어와 제자리로 */
     backpic: (tl, el, t) => { tl.fromTo(el, { autoAlpha: 0 }, { autoAlpha: 1, duration: MO.base, ease: MO.soft }, 0); return tl.fromTo(el.firstElementChild, { scale: 1.1 }, { scale: 1, duration: MO.cam, ease: MO.enter }, 0); },
     flip: (tl, el, t) => tl.fromTo(el, { autoAlpha: 0, rotateX: -70, y: 30, transformPerspective: 900, transformOrigin: '50% 0%' }, { autoAlpha: 1, rotateX: 0, y: 0, duration: MO.base, ease: MO.enter }, t),

@@ -95,7 +95,7 @@ def test_wall_needs_a_picture_for_every_work(tmp_path):
 
 def test_statement_joins_label_and_text_and_limits_length(tmp_path):
     h = make('{layout: statement, label: 하는 일, text: "길을 ==냅니다==", facts: [시작: 2019년, {label: 사람, text: 열둘}]}', tmp_path)
-    assert '<span class="lab">하는 일</span> 길을' in h and 'class="say l"' in h and '<span>시작</span><b>2019년</b>' in h and 'data-title="하는 일"' in h
+    assert '<span class="lab">하는 일</span> 길을' in h and 'class="stmt l"' in h and '<span>시작</span><b>2019년</b>' in h and 'data-title="하는 일"' in h
     for body, why in (('{layout: statement, label: 가}', 'text'), (f'{{layout: statement, text: {"가" * 191}}}', '190자')):
         with pytest.raises(build.DeckError, match=why):
             make(body, tmp_path)
@@ -111,9 +111,15 @@ def test_roster_shrinks_names_to_fit(tmp_path):
         px(60)
 
 
-def test_tones_is_a_background_that_yields_to_a_photo(tmp_path):
-    h = make('{layout: section, title: t, tones: true}', tmp_path)
-    assert 'L-section on-pic' in h and h.count('<b class="t') == 12
-    h = make(f'{{layout: section, title: t, tones: true, photo: "{PIC}"}}', tmp_path)
-    assert '<b class="t' not in h and '<div class="backpic"' in h
-    assert all(sum(w for w, _ in t) == 100 and all(sum(x for x, _ in b) == 100 for _, b in t) for t in build.TONES)
+def test_two_tone_title_and_loose_photos(tmp_path):
+    ps = lambda n: ', '.join([f'{{src: "{PIC}", caption: 가}}'] * n)   # noqa: E731
+    h = make(f'{{layout: photos, spread: true, title: 이름, tail: 뜻, text: 글, photos: [{ps(3)}]}}', tmp_path)
+    assert '이름<br><span class="ttl2">뜻</span></h2>' in h and h.count('<figure style="grid-column') == 3 and 'class="ltx"' in h
+    for body, why in ((f'photos: [{ps(5)}]', '2~4장'), (f'text: {"가" * 91}, photos: [{ps(2)}]', '90자')):
+        with pytest.raises(build.DeckError, match=why):
+            make(f'{{layout: photos, spread: true, title: t, {body}}}', tmp_path)
+
+
+def test_new_layout_classes_do_not_restyle_the_rings():
+    css = open(os.path.join(ROOT, 'engine', 'deck.src.css'), encoding='utf-8').read()
+    assert not re.search(r'^\.rg \{[^}]*grid-template-columns: 300px', css, re.M) and '.rog {' in css
