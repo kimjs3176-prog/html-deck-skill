@@ -1,5 +1,5 @@
 /* 기관 소개(org) — 3D 건물 시공 인트로. three.js r170(MIT) 필요한 부분만 묶음:
-   npx esbuild engine/org3d.src.js --bundle --minify --format=iife --legal-comments=inline --outfile=engine/org3d.bundle.js
+   묶는 법: scripts/build_three.sh (three 는 vendor/three.bundle.js 를 같이 씀)
    - 건물 사진을 보고 고른 값(building:)으로 본관·옆 동·지붕·간판·조경을 만든다(원안: 사진을 보고 3D로 모델링)
    - 진행도 p(0→1)로 기초 → 골조 → 슬래브 → 외피 → 지붕 → 간판·조경 순서로 지어지고, 카메라가 한 바퀴 돈다
    - 다 지은 뒤에는 천천히 공중에서 돌고, 드래그하면 360° 항공 시점을 바꿀 수 있다(좌우 회전 · 위아래 높이)
@@ -26,7 +26,9 @@ function make(fig, spec) {
   let R;
   try { R = new WebGLRenderer({ canvas: cv, antialias: true, preserveDrawingBuffer: true }); }
   catch (e) { cv.remove(); return null; }
-  R.setPixelRatio(1); R.setSize(W, H, false);
+  R.setPixelRatio(1);
+  const size = () => { const k = window.deckQ ? .6 : 1; R.setSize(W * k, H * k, false); };
+  size(); addEventListener('deck-quality', () => { size(); render(); });
   R.shadowMap.enabled = true; R.shadowMap.type = PCFSoftShadowMap;
   R.toneMapping = ACESFilmicToneMapping; R.outputColorSpace = SRGBColorSpace;
 

@@ -22,7 +22,7 @@
       const s = document.getElementById('bgstill'); s.parentNode.insertBefore(v, s.nextSibling);
       const W = window.W, CH = window.CHOREO;
       if (W && CH) { U = W.u; Object.assign(U, CH.S[0]); }
-      if (!W || !W.ok || QS.has('flat') || document.documentElement.classList.contains('flat')) stillMode();
+      if (!W || !W.ok || QS.has('flat') || document.documentElement.classList.contains('flat') || window.Deck && Deck.quality === 'still' && !QS.has('still')) stillMode();
       if (W) W.onSlow = () => { if (!QS.has('live')) { stillMode(); stillShow(this._k || 0, true); } };
     },
     anims(A) {

@@ -904,3 +904,8 @@ html.black:not(.presenter):not(.embed)::after { content: ""; position: fixed; in
 .bui.done .hd span::after { content: " · 완공"; color: var(--ac1); }
   html:not([lang=ko]) .bui.done .hd span::after { content: " · complete"; }
 html.print .bld, html.flat .bld { animation: none; }
+/* 가볍게(느린 PC, deck.js lighten): 바탕을 실시간으로 흐리는 효과와 섞기를 뺌 */
+html.lite * { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+html.lite #menu { background: var(--bg); }
+html.lite .bg-layer .grain { display: none; }
+html.lite .bg-layer * { mix-blend-mode: normal !important; }

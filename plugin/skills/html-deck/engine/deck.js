@@ -586,7 +586,7 @@
     if (tls[i]) return tls[i];
     /* 가운데 맞춤(-50%)은 비율로 못 박는다: 높이가 소수점이면 GSAP 이 픽셀로 읽었다가 움직임이 끝날 때 0 으로 되돌려 상자가 처진다 */
     [['.ig-branch :is(.bn,.bt.r),.ig-cycle .cc', -50], ['.ig-branch .bl', -100], ['.ig-branch .bt:not(.r)', 0]].forEach(([q, y]) => { const el = $$(q, slides[i]); if (el.length) gsap.set(el, { xPercent: -50, yPercent: y, x: 0, y: 0 }); });
-    const s = slides[i], tl = gsap.timeline({ paused: true });
+    const s = slides[i], tl = plain(gsap.timeline({ paused: true }));
     const els = $$('[data-a]', s);
     els.forEach(el => gsap.set(el, { autoAlpha: 0 }));
     const steps = Math.max(0, ...els.map(e => +(e.dataset.step || 0)));
@@ -745,10 +745,25 @@
     sigGo(n, 'first', 0);
     gsap.delayedCall(.35 / SPEED, start);
   }
-  /* 그래픽카드가 없는 PC: 배경 3D 가 화면을 붙잡아 글까지 끊긴다. 화면 속도를 재서 느리면(초당 14장 아래가 이어지면)
-     배경은 장이 바뀔 때 새 자리만 그리고 멈춘다. ?still(점검·그림 저장)도 같다. 배경 쪽은 window.deckHold 를 본다 */
+  /* 화질 세 단계. 화면 속도를 재서 스스로 내려가고, 다시 올라가지는 않는다(왔다 갔다 하면 더 어수선함).
+     0 그대로 → 1 가볍게(초당 25장 아래가 이어지면: 배경을 작게·적게 그리고 흐림 효과를 뺌. window.deckQ, html.lite, 'deck-quality' 이벤트)
+     → 멈춤(그래도 초당 14장 아래면: 배경은 장이 바뀔 때 새 자리만 그리고 멈춤. window.deckHold, 'deck-hold' 이벤트. ?still 도 같다)
+     원고 quality: full | light | still, 주소 ?quality= 로 못 박으면 재지 않는다 */
+  const QUAL = QS.has('still') ? 'still' : (/^(full|light|still)$/.exec(QS.get('quality') || CFG.quality || '') || ['auto'])[0];
+  function lighten() {
+    if (window.deckQ) return;
+    window.deckQ = 1; Deck.quality = 'light'; document.documentElement.classList.add('lite');
+    dispatchEvent(new CustomEvent('deck-quality', { detail: 1 }));
+  }
+  /* 가볍게: 등장·장 바꿈에서 흐림(filter)만 빼고 나머지 움직임은 그대로 */
+  function plain(tl) {
+    if (!window.deckQ) return tl;
+    const cut = v => { if (!v || !v.filter) return v; const { filter, ...o } = v; return o; };
+    ['to', 'from', 'fromTo', 'set'].forEach(m => { const f = tl[m]; tl[m] = (el, a, b, c) => m === 'fromTo' ? f.call(tl, el, cut(a), cut(b), c) : f.call(tl, el, cut(a), b); });
+    return tl;
+  }
   const heavy = () => !!(window.fieldWorld || window.bg3d && window.bg3d.go || BG.heavy);
-  let slow = QS.has('still'), holdT = 0;
+  let slow = QUAL === 'still', holdT = 0;
   const hold = on => { if (window.deckHold === on) return; window.deckHold = on; dispatchEvent(new CustomEvent('deck-hold', { detail: on })); };
   function rest() {
     if (!slow || !heavy()) return;
@@ -757,7 +772,7 @@
     requestAnimationFrame(tick);
   }
   function watchSpeed() {
-    if (slow || PRES || !heavy()) return;
+    if (QUAL !== 'auto' || PRES) return;
     let bad = 0, from = 0, last = 0, gaps = [];
     const tick = t => {
       if (document.hidden) { from = 0; gaps = []; return void setTimeout(() => requestAnimationFrame(tick), 1000); }
@@ -765,8 +780,9 @@
       last = t;
       if (t - from > 1400 && gaps.length > 2) {
         const mid = gaps.sort((a, b) => a - b)[gaps.length >> 1];
-        bad = mid > 70 ? bad + 1 : 0; from = 0; gaps = [];
-        if (bad >= 2) { slow = true; Deck.slow = true; return rest(); }
+        bad = mid > (window.deckQ ? 70 : 40) ? bad + 1 : 0; from = 0; gaps = [];
+        if (bad >= 2 && !window.deckQ) { lighten(); bad = 0; if (!heavy()) return; }
+        else if (bad >= 2) { slow = true; Deck.slow = true; Deck.quality = 'still'; return rest(); }
         if (!bad && t > 30000) return;                       /* 반 분 동안 괜찮으면 그만 잰다 */
       }
       requestAnimationFrame(tick);
@@ -805,6 +821,7 @@
     }
     const Aold = slides[prev];
     const T = gsap.timeline({ onComplete() { this._done = true; Aold.classList.remove('on'); if (!BG.persist) gsap.set(Aold, { autoAlpha: 0, clearProps: 'transform,filter' }); } });
+    plain(T);
     const tin = Math.max(.35, Math.min(travel * .55, 1.6));
     T.call(() => { B.classList.add('on'); }, null, tin);
     if (dir > 0) link(T, Aold, B, tl, tin);
@@ -974,7 +991,8 @@
   };
 
   /* ---------- 공개 API ---------- */
-  const Deck = window.Deck = Object.assign(window.Deck || {}, { slides, N, go, jump, next, prev, skip, black, charts, graphs, lotties, build, animating, timing, speed: SPEED, mode: MODE });
+  const Deck = window.Deck = Object.assign(window.Deck || {}, { slides, N, go, jump, next, prev, skip, black, charts, graphs, lotties, build, animating, timing, speed: SPEED, mode: MODE, quality: QUAL === 'auto' ? 'full' : QUAL });
+  if (QUAL === 'light' || QUAL === 'still' && !QS.has('still')) { lighten(); Deck.quality = QUAL; }
   Object.defineProperties(Deck, { busy: { get: () => busy, configurable: true }, persist: { get: () => !!BG.persist, configurable: true }, cur: { get: () => cur, configurable: true }, step: { get: () => step, configurable: true } });
 
   /* ---------- 시작 ---------- */

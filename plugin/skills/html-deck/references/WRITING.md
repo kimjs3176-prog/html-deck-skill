@@ -15,6 +15,7 @@ intro: true                           # launch 테마 표지의 '빛이 열리�
 hover: light                          # (선택) 마우스 오버 연출 off · light · full — 없으면 테마 기본값
 signature: true                       # (선택) 시그니처 '이어지는 한 줄' — false면 끔
 link: true                            # (선택) 앞 장과 같은 글을 이어지게 — false면 끔
+quality: auto                         # (선택) 화질 — auto면 느린 PC에서 저절로 가볍게. full · light · still로 못 박을 수 있음
 fit: true                             # (선택) 크기 자동 맞춤 — 본문은 적으면 키우고 넘치면 줄임, 조금 넘치는 제목은 한 줄로, 긴 숫자는 칸에 맞춤. false면 끔
 cursor: auto                          # (선택) 자동 커서 — 마우스를 안 잡아도 장마다 핵심 항목을 짚어 줌. off면 끔
 slides:

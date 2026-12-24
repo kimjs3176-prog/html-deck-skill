@@ -43,13 +43,16 @@ void main(){
     try {
       const renderer = new OGL.Renderer({ canvas: cv, width: 960, height: 540, dpr: 1, alpha: false });
       const gl = renderer.gl; gl.clearColor(0, 0, 0, 1);
-      cv.style.width = '1920px'; cv.style.height = '1080px';
+      /* 느린 PC(deckQ 1): 그리는 크기를 줄임 */
+      const size = () => { const k = window.deckQ ? .5 : 1; renderer.setSize(960 * k, 540 * k); uni.res.value = [960 * k, 540 * k]; cv.style.width = '1920px'; cv.style.height = '1080px'; };
       const uni = { res: { value: [960, 540] } }, KEYS = ['t', 'ring', 'open', 'cx', 'cy', 'hue', 'flow'];
       KEYS.forEach(k => uni[k] = { value: U[k] });
       const mesh = new OGL.Mesh(gl, { geometry: new OGL.Triangle(gl), program: new OGL.Program(gl, { vertex: VERT, fragment: FRAG, uniforms: uni }) });
+      size(); addEventListener('deck-quality', size);
       const t0 = performance.now();
       let last = null;
       gsap.ticker.add(() => {
+        if (window.deckHold && !frozen()) return;
         const still = frozen();
         U.t = still ? 12 : (performance.now() - t0) / 1000;
         if (still) PM.x = PM.y = PM.tx = PM.ty = 0;
@@ -74,6 +77,7 @@ void main(){
   const BIG = { cover: 1, ending: 1, section: 1, big: 1, question: 1, spotlight: 1 };
   const SPOT = [[.5, -.18], [.18, -.3], [.82, -.3], [.5, 1.25], [.1, 1.2], [.9, 1.2]];
   window.DeckBG = {
+    heavy: true,
     pointer(x, y) { if (!frozen()) { PM.tx = (x - .5) * .12; PM.ty = (.5 - y) * .08; } },
     init() {
       const s = document.createElement('i'); s.className = 'sweep'; document.getElementById('lx').appendChild(s);

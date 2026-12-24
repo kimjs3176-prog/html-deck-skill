@@ -1588,7 +1588,7 @@ def load_template(D, base, path=None):
         tpl = tailor.check_template(fix_keys(deckyaml.load(read(full)) or {}))
     except ValueError as e:
         raise DeckError(str(e))
-    for k in ('hover', 'cursor', 'speed', 'hold', 'steps', 'signature', 'intro', 'link', 'accent'):
+    for k in ('hover', 'cursor', 'speed', 'hold', 'steps', 'signature', 'intro', 'link', 'quality', 'accent'):
         if k in tpl and k not in D:
             D[k] = tpl[k]
     return tpl
@@ -1607,7 +1607,7 @@ def check_motion(m, theme):
     return m
 
 
-TOP = ['title', 'theme', 'template', 'accent', 'footer', 'hold', 'speed', 'steps', 'intro', 'hover', 'cursor', 'signature', 'fit', 'link', 'minutes', 'lang', 'slides']   # 원고 맨 위에 쓰는 칸
+TOP = ['title', 'theme', 'template', 'accent', 'footer', 'hold', 'speed', 'steps', 'intro', 'hover', 'cursor', 'signature', 'fit', 'link', 'quality', 'minutes', 'lang', 'slides']   # 원고 맨 위에 쓰는 칸
 
 
 class Seen(dict):
@@ -1753,6 +1753,11 @@ def build(deck_path, out_path=None, theme=None, warn=print, minimal_font=True, t
     motion = check_motion(T.get('motion') or {}, theme)
     cfg = {'hold': D.get('hold', .7), 'speed': D.get('speed', 1.1), 'steps': D.get('steps', 'auto'), 'intro': D.get('intro', True),
            'hover': hv, 'cursor': cur_, 'signature': sig_, 'fit': D.get('fit', True) is not False, 'link': D.get('link', True) is not False}
+    qual = str(D.get('quality') or 'auto')
+    if qual not in ('auto', 'full', 'light', 'still'):
+        raise DeckError('quality 는 auto · full · light · still 중 하나')
+    if qual != 'auto':
+        cfg['quality'] = qual
     if D.get('minutes') is not None:
         mins = _parse_float(D['minutes'], 'minutes 는 발표 시간(분)을 숫자로 적습니다')
         if not 0 < mins <= 600:
@@ -1779,6 +1784,8 @@ def build(deck_path, out_path=None, theme=None, warn=print, minimal_font=True, t
     if T.get('stills'):
         stills = sorted(f for f in os.listdir(os.path.join(THEMES, theme, 'stills')) if f.endswith('.jpg'))
         js += script('window.STILLS=' + json.dumps(['data:image/jpeg;base64,' + b64(os.path.join(THEMES, theme, 'stills', f)) for f in stills]) + ';')
+    if T.get('three') or 'org3d' in c.need:   # 3D 테마와 기관 소개가 같이 쓰는 three.js — 한 번만 싣는다
+        js += script(read(os.path.join(VENDOR, 'three.bundle.js')))
     for f in T.get('data', []):
         js += script(read(os.path.join(THEMES, theme, f)))
     for f in T.get('js', []):
