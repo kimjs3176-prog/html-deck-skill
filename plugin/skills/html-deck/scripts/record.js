@@ -43,7 +43,7 @@ async function record(p, k) {
   const push = async () => { img = await shot(); if (!n) fs.writeFileSync(base + '-first.jpg', img); n++; if (!ff.stdin.write(img)) await Promise.race([new Promise(r => ff.stdin.once('drain', r)), done]); };
   /* 첫 장은 처음 여는 오프닝부터, 나머지는 앞 장이 다 보인 화면에서 넘기는 순간부터 */
   if (k > 1) { await push(); await p.evaluate(() => Deck.next()); }
-  let steps = await p.evaluate(k => Deck.cur === k - 1 && (window.DECK.steps || 'auto') !== 'auto' ? Deck.build(k - 1)._steps : 0, k);
+  let steps = await p.evaluate(k => Deck.cur === k - 1 && ((window.DECK.steps || 'auto') !== 'auto' || Deck.pressed(k - 1)) ? Deck.left() : 0, k);
   while (n < CAP * FPS) {
     await tick(p, STEP); await push();
     if (await moving(p)) continue;

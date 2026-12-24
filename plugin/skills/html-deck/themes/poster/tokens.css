@@ -66,3 +66,5 @@ html[data-theme=poster]:is([data-mode=print],[data-mode=scroll]) #flow .slide:is
 html[data-theme=poster]:is([data-mode=print],[data-mode=scroll]) #flow .slide.L-quote{background:#2B3FE6}
 html[data-theme=poster]:is([data-mode=print],[data-mode=scroll]) #flow .slide.L-section{background:#F4562A}
 html[data-theme=poster]:is([data-mode=print],[data-mode=scroll]) #flow .slide:is(.L-question,.L-big){background:#F7A8CB}
+
+html[data-theme=poster][data-mode=present] .L-section:not(.wide){padding-bottom:200px}

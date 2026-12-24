@@ -1,0 +1,66 @@
+# 예시 원고 — 시제품 소개(minimal 테마): 전등 아래 제품 하나, 눈금선, 짚기(point), 문장 속 알약. 글과 숫자는 모두 자리 표시입니다.
+title: 시제품 소개
+theme: minimal
+footer: 기관명 · 부서
+slides:
+  - layout: cover
+    kicker: 시제품 소개
+    title: "손안의\n==스마트 센서=="
+    who: [발표자, 부서]
+    front: assets/product.png
+  - layout: agenda
+    title: 오늘 말씀드릴 것
+    point: 2
+    items:
+      - {title: 무엇이 달라졌나, text: 기술 한눈에 보기}
+      - {title: 얼마나 좋아졌나, text: 숫자로 보는 성능}
+      - {title: 어떻게 쓰이나, text: 적용 과정과 대상}
+      - {title: 다음 단계, text: 이전 조건과 일정}
+  - layout: section
+    no: "01"
+    title: 무엇이 달라졌나
+    lead: 기술 한눈에 보기
+  - layout: statement
+    text: 하루 ((clock 3시간)) 걸리던 점검을 ((bolt 20분)) 만에 끝내고, 비용은 ((money 40%)) 줄였습니다.
+  - layout: section
+    no: "02"
+    title: 얼마나 좋아졌나
+    lead: 숫자로 보는 성능
+    photo: assets/photo_1.jpg
+    front: assets/product.png
+  - layout: stats
+    title: 숫자로 보는 성능
+    items:
+      - {value: 92, unit: "%", label: 정확도, meter: 0.92}
+      - {value: 48, unit: 건, label: 월 처리량, trend: [12, 18, 22, 30, 41, 48]}
+      - {value: 71, unit: "%", label: 가동률, gauge: 0.71}
+  - layout: steps
+    title: 네 단계로 진행합니다
+    point: true
+    items:
+      - {when: 1월, title: 현장 조사, text: 대상지 세 곳 확인}
+      - {when: 3월, title: 시제품 설치, text: 센서와 통신 점검}
+      - {when: 6월, title: 실증, text: 한 작기 동안 측정}
+      - {when: 9월, title: 기술이전, text: 조건 협의와 계약}
+  - layout: section
+    no: "03"
+    title: 어떻게 쓰이나
+  - layout: cards
+    title: 쓰임새 세 가지
+    point: each
+    cards:
+      - {icon: farm, title: 시설 농가, text: 온도와 습도를 한 화면에서 봅니다}
+      - {icon: truck, title: 유통 센터, text: 이동 중 상태를 기록합니다}
+      - {icon: building, title: 연구 기관, text: 시험 자료를 자동으로 모읍니다}
+  - layout: infographic
+    type: parts
+    title: 센서 구성
+    point: 3
+    items:
+      - {title: 덮개, text: 비와 먼지를 막습니다}
+      - {title: 회로, text: 값을 모아 보냅니다}
+      - {title: 감지부, text: 온도와 습도를 읽습니다}
+      - {title: 전지, text: 한 번 넣으면 2년 갑니다}
+  - layout: ending
+    title: "((leaf 물 30%)) 아끼는\n농장을 만듭니다"
+    lead: 감사합니다

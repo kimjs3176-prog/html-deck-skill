@@ -128,7 +128,7 @@ async function checkMotion(p, N) {
       Deck.skip();
       Deck.go(i, 1);
       const T = Deck.busy, S = Deck.speed, tin = Deck.timing.tin, tl = Deck.build(i), a = Deck.slides[i - 1], b = Deck.slides[i];
-      const out = { turn: tin / S, slide: tl.duration() / S, lay: b.dataset.layout, hit: null };
+      const out = { turn: tin / S, slide: (Deck.pressed && Deck.pressed(i) ? tl.labels['E' + (Deck.pressed(i) - 1)] : tl.duration()) / S, lay: b.dataset.layout, hit: null };
       /* 줌 계열은 장마다 캔버스의 다른 자리에 있어 겹칠 수 없음 */
       if (T && !Deck.persist) {
         T.pause();
@@ -239,12 +239,12 @@ const url = q => pathToFileURL(file).href + q;
         const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
         let n; while ((n = walk.nextNode())) {
           const t = n.textContent; let m; const re = /\S+/g;
-          while ((m = re.exec(t))) { rg.setStart(n, m.index); rg.setEnd(n, m.index + m[0].length); const rs = rg.getClientRects(); if (rs.length) words.push([rs[rs.length - 1].top, m[0]]); }
+          while ((m = re.exec(t))) { rg.setStart(n, m.index); rg.setEnd(n, m.index + m[0].length); const rs = rg.getClientRects(); if (rs.length) { const q = rs[rs.length - 1]; words.push([q.top + q.height / 2, m[0], q.height]); } }
         }
         if (words.length < 3) return;
         /* 칸을 나눈 상자(flex·grid: 목차 줄 등)는 안쪽 글 요소가 따로 검사되므로 줄 수를 세지 않음 */
         if (/flex|grid/.test(getComputedStyle(el).display) && el.children.length > 1) return;
-        const lines = []; words.forEach(([t, w]) => { const L = lines.find(l => Math.abs(l.t - t) < 6); L ? L.w.push(w) : lines.push({ t, w: [w] }); });
+        const lines = []; words.forEach(([t, w, h]) => { const L = lines.find(l => Math.abs(l.t - t) < Math.max(6, h * .25)); L ? L.w.push(w) : lines.push({ t, w: [w] }); });
         lines.sort((a, c) => a.t - c.t);
         /* <br>로 나눈 줄은 원고가 정한 줄이므로, 원고 한 줄이 두 줄 이상으로 접혔을 때만 본다 */
         if (lines.length >= 2) { const last = lines[lines.length - 1]; const brs = el.dataset.br != null ? +el.dataset.br : el.querySelectorAll('br').length; if (last.w.length === 1 && lines.length > brs + 1 && last.w[0].replace(/[^\p{L}\p{N}]/gu, '').length <= 4) out.push(['외톨이 줄', el.textContent.trim().slice(0, 30) + ' … ' + last.w[0]]); }
@@ -344,8 +344,11 @@ const url = q => pathToFileURL(file).href + q;
     }
     if (shots) await p.screenshot({ path: path.join(shots, String(i).padStart(2, '0') + '.png') });
     if (textmap) {
+      /* 문장 속 알약은 강조색 글자로 풀어 문장 하나로 읽는다(글상자끼리 겹치지 않고 이어서 고칠 수 있게) */
+      await p.evaluate(() => document.documentElement.classList.add('flat-tok'));
       texts[i - 1] = await p.evaluate(textmap.read);
       if (bare) { await p.evaluate(textmap.hide); await p.waitForTimeout(80); await p.screenshot({ path: path.join(bare, String(i).padStart(2, '0') + '.png') }); }
+      await p.evaluate(() => document.documentElement.classList.remove('flat-tok'));
     }
   }
   await Promise.all(Array.from({ length: Math.min(JOBS, todo.length) }, async (_, j) => {

@@ -60,3 +60,7 @@ html.embed #ship{display:none}
 .sbar svg{stroke:var(--ac2)}
 .sbar .q::after{background:var(--ac2)}
 html[data-theme=voyage] .slide.L-section.wide::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(20,12,18,.72),rgba(20,12,18,.35))}
+
+/* 행성에 닿는 장: 화면을 채운 행성 위에 단원 이름을 아주 크게 */
+html[data-theme=voyage] .L-section:not(.wide) .title{font-size:158px;line-height:1.06;letter-spacing:-.05em}
+html[data-theme=voyage] .L-section .no{font-size:72px;letter-spacing:.02em}

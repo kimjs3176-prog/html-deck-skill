@@ -1,0 +1,44 @@
+:root{--body:#B9BDC0;--bg:#CDD0D2;--ink:#1B1E20;--ink2:#33383B;--mute:#474D51;--line:rgba(27,30,32,.16);--line2:rgba(27,30,32,.34);--card:transparent;--card-line:transparent;--card-shadow:none;--chip:rgba(27,30,32,.07);--on-ac:#fff;--dim-bg:none;--dim-op:0;--menu-bg:rgba(226,228,229,.96);--sbar:#E4E6E7;--photo-shadow:0 30px 60px -36px rgba(20,24,28,.55);--title-font:Pretendard;--title-weight:250;--radius:0px;--ac1:#6A4413;--ac2:#7A5A2C;--ac3:#3D4347;--grad:linear-gradient(90deg,#6A4413,#6A4413);--glow:rgba(106,68,19,.12);--glow2:rgba(255,214,150,.6);--hero-radius:0;--sig:#1B1E20;--sig-base:rgba(27,30,32,.26);--steps-align:left}
+#mn{background:#CDD0D2;overflow:hidden}
+#mn i{position:absolute;display:block}
+#mn .wall{inset:0;background:linear-gradient(180deg,#C4C8CB 0%,#D0D3D5 60%,#D5D7D9 100%)}
+#mn .floor{left:0;right:0;top:907px;bottom:0;background:linear-gradient(180deg,#C2C6C9,#CED1D3)}
+#mn .pool{left:-900px;top:-120px;width:1800px;height:1500px;background:radial-gradient(closest-side,rgba(255,240,214,.95),rgba(255,236,205,.42) 42%,transparent 74%)}
+#mn .cone{left:-520px;top:248px;width:1040px;height:832px;background:linear-gradient(180deg,rgba(255,238,205,.62),rgba(255,238,205,0) 92%);clip-path:polygon(43% 0,57% 0,100% 100%,0 100%)}
+#mn .lamp{position:absolute;left:0;top:0;width:0;height:0}
+#mn .cord{left:-1px;top:-400px;width:2px;height:560px;background:#26292B}
+#mn .shade{left:-88px;top:158px;width:176px;height:92px;background:linear-gradient(90deg,#17191B,#3B3F42 42%,#1D2022);clip-path:polygon(38% 0,62% 0,100% 100%,0 100%)}
+#mn .bulb{left:-70px;top:247px;width:140px;height:7px;border-radius:50%;background:#FFF3D8;box-shadow:0 0 34px 10px rgba(255,226,170,.85)}
+#mn .night{inset:0;background:#14171A;opacity:0;visibility:hidden}
+html[data-theme=minimal] .kicker{font-weight:500;font-size:23px;letter-spacing:.02em;color:var(--mute)}
+html[data-theme=minimal] .kicker::before{display:none}
+html[data-theme=minimal] .title{font-size:78px;letter-spacing:-.045em;line-height:1.16}
+html[data-theme=minimal] .title.xl{font-size:138px;font-weight:200;line-height:1.08;letter-spacing:-.055em}
+html[data-theme=minimal] .title.l{font-size:124px;font-weight:200}
+html[data-theme=minimal] .hl{background:none;color:var(--ac1);-webkit-text-fill-color:var(--ac1);font-weight:400}
+html[data-theme=minimal] .lead{font-weight:400;color:var(--ink2)}
+html[data-theme=minimal] .L-cover .title{max-width:1080px}
+html[data-theme=minimal] .L-cover .who{font-weight:500}
+html[data-theme=minimal] :is(.L-section,.L-question){align-items:flex-start;text-align:left;padding-left:150px}
+html[data-theme=minimal] .L-section .kicker{justify-content:flex-start!important}
+html[data-theme=minimal] .L-section .lead{margin-left:0}
+html[data-theme=minimal] .L-section .no{font-size:44px;font-weight:400;letter-spacing:0}
+html[data-theme=minimal] .stmt{font-weight:250}
+html[data-theme=minimal] .card.deck{border:0;border-top:1.5px solid var(--line2);padding:34px 8px 40px 0}
+html[data-theme=minimal] .card.deck::before{display:none}
+html[data-theme=minimal] .card.deck.hot{border-top-color:var(--ac1)}
+html[data-theme=minimal] .card.deck h3{font-weight:500}
+html[data-theme=minimal] .card.deck .no{font-weight:500;letter-spacing:.02em}
+html[data-theme=minimal] .card.deck .ico svg{stroke-width:1.1}
+html[data-theme=minimal] .numi .v,html[data-theme=minimal] .big .v{font-weight:200;letter-spacing:-.06em}
+html[data-theme=minimal] .numi .v small,html[data-theme=minimal] .numi .v .hl,html[data-theme=minimal] .big .v .hl{font-weight:inherit}
+html[data-theme=minimal] .numi .k{font-weight:500}
+html[data-theme=minimal] .numi .meter{height:3px}
+html[data-theme=minimal] :is(.tline,.agenda .ag,.ig-parts .an) h3{font-weight:500}
+html[data-theme=minimal] .tline .dot{width:16px;height:16px;left:0;margin-left:0;top:18px;border:0;background:#8D9397;box-shadow:none}
+html[data-theme=minimal] .tline .st.hot .dot,html[data-theme=minimal] .tline .s-done .dot{background:var(--ink)}
+html[data-theme=minimal] .tline .s-now .dot{background:var(--ac1);box-shadow:0 0 0 9px var(--glow2)}
+html[data-theme=minimal] .L-quote blockquote{font-weight:250}
+html[data-theme=minimal] .frontpic{bottom:128px;height:58%}
+html[data-theme=minimal] .frontpic img{filter:drop-shadow(0 26px 22px rgba(40,34,24,.34))}
+html[data-theme=minimal] .frontpic.f-right{right:auto;left:1440px;translate:-50% 0}

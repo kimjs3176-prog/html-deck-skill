@@ -60,6 +60,10 @@ html[data-theme=editorial] {
   --cmp-panel: #fffdf7; --cmp-head: transparent; --cmp-base: #a19a8a;
   --cmp-radius: 0px; --cmp-bar: 5px; --cmp-axis: 0px;
 }
+html[data-theme=minimal] {
+  --cmp-panel: transparent; --cmp-head: transparent; --cmp-base: #7f868a;
+  --cmp-radius: 0px; --cmp-bar: 3px; --cmp-axis: 0px;
+}
 html[data-theme=grid] {
   --cmp-panel: #faf8f2; --cmp-head: #eae6df; --cmp-base: #8b857f;
   --cmp-radius: 0px; --cmp-border: 2px; --cmp-bar: 8px;

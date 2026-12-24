@@ -57,6 +57,7 @@ npm i -D playwright && npx playwright install chromium
 node $D/scripts/check.js deck.html --press
 python3 $D/scripts/facts.py deck.yaml 초안.hwpx                    # 장에 쓴 숫자가 원문에 있는지 맞춰 봄
 python3 $D/scripts/export.py deck.html --pdf deck.pdf --sheet 미리보기.jpg
+python3 $D/scripts/build.py deck.yaml -o deck.pptx                   # 파워포인트로 바로 받기(글을 고칠 수 있음, HTML도 함께 나옴)
 python3 $D/scripts/export.py deck.html --pptx deck.pptx               # 파워포인트(장마다 완성 화면 + 발표자 노트, pip install python-pptx)
 python3 $D/scripts/export.py deck.html --pptx-edit deck-고침용.pptx   # 글을 파워포인트에서 고칠 수 있는 파일(글은 글상자, 차트·표는 파워포인트 것, 카드는 배경 그림)
 python3 $D/scripts/export.py deck.html --pptx-video deck-영상.pptx  # 장마다 움직임을 영상으로 넣은 파워포인트(ffmpeg 필요)
@@ -121,7 +122,7 @@ $ python3 scripts/draft.py examples/draft-sample.md --outline
 - `table`: 비교표(✓/—, 추천 열 강조)
 - `screen`: 화면 그림 위에 누를 곳 번호, 옆에 순서(이용 방법 안내)
 
-## 3. 테마 21종
+## 3. 테마 22종
 
 같은 예시 원고(`examples/showcase.yaml`, `examples/sample.yaml`)를 테마만 바꿔 만들었습니다.
 
@@ -146,15 +147,20 @@ $ python3 scripts/draft.py examples/draft-sample.md --outline
 <td><b>motion</b> 카메라 워크 · 어두움<br><sub>먹빛 바탕의 모션그래픽형. 조리개가 열리는 표지, 장마다 다가가고 물러나는 카메라, 색 띠가 쓸고 가는 구분 장, 선이 터지는 큰 숫자. 행사 오프닝, 성과·홍보 발표. 채워 쓰는 원고는 <code>examples/motion.yaml</code></sub><br><img src="docs/previews/motion-motion.jpg"></td></tr>
 <tr><td><b>maker</b> 작성 과정 · 밝음<br><sub>슬라이드가 눈앞에서 만들어지는 연출. 마우스 커서가 도형·카드·차트를 끌어서 그리고, 글은 자판으로 한 글자씩 타이핑. 기획 과정 설명, 교육·워크숍. 채워 쓰는 원고는 <code>examples/maker.yaml</code></sub><br><img src="docs/previews/maker-maker.jpg"></td>
 <td><b>route</b> 길 안내 지도 · 밝음<br><sub>크림색 종이 지도와 등고선, 굵은 제목. 초록 면 위 점선 길에서 구분 장이 정류장이 되고 표식이 걸어감. 목차는 노선도, 단계는 굽이치는 길. 업무 절차·이용 방법 안내, 실습 교육. 채워 쓰는 원고는 <code>examples/route.yaml</code></sub><br><img src="docs/previews/route-route.jpg"></td></tr>
-<tr><td><b>poster</b> 색면 포스터 · 밝음/색면<br><sub>코발트·주홍·분홍 세 잉크. 표지·구분·한 문장 장은 화면 전체가 한 색이 되고, 겹쳐 찍은 도형이 장마다 자리를 옮김. 카드도 색면으로. 포트폴리오·브랜드·전시·캠페인. 채워 쓰는 원고는 <code>examples/portfolio.yaml</code></sub><br><img src="docs/previews/portfolio-poster.jpg"></td><td></td></tr>
+<tr><td><b>poster</b> 색면 포스터 · 밝음/색면<br><sub>코발트·주홍·분홍 세 잉크. 표지·구분·한 문장 장은 화면 전체가 한 색이 되고, 겹쳐 찍은 도형이 장마다 자리를 옮김. 카드도 색면으로. 포트폴리오·브랜드·전시·캠페인. 채워 쓰는 원고는 <code>examples/portfolio.yaml</code></sub><br><img src="docs/previews/portfolio-poster.jpg"></td>
+<td><b>minimal</b> 미니멀 럭셔리 · 밝음<br><sub>회색 벽, 아주 가는 글씨, 물건 하나. 전등이 켜지며 시작하고 장이 바뀔 때 불빛이 잠깐 낮아짐. 제품·시제품 소개. 예시 원고는 <code>examples/product.yaml</code></sub><br><img src="docs/previews/product-minimal.jpg"></td></tr>
 </table>
 
 ### 모든 테마에 공통
 | | |
 |---|---|
 | 시그니처 — 이어지는 한 줄 | 선 하나가 장을 꿰뚫음. 내용 장은 제목 밑줄, 표지·구분·마무리는 제목 폭, 제목 없는 장은 아래 여백 선. 진한 부분 = 진행 정도. 은은하게, 테마는 색만 바꿈 (`signature: false`로 끔) |
+| 구분 장 눈금선 | 단원이 2개 이상이면 구분 장 아래에 단원마다 눈금과 이름, 점이 지금 단원으로 옮겨 감 |
+| 짚은 것만 색 채우기 `point:` | 단계·목차·카드·구성도에서 말하는 항목만 색이 차고 나머지는 선 그림. 저절로 하나씩, 누를 때마다, 또는 한 항목만 |
+| 문장 속 알약 `((clock 3시간))` | 핵심 숫자를 아이콘 달린 색 알약으로 |
+| 글자 앞에 선 사람·제품 `front:` | 배경을 지운 PNG를 큰 제목 앞에 겹침 |
 | 오프닝·구분·마무리의 한 줄 | 오프닝은 선이 먼저 그어지고 표지 글이 뒤따름. 구분 장은 지나온 부가 점으로 남음. 마지막 장은 선이 끝까지 찬 뒤 제목 밑으로 모여 닫힘 |
-| 테마다운 오프닝과 장 바꿈 | 21개 테마 모두 저마다의 오프닝·장 바꿈·등장을 갖춤 (editorial은 종이 넘기기, stage는 조명과 카메라, tree는 나무 타고 오르기 …). 오프닝은 `intro: false`로 끔 |
+| 테마다운 오프닝과 장 바꿈 | 22개 테마 모두 저마다의 오프닝·장 바꿈·등장을 갖춤 (editorial은 종이 넘기기, stage는 조명과 카메라, tree는 나무 타고 오르기 …). 오프닝은 `intro: false`로 끔 |
 | 뜻이 있는 움직임 | 갈래길·단계·순환·해부도는 빛 한 점이 길을 따라 달리고, 계단은 솟아올라 깃발이 펼쳐지고, 화면의 번호는 내려꽂히며 물결을 남김 |
 | 앞 장과 이어지는 글 | 목차 항목 → 구분 장 제목, 숫자 → 다음 장 큰 숫자처럼 같은 글이 이어지면 사라지지 않고 새 자리로 옮겨 감. 자동 (`link: false`로 끔) |
 | 마우스 오버 `light` | 올린 항목이 떠오르고 나머지는 물러남 · `more:` 풀이 말풍선 · 표·목차·막대 줄 강조 · 차트 값 풀이 (classic · briefing · editorial · zoom) |

@@ -1,0 +1,11 @@
+{
+ "label": "미니멀 럭셔리",
+ "dark": 0,
+ "hover": "light",
+ "motion": {
+  "tempo": 1.1,
+  "enter": "power2.out"
+ },
+ "canvas": "<div id=\"mn\" class=\"bg-layer\"><i class=\"wall\"></i><i class=\"floor\"></i><i class=\"pool\"></i><i class=\"cone\"></i><div class=\"lamp\"><i class=\"cord\"></i><i class=\"shade\"></i><i class=\"bulb\"></i></div><i class=\"night\"></i></div>",
+ "desc": "회색 벽, 아주 가는 글씨, 물건 하나. 전등이 켜지며 시작하고 장이 바뀔 때 불빛이 잠깐 낮아졌다 돌아옵니다. 상자 없이 가는 선과 여백으로 나눕니다. 제품·시제품 소개와 조용한 강연에 맞습니다."
+}

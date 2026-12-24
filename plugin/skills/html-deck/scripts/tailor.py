@@ -27,11 +27,11 @@ try:
 except ImportError:
     yaml = None
 
-THEMES = ['stage', 'keynote', 'launch', 'glass', 'zoom', 'classic', 'briefing', 'grid', 'data', 'editorial', 'tree', 'treelite', 'field', 'orbit', 'voyage', 'breeze', 'motion', 'maker', 'route', 'poster', 'basic']
+THEMES = ['minimal', 'stage', 'keynote', 'launch', 'glass', 'zoom', 'classic', 'briefing', 'grid', 'data', 'editorial', 'tree', 'treelite', 'field', 'orbit', 'voyage', 'breeze', 'motion', 'maker', 'route', 'poster', 'basic']
 DARK = {'stage', 'keynote', 'launch', 'glass', 'tree', 'treelite', 'field', 'orbit', 'voyage', 'motion', 'basic', 'data'}
-BG = {'classic': '#FFFFFF', 'briefing': '#F5F1E8', 'breeze': '#FBFCFD', 'motion': '#262C39', 'maker': '#FAFAF8', 'route': '#F3F1E7', 'grid': '#F2EEE6', 'poster': '#F5F5F3', 'data': '#0A1320', 'treelite': '#020409', 'field': '#04110C', 'orbit': '#000000', 'voyage': '#0A0D1C', 'editorial': '#F4F0E6', 'zoom': '#F6F2EA', 'keynote': '#000000', 'launch': '#000000',
+BG = {'minimal': '#CDD0D2', 'classic': '#FFFFFF', 'briefing': '#F5F1E8', 'breeze': '#FBFCFD', 'motion': '#262C39', 'maker': '#FAFAF8', 'route': '#F3F1E7', 'grid': '#F2EEE6', 'poster': '#F5F5F3', 'data': '#0A1320', 'treelite': '#020409', 'field': '#04110C', 'orbit': '#000000', 'voyage': '#0A0D1C', 'editorial': '#F4F0E6', 'zoom': '#F6F2EA', 'keynote': '#000000', 'launch': '#000000',
       'glass': '#070A16', 'stage': '#0A0E1A', 'tree': '#020409', 'basic': '#070A14'}
-HOVER = {'classic': 'light', 'editorial': 'light', 'zoom': 'light', 'briefing': 'light', 'voyage': 'light', 'maker': 'light', 'route': 'light'}   # 나머지는 full (theme.json 과 같게)
+HOVER = {'minimal': 'light', 'classic': 'light', 'editorial': 'light', 'zoom': 'light', 'briefing': 'light', 'voyage': 'light', 'maker': 'light', 'route': 'light'}   # 나머지는 full (theme.json 과 같게)
 
 # 템플릿이 덮어쓸 수 있는 토큰 (THEMES.md 필수·선택 토큰 중 색·모양만. 여백·글 크기 위계는 바꾸지 않는다)
 TOKENS = ('--ink --ink2 --mute --line --line2 --card --card-line --card-shadow --chip --on-ac --title-weight --radius '
