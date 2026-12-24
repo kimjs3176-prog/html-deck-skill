@@ -59,6 +59,7 @@ python3 $D/scripts/facts.py deck.yaml 초안.hwpx                    # 장에 �
 python3 $D/scripts/export.py deck.html --pdf deck.pdf --sheet 미리보기.jpg
 python3 $D/scripts/export.py deck.html --pptx deck.pptx               # 파워포인트(장마다 완성 화면 + 발표자 노트, pip install python-pptx)
 python3 $D/scripts/export.py deck.html --pptx-edit deck-고침용.pptx   # 글을 파워포인트에서 고칠 수 있는 파일(글은 글상자, 차트·표는 파워포인트 것, 카드는 배경 그림)
+python3 $D/scripts/export.py deck.html --pptx-video deck-영상.pptx  # 장마다 움직임을 영상으로 넣은 파워포인트(ffmpeg 필요)
 ```
 
 PDF·PPTX·미리보기에는 이번 실행에서 완전히 캡처한 장만 사용합니다. 브라우저 오류나 캡처 누락이 있으면 기존 결과를 덮어쓰지 않습니다. `--png` 폴더를 다시 쓰면 앞 번호 PNG만 갱신하며, 다른 PNG는 지우지 않습니다.
@@ -250,7 +251,7 @@ slides:
 | Anime.js | SVG 선 그리기 |
 | Lottie | 움직이는 그림 |
 | ECharts · D3 | 차트 · 관계도 |
-| Three.js | stage·tree 3D 배경 |
+| Three.js | stage·tree·field 3D 배경, 기관 소개 3D 건물 |
 | Tailwind + DaisyUI | 스타일 원본 |
 
 발표자료 HTML에는 그 발표에 실제로 쓰인 것만 들어갑니다. 버전과 라이선스는 [NOTICE.md](NOTICE.md)에 있습니다.

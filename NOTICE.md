@@ -15,7 +15,7 @@
 | lottie-web (light) | 5.12.2 | MIT | embed 장의 Lottie 재생 |
 | Apache ECharts | 5.6.0 | Apache-2.0 | chart 장 |
 | D3 | 7.9.0 | ISC | network 장(관계도 배치) |
-| Three.js | r0.187 · r170 | MIT | tree · stage 3D 배경, field 데이터 들판, org 3D 건물(번들 안) |
+| Three.js | r170 | MIT | tree · stage · field 3D 배경, org 3D 건물 (`vendor/three.bundle.js` 하나를 같이 씀, 필요한 부분만 esbuild로 묶음) |
 | Tailwind CSS · DaisyUI | 3.4.17 · 4.12.24 | MIT · MIT | 스타일 원본 컴파일(`engine/deck.css`) |
 | Pretendard | — | SIL OFL 1.1 | 본문 글꼴 |
 | Noto Serif KR | — | SIL OFL 1.1 | editorial 테마 제목 글꼴 |

@@ -24,6 +24,9 @@
     const hold = on => on ? app.ticker.stop() : app.ticker.start();
     addEventListener('deck-hold', e => hold(e.detail));
     if (window.deckHold) setTimeout(() => hold(window.deckHold), 300);
+    /* 느린 PC 첫 단계(deckQ 1): 작게 그리고, 입자를 반으로, 초당 30장 */
+    const light = () => { if (!window.deckQ) return; app.renderer.resize(1920, 1080, .6); el.style.width = '1920px'; el.style.height = '1080px'; app.ticker.maxFPS = 30; P.splice(60).forEach(s => s.destroy()); };
+    light(); addEventListener('deck-quality', light);
     app.ticker.add(t => {
       const d = t.deltaTime;
       for (const s of P) {

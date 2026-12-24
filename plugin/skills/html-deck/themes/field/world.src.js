@@ -1,5 +1,5 @@
 /* 데이터 들판(3D) — three.js r170(MIT) 필요한 부분만 묶음: esbuild 로 world.bundle.js 생성
-   npx esbuild themes/field/world.src.js --bundle --minify --format=iife --outfile=themes/field/world.bundle.js
+   묶는 법: scripts/build_three.sh (three 는 vendor/three.bundle.js 를 같이 씀)
    - 들판: 64×36 기둥이 물결처럼 오르내리고, 큰 기둥일수록 민트로 밝아짐(드물게 라임)
    - 씨앗: 빛 알갱이가 천천히 떠오름
    - 장 이동: 카메라가 들판을 따라 한 방향으로 이어서 돌아감(진행도 p=0→1)
@@ -18,7 +18,10 @@ import {
   try { R = new WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: true }); }
   catch (e) { console.warn('WebGL 없음 — 평면 배경', e); return; }
   const W = 1920, H = 1080;
-  R.setPixelRatio(1); R.setSize(W, H, false);
+  R.setPixelRatio(1);
+  /* 느린 PC(deckQ 1): 그리는 크기를 절반으로 */
+  const size = () => { const k = window.deckQ ? .5 : 1; R.setSize(W * k, H * k, false); };
+  size(); addEventListener('deck-quality', size);
   R.toneMapping = ACESFilmicToneMapping; R.toneMappingExposure = 1; R.outputColorSpace = SRGBColorSpace;
   const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const scene = new Scene();
@@ -100,13 +103,10 @@ import {
     sky.position.copy(cam.position);
     R.render(scene, cam);
   }
-  /* 느린 PC: 처음 몇 초의 평균 프레임이 길면 해상도를 절반으로 */
-  let fc = 0, ft = 0, low = false;
   function loop(now) {
     raf = requestAnimationFrame(loop);
     if (document.hidden || paused || window.deckHold) { last = now; return; }
-    const d = now - last; render(now);
-    if (!low && fc < 90) { fc++; ft += d; if (fc === 90 && ft / fc > 40) { low = true; R.setSize(W / 2, H / 2, false); } }
+    render(now);
   }
   function snap() { aim(); pos.copy(want); tgt.copy(wantT); }
   let tw = null;

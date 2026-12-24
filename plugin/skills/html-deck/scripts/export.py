@@ -4,10 +4,13 @@
     python3 scripts/export.py out/deck.html --pdf out/deck.pdf
     python3 scripts/export.py out/deck.html --pptx out/deck.pptx     # 장마다 완성 화면 + 발표자 노트
     python3 scripts/export.py out/deck.html --pptx-edit out/deck-고침용.pptx   # 글은 글상자라 파워포인트에서 고칠 수 있음
+    python3 scripts/export.py out/deck.html --pptx-video out/deck-영상.pptx   # 장마다 움직임을 영상으로 넣음(ffmpeg 필요)
     python3 scripts/export.py out/deck.html --png out/slides --sheet out/미리보기.jpg
 
 --pptx 는 장마다 완성 화면(16:9 전체)을 한 장씩 넣고, 원고의 notes 를 발표자 노트로 옮깁니다(보이는 그대로).
 --pptx-edit 는 글을 글상자로, 차트·표를 파워포인트의 차트·표로 옮겨 고칠 수 있습니다. 카드·그림은 배경 그림 안에 있고, 글꼴은 맑은 고딕으로 바뀝니다.
+--pptx-video 는 장 바꿈과 등장 연출을 장마다 MP4 로 녹화해 넣습니다. 슬라이드쇼에서 장을 넘기면 저절로 재생되고, 끝나면 완성 화면이 남습니다.
+  편집 화면·인쇄에서는 완성 화면이 보입니다. 누를 때마다 나오는 장(steps: click)은 한 영상으로 이어집니다.
 PDF 에는 보이지 않는 글이 함께 들어가 찾기·복사가 되고, 장 제목이 책갈피가 됩니다.
 
 3D 배경까지 그대로 찍기 위해 브라우저(Playwright)로 장마다 완성 화면을 찍어 모읍니다.
@@ -36,9 +39,12 @@ def main():
     ap.add_argument('--sheet', help='16장을 한 장에 모은 미리보기(jpg)')
     ap.add_argument('--pptx', help='파워포인트 파일(장마다 완성 화면 + 발표자 노트)')
     ap.add_argument('--pptx-edit', help='글을 고칠 수 있는 파워포인트(글은 글상자, 차트·표는 파워포인트 것, 나머지는 배경 그림)')
+    ap.add_argument('--pptx-video', help='장마다 움직임을 영상으로 넣은 파워포인트(ffmpeg 필요, 장마다 몇 초~몇십 초 걸림)')
+    ap.add_argument('--fps', type=int, default=24, help='--pptx-video 의 초당 장면 수(기본 24)')
+    ap.add_argument('--light', action='store_true', help='--pptx-video 를 가벼운 화질로(흐림 효과·입자를 줄임). 그래픽카드 없는 PC 에서 몇 배 빠름')
     a = ap.parse_args()
-    if not (a.pdf or a.png or a.sheet or a.pptx or a.pptx_edit):
-        sys.exit('--pdf · --pptx · --pptx-edit · --png · --sheet 중 하나 이상을 주세요')
+    if not (a.pdf or a.png or a.sheet or a.pptx or a.pptx_edit or a.pptx_video):
+        sys.exit('--pdf · --pptx · --pptx-edit · --pptx-video · --png · --sheet 중 하나 이상을 주세요')
     try:
         run_export(a)
     except (OSError, RuntimeError, subprocess.SubprocessError) as e:
@@ -99,8 +105,9 @@ def run_export(a):
         tmp = Path(stack.enter_context(tempfile.TemporaryDirectory(prefix='deckshots_')))
         shots = tmp / 'shots'
         edit = getattr(a, 'pptx_edit', None)
+        video = getattr(a, 'pptx_video', None)
         words, bare = tmp / 'texts.json', tmp / 'bare'
-        files = capture(a.html, shots, tmp / 'report.json', words if a.pdf or edit else None, bare if edit else None)
+        files = [] if video and not (a.pdf or a.png or a.sheet or a.pptx or edit) else capture(a.html, shots, tmp / 'report.json', words if a.pdf or edit else None, bare if edit else None)
         texts = json.loads(words.read_text(encoding='utf-8')) if words.is_file() else []
         if edit and (len(texts) != len(files) or any(not (bare / f.name).is_file() for f in files)):
             raise RuntimeError('글의 자리를 읽지 못했습니다')
@@ -127,6 +134,8 @@ def run_export(a):
             to_pptx(a.html, files, stage(a.pptx))
         if edit:
             to_pptx_edit(a.html, [bare / f.name for f in files], texts, stage(edit))
+        if video:
+            to_pptx_video(a.html, tmp / 'video', stage(video), getattr(a, 'fps', 24), getattr(a, 'light', False))
         if a.sheet:
             subprocess.run([sys.executable, os.path.join(HERE, 'sheet.py'), str(shots), str(stage(a.sheet))],
                            check=True, capture_output=True, text=True)
@@ -136,7 +145,7 @@ def run_export(a):
                 shutil.copyfile(f, stage(folder / f.name))
         for candidate, dest in destinations.values():
             os.replace(candidate, dest)
-        for label, output in [('PDF', a.pdf), ('PPTX', a.pptx), ('글을 고칠 수 있는 PPTX', edit), ('미리보기', a.sheet), ('PNG', a.png)]:
+        for label, output in [('PDF', a.pdf), ('PPTX', a.pptx), ('글을 고칠 수 있는 PPTX', edit), ('영상이 든 PPTX', video), ('미리보기', a.sheet), ('PNG', a.png)]:
             if output:
                 print(f'{label}: {output}')
 
@@ -164,6 +173,61 @@ def to_pptx(html_path, pngs, out):
         if n:
             sl.notes_slide.notes_text_frame.text = n
     os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
+    prs.save(os.fspath(out))
+
+
+def video_timing(video_id, last_id, ms):
+    """장이 열리면 영상을 바로 틀고, 끝나면 완성 화면 그림을 나타나게 하는 파워포인트 연출"""
+    def effect(n, preset, node, body, delay=0):
+        return (f'<p:par><p:cTn id="{n}" fill="hold"><p:stCondLst><p:cond delay="{delay}"/></p:stCondLst><p:childTnLst>'
+                f'<p:par><p:cTn id="{n + 1}" {preset} nodeType="{node}"><p:stCondLst><p:cond delay="0"/></p:stCondLst>'
+                f'<p:childTnLst>{body}</p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn></p:par>')
+    play = effect(5, 'presetID="1" presetClass="mediacall" presetSubtype="0" fill="hold"', 'afterEffect',
+                  f'<p:cmd type="call" cmd="playFrom(0.0)"><p:cBhvr><p:cTn id="7" dur="{ms}" fill="hold"/>'
+                  f'<p:tgtEl><p:spTgt spid="{video_id}"/></p:tgtEl></p:cBhvr></p:cmd>')
+    show = effect(8, 'presetID="1" presetClass="entr" presetSubtype="0" fill="hold"', 'afterEffect',
+                  f'<p:set><p:cBhvr><p:cTn id="10" dur="1" fill="hold"><p:stCondLst><p:cond delay="0"/></p:stCondLst></p:cTn>'
+                  f'<p:tgtEl><p:spTgt spid="{last_id}"/></p:tgtEl><p:attrNameLst><p:attrName>style.visibility</p:attrName></p:attrNameLst></p:cBhvr>'
+                  f'<p:to><p:strVal val="visible"/></p:to></p:set>', ms)
+    return ('<p:timing xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"><p:tnLst><p:par>'
+            '<p:cTn id="1" dur="indefinite" restart="never" nodeType="tmRoot"><p:childTnLst>'
+            '<p:seq concurrent="1" nextAc="seek"><p:cTn id="2" dur="indefinite" nodeType="mainSeq"><p:childTnLst>'
+            '<p:par><p:cTn id="3" fill="hold"><p:stCondLst><p:cond delay="indefinite"/>'
+            '<p:cond evt="onBegin" delay="0"><p:tn val="2"/></p:cond></p:stCondLst><p:childTnLst>'
+            f'{play}{show}</p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn>'
+            '<p:prevCondLst><p:cond evt="onPrev" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:prevCondLst>'
+            '<p:nextCondLst><p:cond evt="onNext" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:nextCondLst></p:seq>'
+            f'<p:video><p:cMediaNode vol="80000"><p:cTn id="11" fill="hold" display="0"><p:stCondLst><p:cond delay="indefinite"/></p:stCondLst></p:cTn>'
+            f'<p:tgtEl><p:spTgt spid="{video_id}"/></p:tgtEl></p:cMediaNode></p:video>'
+            '</p:childTnLst></p:cTn></p:par></p:tnLst></p:timing>')
+
+
+def to_pptx_video(html_path, folder, out, fps=24, light=False):
+    """장마다 연출 영상(아래) + 완성 화면 그림(위). 슬라이드쇼에서는 그림이 숨었다가 영상이 끝나면 나타난다."""
+    from lxml import etree
+    prs, (meta, _) = open_pptx(), slide_meta(html_path)
+    print('장마다 연출을 녹화하는 중 — 몇 분 걸릴 수 있습니다', flush=True)
+    r = subprocess.run(['node', os.path.join(HERE, 'record.js'), os.fspath(html_path), os.fspath(folder), '--fps', str(fps)] + (['--light'] if light else []),
+                       stderr=subprocess.PIPE, text=True)
+    if r.returncode:
+        raise RuntimeError(r.stderr.strip() or '연출을 녹화하지 못했습니다')
+    info = json.loads((folder / 'record.json').read_text(encoding='utf-8'))
+    if [x['slide'] for x in info['rows']] != list(range(1, info['slides'] + 1)):
+        raise RuntimeError('녹화가 불완전합니다')
+    blank, w, h = prs.slide_layouts[6], prs.slide_width, prs.slide_height
+    for i, row in enumerate(info['rows']):
+        base = os.fspath(folder / f'{i + 1:02d}')
+        sl, (t, n) = prs.slides.add_slide(blank), meta[i] if i < len(meta) else ('', '')
+        name = (t or f'{i + 1}장')[:60]
+        mov = sl.shapes.add_movie(base + '.mp4', 0, 0, w, h, poster_frame_image=base + '-first.jpg', mime_type='video/mp4')
+        mov.name = f'{name} — 움직임'
+        pic = sl.shapes.add_picture(base + '-last.jpg', 0, 0, w, h)
+        pic.name = name
+        for old in sl._element.findall('{http://schemas.openxmlformats.org/presentationml/2006/main}timing'):
+            sl._element.remove(old)
+        sl._element.append(etree.fromstring(video_timing(mov.shape_id, pic.shape_id, round(row['seconds'] * 1000))))
+        if n:
+            sl.notes_slide.notes_text_frame.text = n
     prs.save(os.fspath(out))
 
 

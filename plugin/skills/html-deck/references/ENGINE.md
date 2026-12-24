@@ -11,12 +11,23 @@ vendor/                 GSAP 3.13(SplitText·ScrollTrigger) · Lenis · PixiJS 8
 scripts/build.py        원고 → HTML (레이아웃 함수 L_<이름>, 인포그래픽 ig_<종류>)
 scripts/draft.py        초안(.md .txt .docx .hwp .hwpx .odt .pptx .xlsx .pdf) → 뼈대 원고 (구조 나누기 + 레이아웃 고르기)
 scripts/facts.py        장에 쓴 숫자를 원문과 맞춰 봄
-scripts/check.js        Playwright 점검   scripts/export.py  PNG·PDF·PPTX·미리보기 (textmap.js 글의 자리 읽기 · pdftext.py 글이 든 PDF)   scripts/readpdf.py PDF 초안 읽기(글자 자리·꾸밈·표 선)   readsheet.py 엑셀·csv   readhwp.py 한글(.hwp .hwpx)   readodt.py 개방형 문서
+scripts/check.js        Playwright 점검   scripts/export.py  PNG·PDF·PPTX·미리보기 (record.js 장마다 움직임을 MP4로 · textmap.js 글의 자리 읽기 · pdftext.py 글이 든 PDF)   scripts/readpdf.py PDF 초안 읽기(글자 자리·꾸밈·표 선)   readsheet.py 엑셀·csv   readhwp.py 한글(.hwp .hwpx)   readodt.py 개방형 문서
 ```
 
-## 느린 PC
-`deck.js`가 화면 속도를 재서 초당 14장 아래가 이어지면 `window.deckHold = true`로 배경 그리기를 멈춘다(장이 바뀔 때만 새 자리를 그린다). `?still`도 같다.
-3D·캔버스 배경을 새로 만들면 그리기 함수 첫머리에서 `if (window.deckHold) return;` 하거나 `deck-hold` 이벤트를 듣고, `DeckBG.heavy: true`를 둔다.
+## 느린 PC: 화질 세 단계
+`deck.js`가 화면 속도를 재서 스스로 내려간다(다시 올라가지는 않음). 지금 단계는 `Deck.quality`.
+| 단계 | 언제 | 무엇이 달라지나 |
+|---|---|---|
+| `full` | 기본 | 그대로 |
+| `light` | 초당 25장 아래가 이어지면 | `window.deckQ = 1`, `html.lite`, `deck-quality` 이벤트. 배경 캔버스를 작게·적게 그리고, 등장·장 바꿈의 흐림(filter)과 바탕 흐림(backdrop-filter)·섞기를 뺌. 움직임과 순서는 같다 |
+| `still` | 그래도 초당 14장 아래면(배경이 무거운 테마만) | `window.deckHold = true`, `deck-hold` 이벤트. 배경은 장이 바뀔 때만 새 자리를 그리고 멈춤. `?still`(점검·그림 저장)도 배경을 멈추지만 화질은 `full` |
+
+원고 `quality:`나 주소 `?quality=full|light|still`로 못 박으면 재지 않는다.
+3D·캔버스 배경을 새로 만들면: 그리는 크기를 `deck-quality`에서 다시 정하고(`window.deckQ ? .5 : 1`), 그리기 함수 첫머리에서 `if (window.deckHold) return;` 하거나 `deck-hold`를 듣고, `DeckBG.heavy: true`를 둔다.
+
+## 3D(three.js)는 하나를 같이 쓴다
+stage·tree·field와 기관 소개(org)는 `vendor/three.bundle.js`(r170, `window.THREE3`) 하나를 부른다. theme.json에 `"three": true`가 있거나 org 3D 건물이 있으면 build.py가 한 번만 싣는다.
+원본은 `*.src.js`, 덱에 실리는 것은 앱 코드만 묶은 `*.bundle.js`다. 원본을 고치면 `bash scripts/build_three.sh`(준비물은 파일 머리글). 새 3D 테마도 `import … from 'three'`로 쓰고 `scripts/build_three.js`의 APPS에 넣는다.
 
 ## 장 안 연출: `data-a`
 레이아웃 함수가 요소에 `data-a="종류"`와 `data-step="단계"`를 붙이면 엔진이 단계별 타임라인을 만든다.
