@@ -31,7 +31,7 @@ except ImportError:  # pragma: no cover
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ENGINE, VENDOR, THEMES = (os.path.join(ROOT, d) for d in ('engine', 'vendor', 'themes'))
-THEME_NAMES = ['stage', 'keynote', 'launch', 'glass', 'zoom', 'classic', 'briefing', 'grid', 'data', 'editorial', 'tree', 'treelite', 'field', 'orbit', 'voyage', 'breeze', 'motion', 'maker', 'route', 'poster', 'basic']
+THEME_NAMES = ['minimal', 'stage', 'keynote', 'launch', 'glass', 'zoom', 'classic', 'briefing', 'grid', 'data', 'editorial', 'tree', 'treelite', 'field', 'orbit', 'voyage', 'breeze', 'motion', 'maker', 'route', 'poster', 'basic']
 HOVER = ('off', 'light', 'full')
 LAYOUTS = ['cover', 'section', 'question', 'big', 'agenda', 'cards', 'steps', 'compare', 'stats', 'chart', 'table',
            'infographic', 'statement', 'bento', 'works', 'case', 'roster', 'photos', 'screen', 'spotlight', 'search', 'network', 'plan', 'quote', 'ending', 'embed', 'org']
@@ -53,6 +53,23 @@ def plain_text(s):
     if isinstance(s, bool):
         raise DeckError('글이 올 자리에 yes·no·on·off·true·false 가 있습니다. 화면에 낼 글이면 따옴표로 감싸세요. 예: "yes"')
     return str(s)
+
+
+PILL = re.compile(r'\(\((.+?)\)\)')
+
+
+def _pill(m):
+    """((아이콘 글)) → 문장 속 색 알약. 첫 낱말이 아이콘 이름이면 아이콘을 앞에 단다."""
+    a, _, b = m.group(1).strip().replace('\u00a0', ' ').partition(' ')
+    ico = b and (a in ICONS or a.lower() in ICONS or a.lower() in ICON_AKA)
+    txt = (b if ico else m.group(1)).strip().replace(' ', '\u00a0')
+    return f'<span class="nw"><span class="tok">{icon(a) if ico else ""}<b>{txt}</b></span>{m.group(2)}</span>'
+
+
+def unmark(s, br=''):
+    """화면 표시용 기호(**굵게** ==강조== ((알약)) 줄바꿈)를 뺀 글."""
+    s = PILL.sub(lambda m: re.sub(r'<svg.*?</svg>|<[^>]+>', '', _pill(re.match(r'\(\((.+?)\)\)()', m.group(0)))).replace('\u00a0', ' '), str(s or ''))
+    return re.sub(r'\*\*|==', '', s).replace('\n', br)
 
 
 def rt(s, keep=True):
@@ -84,6 +101,7 @@ def rt(s, keep=True):
         seg = html.escape(seg, quote=False)
         seg = re.sub(r'\*\*(.+?)\*\*', r'<b>\1</b>', seg)
         seg = re.sub(r'==(.+?)==', r'<em class="hl">\1</em>', seg)
+        seg = re.sub(PILL.pattern + r'([가-힣]{0,4}[.,!?]?)', _pill, seg)
         # '교육(2시간)을' 도 닫는 괄호와 '을' 사이에서 잘린다 → 보이지 않는 이음표
         seg = re.sub(r'(?<=[)）\]”’」』])(?=[가-힣])', '\u2060', seg) if keep else seg
         # 브라우저는 '1%도' 를 '1%' 와 '도' 사이에서 자른다
@@ -209,7 +227,7 @@ def icon(name):
 
 
 # ---------------------------------------------------------------- 사진
-def image_data(src, base, warn):
+def image_data(src, base, warn, trim=False):
     """사진 → data URL. 회전(EXIF) 바로잡고 긴 변 1600px로 줄여 JPEG로."""
     if not src:
         return None
@@ -228,6 +246,8 @@ def image_data(src, base, warn):
         im = ImageOps.exif_transpose(Image.open(p))
         im.thumbnail((1600, 1600))
         buf = io.BytesIO()
+        if trim and im.mode in ('RGBA', 'LA'):                      # 둘레의 투명한 여백을 잘라 자리를 정확히 잡는다
+            im = im.crop(im.getchannel('A').getbbox())
         if im.mode in ('RGBA', 'LA', 'P') and ext == '.png':
             im.save(buf, 'PNG', optimize=True)
             return 'data:image/png;base64,' + base64.b64encode(buf.getvalue()).decode()
@@ -310,7 +330,7 @@ def L_cover(s, c):
     k = f'<div class="kicker"{A("left")}>{whole(s.get("kicker"))}</div>' if s.get('kicker') else ''
     lead = f'<p class="lead"{A("up")}>{rt(s["lead"])}</p>' if s.get('lead') else ''
     en = f'<p class="en"{A("fade")}>{rt(s["en"], False)}</p>' if s.get('en') else ''
-    plain = re.sub(r'(\*\*|==|\n)', '', str(s.get('title') or ''))
+    plain = unmark(s.get('title'))
     short = ' short' if 0 < len(plain) <= 6 else ''
     return f'{k}<h1 class="title xl{short}"{A("lines")} data-text="{attr(plain)}">{rt(s.get("title"))}</h1>{en}{w}{lead}{ring}'
 
@@ -842,10 +862,46 @@ def back_photo(s, c):
     return f'<div class="backpic"{A("backpic")}><img src="{d}" alt="" style="object-position:{attr(s.get("focus", "center"))}"></div>'
 
 
+def front_photo(s, c, i=0):
+    """front: 배경을 지운 사진(PNG). 큰 제목 앞에 세워 글자와 겹친다."""
+    d = image_data(s.get('front'), c.base, c.warn, True)
+    if not d:
+        return ''
+    if d.startswith('data:image/jpeg'):
+        c.warn(f'{i}장: front 는 배경을 지운 PNG 여야 합니다. 배경이 남은 사진이라 넣지 않았습니다')
+        return ''
+    side = s.get('front_side') or 'right'
+    if side not in ('left', 'center', 'right'):
+        raise DeckError('front_side 는 left, center, right 중 하나')
+    return f'<div class="frontpic f-{side}"{A("frontpic")}><img src="{d}" alt=""></div>'
+
+
+def pointed(s, lay, inner, i, warn):
+    """point: 말하는 항목만 색을 채우고 나머지는 선 그림으로. → (장 class, 장 속성, 표식)
+    true = 저절로 하나씩, each = 누를 때마다 하나씩, 번호 = 그 항목만."""
+    p = s.get('point')
+    if p in (None, False, ''):
+        return '', '', ''
+    it = s.get('cards') if lay == 'cards' else s.get('items') if lay in ('steps', 'agenda') or (lay == 'infographic' and s.get('type') == 'parts') else None
+    if not it:
+        warn(f'{i}장({lay}): point 는 steps · agenda · cards · infographic parts 에서만 됩니다')
+        return '', '', ''
+    n = len(it)
+    if p is not True and p != 'each':
+        k = _parse_int(p, 0, 'point 는 true, each, 또는 항목 번호')
+        if not 1 <= k <= n:
+            raise DeckError(f'point 는 true, each, 또는 1~{n}')
+        return ' pt', f' data-lit="{k}"', ''
+    at = max([0] + [int(x) for x in re.findall(r'data-step="(\d+)"', inner)]) + 1
+    each = p == 'each'
+    marks = ''.join(f'<i class="mk" aria-hidden="true" data-k="{k}"{A("lit", at + (j if each else 0), None, round(min(.8, 3.6 / n), 2))}></i>' for j, k in enumerate([*range(1, n + 1), 99]))
+    return ' pt', f' data-press="{at}"' if each else '', marks
+
+
 def L_statement(s, c):
     """우리가 누구인지·왜 하는지를 한 문단으로. 흐린 머리말에 이어 읽는 차례대로 밝아진다."""
     text = s.get('text')
-    n = len(re.sub(r'\*\*|==', '', plain_text(text or '')))
+    n = len(unmark(plain_text(text or ''), '\n'))
     if not n:
         raise DeckError('statement: text(한 문단)가 있어야 합니다')
     if n > 190:
@@ -1701,13 +1757,17 @@ def build(deck_path, out_path=None, theme=None, warn=print, minimal_font=True, t
         try:
             inner = RENDER[lay](s, c)
             pic = back_photo(s, c) if lay in ON_PHOTO and s.get('photo') else ''
+            if lay in ('cover', 'section') and s.get('front'):
+                inner += front_photo(s, c, i)
+            pt, pta, marks = pointed(s, lay, inner, i, warn)
+            inner += marks
             wide = ' wide' if wide_title(s, lay, theme, warn, i, pic) else ''
         except DeckError as e:
             many = next((len(s.get(k)) for k in ('cards', 'items', 'rows', 'photos') if isinstance(s.get(k), list)), None)
             raise DeckError(f'{i}장({lay}) — {e}' + (f' (지금 {many}개' + (' — 장을 나누세요)' if many > 4 else ')') if many is not None and re.search(r'\d~\d+(장|개|줄)', str(e)) else ''))
         except (AttributeError, TypeError, KeyError, ValueError, IndexError) as e:
             raise DeckError(f'{i}장({lay}) — 칸의 모양이 다릅니다. 이렇게 쓰세요: {forgive.SHAPE.get(lay, "references/WRITING.md 의 예")} [{type(e).__name__}: {e}]')
-        title = re.sub(r'(\*\*|==)', '', str(s.get('title') or (s.get('label') if lay == 'statement' else '') or s.get('text') or s.get('kicker') or lay)).replace('\n', ' ')
+        title = unmark(s.get('title') or (s.get('label') if lay == 'statement' else '') or s.get('text') or s.get('kicker') or lay, ' ')
         notes = rt(s.get('notes'), False) if s.get('notes') else ''
         for n in sorted(NO_ICON):
             near = difflib.get_close_matches(n, ICONS, 3, .5)
@@ -1715,7 +1775,7 @@ def build(deck_path, out_path=None, theme=None, warn=print, minimal_font=True, t
         NO_ICON.clear()
         for w in unused(s):
             warn(f'{i}장({lay}) {w}')
-        secs.append(f'<section class="slide L-{lay}{" on-pic" if pic else ""}{wide}" data-layout="{lay}" data-title="{attr(title[:40])}" data-notes="{attr(notes)}">{pic}{inner}</section>')
+        secs.append(f'<section class="slide L-{lay}{" on-pic" if pic else ""}{" has-front" if "frontpic" in inner else ""}{wide}{pt}" data-layout="{lay}"{pta} data-title="{attr(title[:40])}" data-notes="{attr(notes)}">{pic}{inner}</section>')
     # 화면에 쓰인 글자 → 폰트 줄이기 (footer·HUD 고정 문구 포함)
     visible = re.sub(r'<[^>]+>', ' ', ''.join(secs)) + html.unescape(''.join(secs)) + str(D.get('footer') or '') + ('빠른 이동메모 없음' if LANG[0] == 'ko' else 'Go to slideNo notesUnit:Rotate for a larger viewSwipe to move')
     font, did = subset_font(os.path.join(VENDOR, 'PretendardVariable.woff2'), visible) if minimal_font else (read(os.path.join(VENDOR, 'PretendardVariable.woff2'), 'rb'), False)
@@ -1799,7 +1859,7 @@ def build(deck_path, out_path=None, theme=None, warn=print, minimal_font=True, t
     if hv != 'off':
         js += script(read(os.path.join(ENGINE, 'hover.js')))
     js += script(read(os.path.join(ENGINE, 'presenter.js')))
-    title = html.escape(str(D.get('title') or re.sub(r'(\*\*|==|\n)', ' ', str(slides[0].get('title', builtin_text('발표'))))).strip())
+    title = html.escape(str(D.get('title') or unmark(slides[0].get('title') or builtin_text('발표'), ' ')).strip())
     brand = f'<div id="brand">{rt(D["footer"], False)}</div>' if D.get('footer') else ''
     body = '\n'.join(secs)
     tpl_attr = (' data-template="%s" data-density="%s"' % (attr(str(tpl.get('name', ''))), tpl.get('density', 'normal'))) if tpl else ''
@@ -1829,7 +1889,7 @@ def build(deck_path, out_path=None, theme=None, warn=print, minimal_font=True, t
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('deck', nargs='?', help='원고 파일 (.yaml)')
-    ap.add_argument('-o', '--out', help='만들 HTML 경로 (기본: 원고 이름.html)')
+    ap.add_argument('-o', '--out', help='만들 파일 (기본: 원고 이름.html). .pptx 로 쓰면 글을 고칠 수 있는 파워포인트까지 만듦')
     ap.add_argument('--theme', choices=THEME_NAMES, help='원고의 theme 대신 쓸 테마')
     ap.add_argument('--template', help='맞춤 템플릿(.template.yaml, scripts/tailor.py) — 원고의 template 대신')
     ap.add_argument('--full-font', action='store_true', help='글꼴을 줄이지 않고 통째로 넣기(나중에 글을 고칠 때)')
@@ -1843,6 +1903,9 @@ def main():
         print('레이아웃:', ', '.join(LAYOUTS))
         return
     warns = []
+    pptx = a.out if a.out and a.out.lower().endswith('.pptx') else None
+    if pptx:
+        a.out = pptx[:-5] + '.html'
     try:
         out, n, size, did = build(a.deck, a.out, a.theme, warns.append, not a.full_font, a.template)
     except DeckError as e:
@@ -1850,6 +1913,9 @@ def main():
     for w in warns:
         print('주의:', w)
     print(f'완성: {out} — {n}장, {size / 1024 / 1024:.1f}MB{" (글꼴은 쓴 글자만)" if did else ""}')
+    if pptx:
+        import subprocess
+        sys.exit(subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'export.py'), out, '--pptx-edit', pptx]).returncode)
 
 
 if __name__ == '__main__':

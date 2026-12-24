@@ -19,6 +19,7 @@
   let secs = [], crumbs = [];
   const $ = s => document.querySelector(s);
   window.DeckBG = {
+    ruler: false,      /* 구분 장 아래에 제 단원 줄이 있음 */
     init({ slides }) {
       const all = Array.from(slides || document.querySelectorAll('.slide'));
       secs = all.map((s, i) => ({ s, i })).filter(o => o.s.dataset.layout === 'section');

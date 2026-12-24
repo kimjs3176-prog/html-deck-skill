@@ -50,13 +50,13 @@
 | `long` | 1.5 | 큰 글씨·숫자 세기 | `draw` · `wipe` | power3.inOut · expo.inOut | 선 긋기 · 면이 밀고 들어옴 |
 | `cam` | 2 | 카메라·배경 | `soft` | power1.out | 밝기만 바뀜 |
 
-- 테마의 결은 `theme.json`의 `"motion": {"tempo": 1.1, "enter": "expo.out"}`로만 바꾼다(`tempo` 0.7~1.4, 클수록 느긋). 지금은 briefing·editorial이 느긋하게(1.1), grid가 빠르고 단호하게(0.9).
+- 테마의 결은 `theme.json`의 `"motion": {"tempo": 1.1, "enter": "expo.out"}`로만 바꾼다(`tempo` 0.7~1.4, 클수록 느긋). 지금은 briefing·editorial·minimal이 느긋하게(1.1), grid가 빠르고 단호하게(0.9).
 - 원고의 `speed`는 엔진이 장 바꿈·장 안 연출·카메라·오프닝에 한꺼번에 건다. 테마가 따로 곱하지 않는다. 끝없이 도는 배경(`repeat: -1`)과 셰이더·3D의 자체 시계는 그대로다.
 
 ## 4. 마우스 오버 (engine/hover.js — 모든 테마 공통)
 | 단계 | 내용 | 쓰는 테마 |
 |---|---|---|
-| `light` | 올린 항목이 떠오르고 같은 줄 나머지는 물러남 · `more:` 풀이 말풍선 · 표·목차·막대 줄 강조 · 차트 풀이 | classic · briefing · editorial · zoom · voyage · maker · route |
+| `light` | 올린 항목이 떠오르고 같은 줄 나머지는 물러남 · `more:` 풀이 말풍선 · 표·목차·막대 줄 강조 · 차트 풀이 | classic · briefing · editorial · zoom · voyage · maker · route · minimal |
 | `full` | light + 카드 3D 기울기와 빛 반사 · 커서 조명 · 배경 시차 · 큰 글씨 시차 · 배경이 커서에 반응(`pointer`) | keynote · launch · glass · grid · data · stage · tree · treelite · field · orbit · breeze · motion · poster · basic |
 
 - 원고 맨 위 `hover: off | light | full` 로 덮어쓸 수 있다.
@@ -80,5 +80,5 @@
 `tokens`에는 색·모양 토큰(`--ac1 --ac2 --ac3 --grad --glow --glow2 --hv-shadow --spot --sig --sig-base --ink … --radius`)만 쓸 수 있고, 빌드가 그 밖의 토큰·외부 주소를 막는다.
 
 ### 비교 보드와 데이터 장
-- 21개 테마의 `versus`는 한 행에서 같은 항목의 좌우 값만 비교합니다. 수치와 단위는 원고대로 보이고, 음수·범위·문자 등 0부터 시작하는 길이로 오해할 수 있는 값은 막대 없이 표시합니다. 어느 쪽이 우수한지는 자동으로 추정하지 않습니다.
+- 22개 테마의 `versus`는 한 행에서 같은 항목의 좌우 값만 비교합니다. 수치와 단위는 원고대로 보이고, 음수·범위·문자 등 0부터 시작하는 길이로 오해할 수 있는 값은 막대 없이 표시합니다. 어느 쪽이 우수한지는 자동으로 추정하지 않습니다.
 - 각 테마는 `engine/comparison.css`의 개별 재질·선·막대 토큰을 사용합니다. 일반 모드에서 항목별 막대와 숫자가 순서대로 나타나고, 한 장 한 누름은 유지됩니다. Launch는 비교 장에서 빛 고리를 읽는 면 아래로 내립니다.

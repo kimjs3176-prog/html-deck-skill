@@ -65,6 +65,7 @@
     }));
     el.style.backgroundImage = 'none';
   }
+  const POINT = ['.tline .st', '.agenda .ag', '.ig-parts .ap', '.ig-parts .an', '.cards .card'];   /* 하나씩 짚을 수 있는 항목 */
   const A = {
     up: (tl, el, t) => tl.fromTo(el, { autoAlpha: 0, y: 34 }, { autoAlpha: 1, y: 0, duration: MO.base, ease: MO.enter }, t),
     down: (tl, el, t) => tl.fromTo(el, { autoAlpha: 0, y: -24 }, { autoAlpha: 1, y: 0, duration: MO.base, ease: MO.enter }, t),
@@ -90,7 +91,8 @@
     ink: (tl, el, t) => {
       if (!el._ink) {
         const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), nodes = [];
-        while (w.nextNode()) nodes.push(w.currentNode);
+        while (w.nextNode()) if (!w.currentNode.parentNode.closest('.tok')) nodes.push(w.currentNode);
+        $$('.tok', el).forEach(t => t.classList.add('iw'));
         nodes.forEach(n => {
           const f = document.createDocumentFragment();
           n.data.split(/(\s+)/).forEach(p => { if (!p) return; if (/^\s/.test(p)) return f.append(p); const s = document.createElement('span'); s.className = 'iw'; s.textContent = p; f.append(s); });
@@ -100,6 +102,16 @@
       }
       tl.set(el, { autoAlpha: 1 }, t);
       return tl.fromTo(el._ink, { opacity: .14 }, { opacity: 1, duration: MO.base, stagger: { amount: Math.min(2.2, .07 * el._ink.length) }, ease: MO.soft }, t);
+    },
+    /* 배경을 지운 사진(front): 제목이 선 다음 그 앞으로 천천히 들어온다 */
+    frontpic: (tl, el, t) => tl.fromTo(el, { autoAlpha: 0, y: 46 }, { autoAlpha: 1, y: 0, duration: MO.slow, ease: MO.enter }, .35),
+    /* 하나씩 짚기(point): 처음엔 모두 선 그림, 표식(data-k)의 차례가 되면 그 항목만 색이 찬다. 99 = 모두 */
+    lit: (tl, el, t) => {
+      const s = el.closest('.slide');
+      /* 값을 쓰는 순간 화면이 바뀌는 상자: 되감거나 건너뛰어도 그 시각의 모습이 그대로 나온다 */
+      const L = s._lit || (s._lit = { n: 0, get v() { return this.n; }, set v(x) { this.n = x = Math.round(x); POINT.forEach(q => $$(q, s).forEach((e, j) => e.classList.toggle('lit', x >= 99 || j + 1 === x))); } });
+      L.v = 0;
+      return tl.set(L, { v: +el.dataset.k }, t + .01);
     },
     /* 전체 사진: 살짝 크게 들어와 제자리로 */
     backpic: (tl, el, t) => { tl.fromTo(el, { autoAlpha: 0 }, { autoAlpha: 1, duration: MO.base, ease: MO.soft }, 0); return tl.fromTo(el.firstElementChild, { scale: 1.1 }, { scale: 1, duration: MO.cam, ease: MO.enter }, 0); },
@@ -327,7 +339,16 @@
     document.documentElement.classList.add('sig');
   }
   const SIG_OWN = { cover: 1, ending: 1, section: 1 }, SIG_FOOT = { question: 1, big: 1, quote: 1, statement: 1, spotlight: 1, embed: 1 };
+  /* 구분 장이 2~8개면 구분 장에서는 선이 화면 아래의 눈금선이 된다: 단원마다 눈금과 이름, 점은 지금 단원에.
+     테마에 단원 이름 줄이 이미 있으면 DeckBG.ruler = false, 오른쪽 아래를 다른 것으로 쓰면 선이 끝날 자리(숫자). 원고의 signature: false 로 끔 */
+  const CHAP = slides.map((s, j) => j).filter(j => slides[j].dataset.layout === 'section');
+  /* 화면을 채우는 제목(wide)이나 글이 아래까지 내려온 장에서는 겹치므로 제목 밑줄 그대로 */
+  const roomy = s => !s.classList.contains('wide') && Array.from(s.querySelectorAll(':scope > :is(.title,.lead)')).every(e => e.offsetTop + e.offsetHeight < 905);
+  const ruled = n => !!sig && BG.ruler !== false && !slides[n].querySelector(':scope > .frontpic:not(.f-right)') && CHAP.length > 1 && CHAP.length <= 8 && CHAP.includes(n) && roomy(slides[n]);
   function sigTarget(n) {
+    /* 앞에 선 사진(front)과 겹치지 않게 오른쪽 끝을 사진 앞에서 멈춘다 */
+    const fp = slides[n].querySelector(':scope > .frontpic.f-right img'), k0 = stage.getBoundingClientRect(), stop = fp ? Math.min(1770, (fp.getBoundingClientRect().left - k0.left) / (k0.width / 1920 || 1) - 40) : BG.ruler > 0 ? BG.ruler : 1770;
+    if (ruled(n)) return { x0: 150, x1: Math.max(900, stop), y: 930, rule: 1 };
     const s = slides[n], lay = s.dataset.layout;
     const t = s.querySelector(':scope > .title');
     if (!t || lay in SIG_FOOT) return { x0: 150, x1: 1770, y: 986, foot: 1 };
@@ -351,7 +372,17 @@
   /* 구분 장: 지금까지 지나온 구분 장마다 선 위에 점 하나 (자리 = 발표에서의 위치) */
   function sigDots(n, w) {
     $$('.d', sig).forEach(d => d.remove());
+    $$('.t', sig).forEach(d => d.remove());
     if (slides[n].dataset.layout !== 'section') return [];
+    if (ruled(n)) {
+      const at = CHAP.indexOf(n), gap = w / CHAP.length, tt = slides[n].querySelector(':scope > .title');
+      if (tt) sig.style.setProperty('--rl', getComputedStyle(tt).color);      /* 이름은 그 장 제목과 같은 색 */
+      return CHAP.map((j, k) => {
+        const d = document.createElement('i'); d.className = 't' + (k === at ? ' now' : k < at ? ' past' : ''); d.style.left = gap * k + 'px'; d.style.width = gap - 24 + 'px';
+        const b = document.createElement('b'); b.textContent = (slides[j].dataset.title || '').trim(); d.append(b);
+        return sig.appendChild(d);
+      });
+    }
     return slides.map((s, j) => j).filter(j => j < n && slides[j].dataset.layout === 'section').map(j => {
       const d = document.createElement('i'); d.className = 'd'; d.style.left = w * j / (N - 1) + 'px';
       return sig.appendChild(d);
@@ -360,7 +391,7 @@
   const s_ = n => slides[n].dataset.layout;
   function sigGo(n, mode, delay) {
     if (!sig) return;
-    const T = sigTarget(n), w = T.x1 - T.x0, p = N > 1 ? n / (N - 1) : 1;
+    const T = sigTarget(n), w = T.x1 - T.x0, p1 = N > 1 ? n / (N - 1) : 1, p = T.rule ? CHAP.indexOf(n) / CHAP.length : p1;
     const acc = Math.max(14, w * p);
     const [b, a, h, r] = sig.children;
     gsap.killTweensOf([sig, b, a, h, r]);
@@ -369,7 +400,8 @@
     sig.classList.toggle('foot', !!T.foot);
     if (mode === 'instant') {
       gsap.set(sig, { x: T.x0, y: T.y, width: w, autoAlpha: 1 }); gsap.set(b, { scaleX: 1 }); gsap.set(a, { width: acc, scaleX: 1 }); gsap.set(h, { x: acc, autoAlpha: 1 });
-      sigP = p;
+      gsap.set(dots, { autoAlpha: 1 });
+      sigP = p1;
       return;
     }
     const tl = gsap.timeline();
@@ -400,7 +432,7 @@
     } else {
       /* 장을 옮길 때: 다시 긋지 않는다. 조용히 사라졌다가 새 자리에 그대로 나타나고,
          진한 부분만 이전 진행 위치에서 한 칸 더 자란다 — 끊기지 않고 이어지는 한 줄 */
-      const prev = Math.max(0, Math.min(1, sigP));
+      const prev = T.rule ? Math.max(0, p - 1 / CHAP.length) : Math.max(0, Math.min(1, sigP));   /* 눈금선: 앞 단원 눈금에서 이 단원 눈금으로 */
       tl.to(sig, { autoAlpha: 0, duration: .22, ease: MO.soft }, 0)
         .set(sig, { x: T.x0, y: T.y, width: w }, Math.max(delay, .24))
         .set([b, a], { transformOrigin: '0% 50%', scaleX: 1 })
@@ -409,8 +441,9 @@
         .to(a, { width: acc, duration: MO.base, ease: MO.move }, '<.1')
         .to(h, { x: acc, duration: MO.base, ease: MO.move }, '<');
     }
-    if (dots.length) tl.fromTo(dots, { autoAlpha: 0, scale: 0 }, { autoAlpha: 1, scale: 1, duration: MO.quick, stagger: .1, ease: MO.settle }, '>-.5');
-    sigP = p;
+    if (dots.length && T.rule) tl.fromTo(dots, { autoAlpha: 0 }, { autoAlpha: 1, duration: MO.fast, stagger: .06, ease: MO.soft }, '>-.7');
+    else if (dots.length) tl.fromTo(dots, { autoAlpha: 0, scale: 0 }, { autoAlpha: 1, scale: 1, duration: MO.quick, stagger: .1, ease: MO.settle }, '>-.5');
+    sigP = p1;
     tl.timeScale(SPEED);
   }
 
@@ -582,6 +615,8 @@
 
   /* ---------- 장마다 타임라인 ---------- */
   const tls = [];
+  /* point: 번호 — 그 항목만 색을 채워 둔 장 */
+  $$('.slide[data-lit]').forEach(s => POINT.forEach(q => { const e = $$(q, s)[+s.dataset.lit - 1]; if (e) e.classList.add('lit'); }));
   function build(i) {
     if (tls[i]) return tls[i];
     /* 가운데 맞춤(-50%)은 비율로 못 박는다: 높이가 소수점이면 GSAP 이 픽셀로 읽었다가 움직임이 끝날 때 0 으로 되돌려 상자가 처진다 */
@@ -728,15 +763,19 @@
   /* 연출 점검(check.js --motion)이 읽는 값. 시각은 GSAP 시계라 느린 PC에서도 설계한 길이가 그대로 나온다 */
   const timing = { intro: 0, tin: 0, links: [] };
   /* 막 만든 tween은 첫 틱 전까지 isActive()가 false라, 직접 끝남 표시(_done)로 판단 */
+  /* 누를 때마다 하나씩 짚는 장(point: each): 자동 재생 덱에서도 이 장에서만 누름을 기다린다. 값 = 처음 기다리는 단계 */
+  const pressed = i => AUTO && slides[i] && slides[i].dataset.press ? +slides[i].dataset.press : 0;
+  const left = () => cur >= 0 && (!AUTO || pressed(cur)) ? Math.max(0, build(cur)._steps - step) : 0;      /* 이 장에서 더 눌러야 하는 횟수 */
   const animating = () => introLock || (busy && !busy._done && busy.progress() < 1) || (drive && !drive._done);
   function playStep(k) {
     const tl = build(cur);
     const from = k === 0 ? 0 : tl.labels['S' + k];
-    const to = AUTO ? tl.duration() : tl.labels['E' + k];
+    const P = pressed(cur), upto = !AUTO ? k : !P ? tl._steps : k === 0 ? P - 1 : k;
+    const to = AUTO && !P ? tl.duration() : tl.labels['E' + upto];
     if (drive) drive.kill();
-    drive = tl.tweenFromTo(from, to, { ease: 'none', onStart() { this.timeScale(SPEED); }, onComplete() { this._done = true; step = AUTO ? tl._steps : k; ui(); } });
+    drive = tl.tweenFromTo(from, to, { ease: 'none', onStart() { this.timeScale(SPEED); }, onComplete() { this._done = true; step = upto; ui(); } });
     if (RM) { drive.progress(1); }
-    step = k; ui();
+    step = P ? upto : k; ui();
   }
   /* 처음 열 때: 한 줄이 먼저 그어지기 시작하고, 그 위로 표지 글이 올라옴 */
   function opening(n, t0) {
@@ -856,7 +895,7 @@
     if (lit()) return;
     if (animating()) return;
     const tl = build(cur);
-    if (!AUTO && step < tl._steps) { playStep(step + 1); return; }
+    if ((!AUTO || pressed(cur)) && step < tl._steps) { playStep(step + 1); return; }
     if (cur < N - 1) go(cur + 1, 1);
   }
   function prev() { if (lit() || animating()) return; if (cur > 0) go(cur - 1, -1); }
@@ -991,7 +1030,7 @@
   };
 
   /* ---------- 공개 API ---------- */
-  const Deck = window.Deck = Object.assign(window.Deck || {}, { slides, N, go, jump, next, prev, skip, black, charts, graphs, lotties, build, animating, timing, speed: SPEED, mode: MODE, quality: QUAL === 'auto' ? 'full' : QUAL });
+  const Deck = window.Deck = Object.assign(window.Deck || {}, { slides, N, go, jump, next, prev, skip, left, pressed, black, charts, graphs, lotties, build, animating, timing, speed: SPEED, mode: MODE, quality: QUAL === 'auto' ? 'full' : QUAL });
   if (QUAL === 'light' || QUAL === 'still' && !QS.has('still')) { lighten(); Deck.quality = QUAL; }
   Object.defineProperties(Deck, { busy: { get: () => busy, configurable: true }, persist: { get: () => !!BG.persist, configurable: true }, cur: { get: () => cur, configurable: true }, step: { get: () => step, configurable: true } });
 

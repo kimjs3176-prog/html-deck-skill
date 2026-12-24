@@ -1,4 +1,4 @@
-:root{--body:#060C14;--bg:#0A1320;--ink:#E8F1FA;--ink2:#B5C3D3;--mute:#7D8EA3;--line:rgba(140,180,220,.14);--line2:rgba(140,180,220,.28);--card:rgba(15,27,42,.88);--card-line:rgba(120,170,220,.20);--card-shadow:0 30px 60px -30px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.04);--chip:rgba(34,211,238,.08);--on-ac:#04121A;--dim-bg:radial-gradient(70% 60% at 50% 50%,rgba(10,19,32,.6),rgba(10,19,32,.15));--dim-op:0;--menu-bg:rgba(10,19,32,.97);--sbar:#0F1B2A;--photo-shadow:0 30px 60px -30px rgba(0,0,0,.9);--title-font:Pretendard;--title-weight:800;--radius:10px;--ac1:#22D3EE;--ac2:#F5B83D;--ac3:#5B8DEF;--grad:linear-gradient(90deg,#22D3EE,#5B8DEF 55%,#F5B83D);--glow:rgba(34,211,238,.14);--glow2:rgba(34,211,238,.55);--ink-strong:#fff;--hero-radius:10px;--hv-shadow:rgba(34,211,238,.45);--spot:rgba(34,211,238,.08);--glare:rgba(160,230,255,.14);--sig:#22D3EE;--sig-base:rgba(140,180,220,.2);--up:#22D3EE;--down:#F5B83D;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace}
+:root{--chart-ticks:1;--body:#060C14;--bg:#0A1320;--ink:#E8F1FA;--ink2:#B5C3D3;--mute:#7D8EA3;--line:rgba(140,180,220,.14);--line2:rgba(140,180,220,.28);--card:rgba(15,27,42,.88);--card-line:rgba(120,170,220,.20);--card-shadow:0 30px 60px -30px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.04);--chip:rgba(34,211,238,.08);--on-ac:#04121A;--dim-bg:radial-gradient(70% 60% at 50% 50%,rgba(10,19,32,.6),rgba(10,19,32,.15));--dim-op:0;--menu-bg:rgba(10,19,32,.97);--sbar:#0F1B2A;--photo-shadow:0 30px 60px -30px rgba(0,0,0,.9);--title-font:Pretendard;--title-weight:800;--radius:10px;--ac1:#22D3EE;--ac2:#F5B83D;--ac3:#5B8DEF;--grad:linear-gradient(90deg,#22D3EE,#5B8DEF 55%,#F5B83D);--glow:rgba(34,211,238,.14);--glow2:rgba(34,211,238,.55);--ink-strong:#fff;--hero-radius:10px;--hv-shadow:rgba(34,211,238,.45);--spot:rgba(34,211,238,.08);--glare:rgba(160,230,255,.14);--sig:#22D3EE;--sig-base:rgba(140,180,220,.2);--up:#22D3EE;--down:#F5B83D;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace}
 #dt{z-index:0;background:radial-gradient(80% 70% at 30% 20%,#0F1D30,#070E18)}
 #dt canvas{position:absolute;inset:0;width:100%;height:100%}
 #dt .vig{position:absolute;inset:0;background:radial-gradient(90% 80% at 50% 50%,transparent 55%,rgba(3,7,12,.7))}
@@ -43,3 +43,12 @@ html[data-theme=data] .L-section .no{font-family:var(--mono);font-weight:500;-we
 html[data-theme=data] .sbar{color:var(--ink);border:1px solid var(--card-line);box-shadow:0 0 0 1px rgba(34,211,238,.15),0 20px 50px -20px #000}
 html[data-theme=data] .sbar svg{stroke:#22D3EE}
 html[data-theme=data] .sbar .q::after{background:#22D3EE}
+
+/* 숫자를 계기처럼: 눈금으로 채워지는 막대, 눈금 반원, 자 눈금 위의 추이선 */
+html[data-theme=data] .numi .v{font-family:var(--mono);font-weight:600;letter-spacing:-.06em}
+html[data-theme=data] .numi .meter{height:26px;border-radius:0;background:rgba(140,180,220,.26);-webkit-mask:repeating-linear-gradient(90deg,#000 0 3px,transparent 3px 11px);mask:repeating-linear-gradient(90deg,#000 0 3px,transparent 3px 11px)}
+html[data-theme=data] .numi .meter i{border-radius:0;background:#22D3EE}
+html[data-theme=data] .numi:nth-child(even) .meter i{background:#F5B83D}
+html[data-theme=data] .numi .gauge{-webkit-mask:repeating-conic-gradient(from 270deg at 50% 89.3%,#000 0 2.2deg,transparent 2.2deg 6deg);mask:repeating-conic-gradient(from 270deg at 50% 89.3%,#000 0 2.2deg,transparent 2.2deg 6deg)}
+html[data-theme=data] .numi .gauge path{stroke-linecap:butt;stroke-width:26}
+html[data-theme=data] .numi .spark{background:repeating-linear-gradient(90deg,rgba(140,180,220,.34) 0 1.5px,transparent 1.5px 10%) 0 100%/100% 10px no-repeat,repeating-linear-gradient(0deg,rgba(140,180,220,.10) 0 1px,transparent 1px 25%)}

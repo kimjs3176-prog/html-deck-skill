@@ -56,6 +56,7 @@
   }
 
   window.DeckBG = {
+    ruler: false,      /* 구분 장에 노선도가 있음 */
     init({ slides }) {
       const all = Array.from(slides || document.querySelectorAll('.slide'));
       kinds = all.map(s => s.dataset.layout || '');

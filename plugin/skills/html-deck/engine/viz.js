@@ -87,7 +87,9 @@
     /* 이름표는 하나도 숨기지 않는다: 자리가 모자라면 줄을 바꾼다 */
     const cat = { type: 'category', data: spec.labels, axisLine: { lineStyle: { color: css('--line2') || line, width: 2 } }, axisTick: { show: false },
       axisLabel: { color: ink, fontSize: F, fontWeight: 700, margin: 16, interval: 0, lineHeight: F * 1.25, overflow: 'break', width: horiz ? Math.min(320, W * .3) : Math.max(60, slot) } };
-    const val = { type: 'value', splitNumber: 4, splitLine: { show: !every, lineStyle: { color: line } }, axisLabel: { show: !every, color: mute, fontSize: 22, formatter: v => Number(v).toLocaleString('en-US') } };
+    /* 계기판 테마(--chart-ticks): 두 축에 자처럼 눈금을 단다 */
+    const rule = css('--chart-ticks') ? { axisLine: { show: true, lineStyle: { color: dim, width: 1.5 } }, axisTick: { show: true, length: 12, lineStyle: { color: dim, width: 1.5 } }, minorTick: { show: true, splitNumber: 5, length: 6, lineStyle: { color: dim, width: 1 } } } : {};
+    const val = { type: 'value', splitNumber: 4, ...rule, splitLine: { show: !every, lineStyle: { color: line } }, axisLabel: { show: !every, color: mute, fontSize: 22, formatter: v => Number(v).toLocaleString('en-US') } };
     /* 선이 여럿이면 끝값이 겹치기 쉽다: 위에서부터 글자 높이만큼 벌린다 */
     const H = ((el && el.clientHeight) || 600) - 150, all = spec.series.flatMap(s => s.data).filter(v => v != null), end = s => s.data.findLastIndex(v => v != null), hiV = Math.max(...all), loV = Math.min(0, ...all), push = {};
     if (isLine && nS > 1) {

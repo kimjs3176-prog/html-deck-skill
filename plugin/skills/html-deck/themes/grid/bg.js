@@ -8,6 +8,7 @@
   const DARK = { section: 1, quote: 1, question: 1 };
   let secOf = [], secName = [];
   window.DeckBG = {
+    ruler: 1500,      /* 오른쪽 아래에 큰 번호가 있음 */
     init({ slides }) {
       const all = Array.from(slides || document.querySelectorAll('.slide'));
       let k = -1;

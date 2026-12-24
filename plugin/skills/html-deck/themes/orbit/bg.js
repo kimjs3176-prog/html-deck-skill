@@ -23,6 +23,7 @@
     nav.addEventListener('keydown', e => e.stopPropagation());
   }
   window.DeckBG = {
+    ruler: false,      /* 위쪽 줄에 단원 이름이 있음 */
     init({ slides }) {
       const all = Array.from(slides || document.querySelectorAll('.slide'));
       N = all.length; kinds = all.map(s => s.dataset.layout || '');
