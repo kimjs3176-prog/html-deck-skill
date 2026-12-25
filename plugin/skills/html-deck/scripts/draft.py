@@ -23,6 +23,8 @@ import sys
 import zipfile
 from xml.etree import ElementTree as ET
 
+import year_data
+
 try:
     import yaml
 except ImportError:
@@ -1320,27 +1322,34 @@ def turn_time(hdr, body):
     return [hdr[0]] + [r[0] for r in body], [[re.sub(r'\s*[(（][^()（）]*[)）]\s*$', '', h)] + [r[j] for r in body] for j, h in enumerate(hdr[1:], 1)]
 
 
-def year_board(hdr, body):
+def year_board(hdr, body, *, invalid=None):
     """지표 × 연도 표 → 실적판 {years, items}. 한 축에 그릴 수 없는 것만: 단위가 서로 다르거나 지표가 넷 이상."""
-    year = re.compile(r"(?:(?:19|20)\d{2}|['’]\d{2})\s*년?$")
-    if all(year.match(h.strip()) for h in hdr[1:]):
+    if not hdr or not body or any(len(r) != len(hdr) for r in body):
+        return None
+    if 3 <= len(hdr) - 1 <= 8 and all(year_data.YEAR.fullmatch(str(y).strip()) for y in hdr[1:]):
         years, names, cells = hdr[1:], [r[0].strip() for r in body], [[c.strip() for c in r[1:]] for r in body]
-    elif all(year.match(r[0].strip()) for r in body):
+    elif 3 <= len(body) <= 8 and all(year_data.YEAR.fullmatch(str(r[0]).strip()) for r in body):
         years, names, cells = [r[0] for r in body], [h.strip() for h in hdr[1:]], [[r[j].strip() for r in body] for j in range(1, len(hdr))]
     else:
         return None
-    years = [re.sub(r'\s*년$', '', y.strip()) for y in years]
-    if not 3 <= len(years) <= 8 or not 2 <= len(names) <= 6 or years != sorted(set(years)) or not all(names) or any(TOTAL.match(n) for n in names):
+    years = [re.sub(r'\s*년$', '', str(y).strip()) for y in years]
+    if not 2 <= len(names) <= 6 or not all(names) or any(TOTAL.match(n) for n in names):
         return None
-    if not all(re.fullmatch(r'\d[\d,]*(?:\.\d+)?%?', c) or c in ('', '-', '–', '—') and j < len(years) - 1 for r in cells for j, c in enumerate(r)) or any(sum(c[:1].isdigit() for c in r) < 2 for r in cells):
-        return None
+    if not year_data.valid_years(years):
+        return invalid
     units = []
     for n, r in zip(names, cells):
-        got = [c for c in r if c[:1].isdigit()]
-        if 0 < sum('%' in c for c in got) < len(got):
-            return None
-        units.append(column_unit(n, got) or (re.search(r'[(（]\s*([^()（）\d][^()（）]{0,9})\s*[)）]\s*$', n) or [None, ''])[1])
-    if len(names) < 4 and (len(set(units)) == 1 or '' in units):
+        got = [c for c in r if c not in year_data.EMPTY]
+        if len(got) < 2 or r[-1] in year_data.EMPTY or not all(year_data.CELL.fullmatch(c) for c in got):
+            return invalid
+        percent = sum(c.endswith('%') for c in got)
+        if 0 < percent < len(got):
+            return invalid
+        unit = column_unit(n, got) or (re.search(r'[(（]\s*([^()（）\d][^()（）]{0,9})\s*[)）]\s*$', n) or [None, ''])[1]
+        if percent and unit not in ('%', '퍼센트'):
+            return invalid
+        units.append(unit)
+    if len(names) < 4 and (len({w.replace(' ', '') for w in units}) == 1 or '' in units):
         return None
     if set(units) == {'%'} and all(99 <= sum(number(r[j]) for r in cells if r[j][:1].isdigit()) <= 101 for j in range(len(years))):
         return None                                           # 다 더해 100% 면 몫의 변화(누적 막대)
@@ -1835,7 +1844,9 @@ def plan_unit(u, part):
             if re.search(r'역할|담당|주체|누가|수행', hdr[0]) and 3 <= ncol <= 8 and 2 <= len(body) <= 5 and sum(1 for c in cells if c in ('', '-', '—')) >= len(cells) * .25 and max(map(len, cells)) <= 18:
                 return 'infographic', dict(base, layout='infographic', type='lanes', title=title, cols=hdr[1:],
                                            rows=[{'name': short(r[0], 10), 'cells': {j: c.strip() for j, c in enumerate(r[1:], 1) if c.strip() not in ('', '-', '—')}} for r in body], notes=notes), '역할 × 단계 표 → 인포그래픽 lanes'
-            board = year_board(hdr, body)
+            board = year_board(hdr, body, invalid=False)
+            if board is False:                       # 연도·단위·숫자에 문제가 있으면 차트로 다시 해석하지 않는다
+                numeric = []
             if board:
                 return 'stats', dict(base, layout='stats', title=title, **board, **({'note': below} if below else {}), notes=notes), '지표별 여러 해 실적 표 → 연도별 실적판(stats years)'
             tail_ = 1 if ncol > 3 and re.search(r'비고|담당|내용|부서', hdr[-1]) else 0
