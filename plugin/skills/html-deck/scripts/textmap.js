@@ -71,7 +71,18 @@ exports.read = () => {
         return { fill: over(bgOf(d), base), align: /end|right/.test(c.justifyContent) ? 'right' : /start|left/.test(c.justifyContent) ? 'left' : 'center', l: parseFloat(c.paddingLeft), r: parseFloat(c.paddingRight), ok: ok ? hex(css(ok).stroke).rgb : null }; })) });
     el.setAttribute('data-tmx', '');
   });
+  /* 문장 속 사진이 있으면 줄마다, 사진 앞뒤로 글 상자를 나눈다: 받는 쪽 글꼴이 달라도 글이 사진을 덮지 않는다 */
+  const parts = [];
   boxes.forEach((words, block) => {
+    if (!block.querySelector('.tok.pic')) return parts.push([words, block]);
+    let q = null;
+    words.forEach(w => {
+      const p = q && q[q.length - 1];
+      if (p && p.look === w.look && w.l >= p.r - 3 && w.y < p.y + p.h && w.y + w.h > p.y && w.l - p.r < w.look.size) q.push(w);
+      else parts.push([q = [w], block]);
+    });
+  });
+  parts.forEach(([words, block]) => {
     if (!words.length) return;
     const lines = [];
     words.forEach(w => {

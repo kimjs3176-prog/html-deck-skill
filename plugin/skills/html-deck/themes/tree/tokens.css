@@ -9,3 +9,5 @@ html[data-theme=tree] .ig-stairs .sl{filter:drop-shadow(0 0 4px rgba(10,8,8,.8))
 .L-ending{background:linear-gradient(90deg,rgba(2,4,9,.66),rgba(2,4,9,.5) 48%,transparent 74%)}
 /* 맺음 장 없이 끝나는 덱: 마지막 장의 밝은 노을이 본문 글을 방해하지 않게 */
 html[data-theme=tree] .slide:last-of-type:not(:first-of-type):not(.L-ending):not(.L-cover){background:rgba(2,4,9,.6)}
+/* 여러 해 실적판: 나무 위에 놓이므로 칸마다 바탕을 깐다 */
+html[data-theme=tree] .nums.yrs .numi{background:var(--card);border:1px solid var(--card-line);border-radius:var(--radius);padding:22px 28px 20px}

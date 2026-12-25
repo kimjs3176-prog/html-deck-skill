@@ -1,0 +1,34 @@
+# 예시 원고 — 여러 해 성과 보고: 실적판(stats + years), 문장 속 사진. 글과 숫자는 모두 자리 표시입니다.
+title: 다섯 해 성과 보고
+theme: classic
+footer: 기관명 · 부서
+slides:
+  - layout: cover
+    kicker: 성과 보고
+    title: "다섯 해의 기록,\n==한 장의 흐름=="
+    who: [발표자, 부서]
+  - layout: statement
+    label: 우리가 하는 일
+    text: "연구실의 ((assets/photo_1.jpg 실험실))기술을 찾아 현장 ((assets/photo_2.jpg 농장))에 맞게 다듬고, 바로 쓰도록 ==끝까지 함께== 합니다"
+  - layout: stats
+    kicker: 한눈에 보기
+    title: 여섯 지표가 ==해마다== 걸어온 길
+    years: [2021, 2022, 2023, 2024, 2025]
+    items:
+      - {label: 기술이전 계약, unit: 건, trend: [120, 138, 151, 176, 204], delta: "+15.9%"}
+      - {label: 기술료 수입, unit: 억원, trend: [8.2, 9.1, 11.4, "12.0", 15.3], delta: "+27.5%"}
+      - {label: 이전받은 기업, unit: 곳, trend: [96, 110, 121, 140, 163]}
+      - {label: 사업화 성공률, unit: "%", trend: [31, 33, 36, 35, 41]}
+      - {label: 특허 출원, unit: 건, trend: ["-", 45, 52, 61, 58], delta: "-4.9%"}
+      - {label: 상담, unit: 건, trend: [1240, 1410, 1680, 2010, 2356]}
+    note: 자리 표시 숫자입니다. 출처와 기준을 여기에 적습니다
+  - layout: stats
+    title: 그중 ==세 가지==를 크게
+    years: [2022, 2023, 2024, 2025]
+    items:
+      - {label: 기술이전 계약, unit: 건, trend: [138, 151, 176, 204]}
+      - {label: 기술료 수입, unit: 억원, trend: [9.1, 11.4, "12.0", 15.3]}
+      - {label: 사업화 성공률, unit: "%", trend: [33, 36, 35, 41]}
+  - layout: ending
+    title: 감사합니다
+    lead: 연락처를 적습니다

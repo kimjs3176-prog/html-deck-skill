@@ -16,3 +16,5 @@ html[data-hover=full] #tl .crown{translate:calc(var(--px,0) * 14px) 0}
 
 .L-ending .fine{color:var(--ink)}
 .L-ending .thanks{color:var(--ink);text-shadow:0 2px 18px rgba(0,0,0,.55)}
+/* 여러 해 실적판: 나무 위에 놓이므로 칸마다 바탕을 깐다 */
+html[data-theme=treelite] .nums.yrs .numi{background:var(--card);border:1px solid var(--card-line);border-radius:var(--radius);padding:22px 28px 20px}
