@@ -182,6 +182,25 @@ html.nomenu #hud { display: none; }
 :where(.nums.low) :where(.numi) { border-top: 3px solid var(--line2); padding-top: 46px; }
 :where(.nums.low) .k { font-size: 38px; margin-top: 30px; }
 .nums.low .d { font-size: 28px; }
+/* 여러 해 실적판(years): 칸마다 이름 → 지금 값 → 연도별 막대 */
+.nums.yrs.yrs.yrs { gap: 30px 34px; margin-top: 44px; }
+.nums.yrs.yrs.yrs .numi { display: flex; flex-direction: column; text-align: left; }
+.nums.yrs.yrs.yrs .numi .k { order: 0; margin: 0; font-size: 28px; }
+.nums.yrs.yrs.yrs .numi .yv { display: flex; align-items: baseline; gap: 18px; margin-top: 8px; }
+.nums.yrs.yrs.yrs .numi .v { flex: 0 1 auto; min-width: 0; font-size: 76px; }
+.nums.yrs.yrs.yrs.r1 .numi .v { font-size: 104px; }
+.nums.yrs.yrs.yrs .numi .delta { margin: 0; flex: none; align-self: center; font-size: 22px; }
+.nums.yrs.yrs.yrs .numi .d { font-size: 22px; margin-top: 4px; color: var(--ink2); }
+:where(.nums.yrs) :where(.numi) { border-top: 2px solid var(--line2); padding-top: 22px; }
+.yb { display: flex; gap: 8px; margin-top: auto; padding-top: 30px; }
+.yc { flex: 1 1 0; min-width: 0; text-align: center; }
+.yh { position: relative; display: flex; flex-direction: column; justify-content: flex-end; height: 92px; border-bottom: 2px solid var(--line2); }
+.r1 .yh { height: 230px; }
+.yh i { display: block; flex: none; background: color-mix(in srgb, var(--ac1) 36%, transparent); border-radius: min(var(--radius, 6px), 6px) min(var(--radius, 6px), 6px) 0 0; }
+.yc:last-child .yh i { background: var(--ac1); }
+.yh em { flex: none; align-self: center; font-style: normal; font-size: 20px; line-height: 1.3; font-weight: 700; color: var(--ink2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.yc > b { display: block; margin-top: 8px; font-size: 20px; line-height: 1.2; font-weight: 600; color: var(--ink2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.yc:last-child > b { color: var(--ink); font-weight: 800; }
 /* 값이 긴 숫자 셋 이상: 왼쪽 이름표, 오른쪽 값의 목록 */
 .nums.list { grid-template-columns: minmax(0, 1fr); gap: 22px; }
 .nums.list .numi { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); grid-template-rows: 1fr auto auto auto 1fr; column-gap: 40px; text-align: left; position: relative; padding-top: 24px; padding-bottom: 24px; }
@@ -853,6 +872,9 @@ html[data-theme] .slide.slide.slide.slide.slide .tok b { color: inherit; -webkit
 html.flat-tok[data-theme] .slide.slide.slide.slide.slide .tok { display: inline; background: none; color: var(--ac1); padding: 0; margin: 0; font-size: 1em; vertical-align: baseline; }
 html.flat-tok .tok svg { display: none; }
 .stmt.l:has(.tok) { line-height: 1.36; }
+/* 문장 속 작은 사진 ((사진.jpg)) */
+html[data-theme] .slide.slide.slide.slide.slide .tok.pic { display: inline-block; background: none; width: 1.9em; height: 1.02em; padding: 0; margin: 0 .1em; vertical-align: -.16em; overflow: hidden; border-radius: min(var(--radius, 16px), .3em); font-size: 1em; }
+.tok.pic img { display: block; width: 100%; height: 100%; object-fit: cover; }
 
 /* ---------- 배경을 지운 사진 (front): 제목 글자 앞에 선다 ---------- */
 .frontpic { position: absolute; bottom: 0; height: 90%; z-index: 1; pointer-events: none; }

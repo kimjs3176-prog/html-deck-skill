@@ -38,6 +38,7 @@
 |---|---|
 | 아주 중요한 숫자 하나 | `big` (300px 숫자가 세어 올라감) |
 | 숫자 2~4개 나란히 | `stats` (막대 `meter` 곁들이기) |
+| 지표 2~6개의 여러 해 실적(단위가 제각각) | `stats` + `years` (칸마다 지금 값과 연도별 막대) |
 | "10명 중 7명", "100곳 중 38곳" | `infographic type: ratio` (픽토그램) |
 | 목표 대비 달성률, 백분율 2~4개 | `infographic type: rings` |
 | 단계마다 줄어드는 수(참석→상담→계약) | `infographic type: funnel` |

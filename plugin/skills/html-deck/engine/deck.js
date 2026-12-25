@@ -161,6 +161,8 @@
     },
     /* 막대 채우기 */
     bar: (tl, el, t) => { tl.set(el, { autoAlpha: 1 }, t); return tl.fromTo(el, { scaleX: 0, transformOrigin: '0 50%' }, { scaleX: +(el.dataset.v || 1), duration: MO.slow, ease: MO.enter }, t); },
+    /* 연도별 막대: 첫해부터 차례로 바닥에서 자란다 */
+    bars: (tl, el, t) => { tl.set(el, { autoAlpha: 1 }, t); return tl.fromTo($$('.yh i', el), { scaleY: 0, transformOrigin: '50% 100%' }, { scaleY: 1, duration: MO.base, ease: MO.enter, stagger: .06 }, t); },
     /* 가운데(또는 data-o 기준)에서 양옆으로 자라는 막대 — 깔때기·맞대기 */
     grow: (tl, el, t) => { tl.set(el, { autoAlpha: 1 }, t); return tl.fromTo(el, { scaleX: 0, transformOrigin: el.dataset.o || '50% 50%' }, { scaleX: 1, duration: MO.slow, ease: MO.enter }, t); },
     /* 원형 진행 고리: <circle data-v="0.72"> 를 0에서 그 비율까지 */
@@ -493,6 +495,7 @@
     if (k < 1) vs.map(v => parseFloat(getComputedStyle(v).fontSize)).forEach((f, j) => { vs[j].style.fontSize = Math.max(34, Math.floor(f * k)) + 'px'; });
     /* 숫자가 작아진 만큼 윗줄을 긋고 이름표를 키워 장이 비어 보이지 않게 */
     const box = vs[0].closest('.nums');
+    if (box && box.matches('.yrs')) return;                /* 실적판은 칸의 짜임이 정해져 있다 */
     /* 셋 이상이고 값이 길어('4조 2,000억원') 많이 작아졌으면 옆으로 나누지 않고 한 줄에 하나씩 크게 놓는다 */
     const size = () => Math.min(...vs.map(v => parseFloat(getComputedStyle(v).fontSize)));
     if (box && vs.length > 2 && size() < 96 && vs.some(v => v.textContent.trim().length > 5) && !$('.meter, .spark, .gauge', box)) {

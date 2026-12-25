@@ -41,7 +41,7 @@ python3 "$DECK/scripts/draft.py" 초안.hwpx -o deck.yaml --theme classic   # �
 - 읽는 형식: `.md .txt .docx .hwp .hwpx .odt .pptx .xlsx .csv`(`.pdf`는 pdftotext 있을 때. 제목·목록·표는 되살리지만 차트 값과 사진은 못 읽으니 원래 파일이 있으면 그것을). `.hwp`는 한글 5.0 이상만(암호·배포용·3.0은 `.hwpx`로 저장해 달라고 나온다). 옛 `.doc .ppt .xls`는 LibreOffice가 있으면 알아서 바꿔 읽고, 없으면 새 형식으로 저장해 달라고 안내한다. 기존 PPT를 주면 장마다 제목·글머리·표·차트 값·그림·노트를 옮긴다(꾸밈은 버림).
   문서 속 그림은 원고 옆 `<원고>-그림/`에 꺼내 `photos` 장으로 넣는다(로고처럼 작거나 되풀이되는 그림은 뺀다). 보고서 머리표 `Ⅰ. / 1. / 가.`(제목) `□`(요점 = 장 하나) `○`(항목) `-`(세부)를 알아본다.
   보도자료·안내문은 '보도자료'나 '입주민 여러분께'가 아니라 진짜 제목을 표지로 하고, 관계자의 말은 `quote` 장으로 옮긴다.
-- 판단 규칙: 큰 제목 3개↑ → 목차(부마다 두 장 이상이면 구분 장도) / 연도 목록 → steps / 기존·개선 → compare / 숫자 2~4개 → stats / 숫자 하나 → big /
+- 판단 규칙: 큰 제목 3개↑ → 목차(부마다 두 장 이상이면 구분 장도) / 연도 목록 → steps / 기존·개선 → compare / 숫자 2~4개 → stats / 지표 여럿의 3~8년 실적 → stats `years` / 숫자 하나 → big /
   백분율 여러 개 → 인포그래픽 rings / "N명 중 M명" → 인포그래픽 ratio / 숫자 표 → chart / 그 밖의 표 → table / 계획·과제 → plan / 절차·순서 → steps /
   "2023년 32호, 2024년 58호…"·"급식(82점), 시설(71점)…"처럼 글 속의 값 → chart / "Q. A." → cards(넷 이상에 답이 길면 table) / "접수 → 심사 → 통보" → steps / "문제점과 보완" 짝 → table / "(시설) …" 꼴 갈래 → cards·plan / "할 일 (담당: 누구, 언제까지)" → table /
   "조건: 처리"가 나란히 → 인포그래픽 branch / 역할 × 단계 표(빈칸이 있는) → 인포그래픽 lanes / 달마다 ○표 한 일정표·겹치는 기간 → 인포그래픽 gantt / 총괄과 분과 → 인포그래픽 hierarchy / "A → B"로 바뀐 수·단위가 다른 전후 표·두 줄 표 → 인포그래픽 versus / 항목 2~6 → cards.
@@ -50,7 +50,7 @@ python3 "$DECK/scripts/draft.py" 초안.hwpx -o deck.yaml --theme classic   # �
   (예: "핵심 지표" → "물은 ==38% 덜== 쓰고 수확은 15% 늘었습니다"), 글만 있는 장은 인포그래픽·숫자 장으로 바꾼다.
 
 ## 2. 원고 쓰기 (핵심)
-`references/WRITING.md`(형식·레이아웃별 칸)와 예시 `examples/sample.yaml`(16장), `examples/showcase.yaml`(새 레이아웃·인포그래픽 22장), `examples/motion.yaml`(모션그래픽 기본 템플릿 12장), `examples/maker.yaml`(작성 과정 연출 템플릿 11장), `examples/route.yaml`(길 안내 지도 템플릿 13장, 셋 다 글·숫자만 바꿔 씀)을 읽는다.
+`references/WRITING.md`(형식·레이아웃별 칸)와 예시 `examples/sample.yaml`(16장), `examples/showcase.yaml`(새 레이아웃·인포그래픽 22장), `examples/results.yaml`(여러 해 실적판), `examples/motion.yaml`(모션그래픽 기본 템플릿 12장), `examples/maker.yaml`(작성 과정 연출 템플릿 11장), `examples/route.yaml`(길 안내 지도 템플릿 13장, 셋 다 글·숫자만 바꿔 씀)을 읽는다.
 - **한 장에 메시지 하나.** 제목은 결론을 말하고, 강조할 말은 `==강조==`(그라디언트, classic·editorial은 손글씨 밑줄), 굵게는 `**굵게**`, 줄바꿈은 `\n`.
 - **흐름**: 표지 → (목차) → 문제 → 질문 → 선택·해결 → 결과(숫자·인포그래픽·차트·사진) → 확산 → 앞으로(plan) → 마무리. 흐름 틀은 `references/STRUCTURE.md`.
   성과가 여럿이면 성과마다 `section`으로 나눈다. 글만 있는 장이 이어지지 않게 숫자·인포그래픽·차트·사진 장을 섞는다.

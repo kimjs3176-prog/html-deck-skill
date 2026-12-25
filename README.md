@@ -158,6 +158,8 @@ $ python3 scripts/draft.py examples/draft-sample.md --outline
 | 구분 장 눈금선 | 단원이 2개 이상이면 구분 장 아래에 단원마다 눈금과 이름, 점이 지금 단원으로 옮겨 감 |
 | 짚은 것만 색 채우기 `point:` | 단계·목차·카드·구성도에서 말하는 항목만 색이 차고 나머지는 선 그림. 저절로 하나씩, 누를 때마다, 또는 한 항목만 |
 | 문장 속 알약 `((clock 3시간))` | 핵심 숫자를 아이콘 달린 색 알약으로 |
+| 문장 속 사진 `((사진.jpg))` | 큰 소개 문장 사이에 작은 사진을 끼움 |
+| 여러 해 실적판 `stats` + `years` | 지표 2~6개를 칸마다 지금 값과 연도별 막대로. 초안의 `지표 × 연도` 표는 저절로 이 장이 됨 |
 | 글자 앞에 선 사람·제품 `front:` | 배경을 지운 PNG를 큰 제목 앞에 겹침 |
 | 오프닝·구분·마무리의 한 줄 | 오프닝은 선이 먼저 그어지고 표지 글이 뒤따름. 구분 장은 지나온 부가 점으로 남음. 마지막 장은 선이 끝까지 찬 뒤 제목 밑으로 모여 닫힘 |
 | 테마다운 오프닝과 장 바꿈 | 22개 테마 모두 저마다의 오프닝·장 바꿈·등장을 갖춤 (editorial은 종이 넘기기, stage는 조명과 카메라, tree는 나무 타고 오르기 …). 오프닝은 `intro: false`로 끔 |
@@ -167,6 +169,10 @@ $ python3 scripts/draft.py examples/draft-sample.md --outline
 | 마우스 오버 `full` | light + 카드 3D 기울기·빛 반사 · 커서 조명 · 배경 시차 · 배경이 커서에 반응 (keynote · launch · glass · stage · tree · basic) |
 | 자동 커서 | 마우스 없이도 장의 연출이 끝나면 선의 머리 점 모양 커서가 핵심 항목을 짚음 (`cursor: off`로 끔). 사람이 마우스를 움직이면 바로 양보 |
 | 기준 | 새 테마도 같은 원고·한 장 한 누름·같은 조작·오프라인 한 파일 — `references/THEMES.md` |
+
+여러 해 실적판과 문장 속 사진 — 예시 원고 `examples/results.yaml`
+
+![여러 해 성과 보고 예시](docs/previews/results-classic.jpg)
 
 ## 원고는 이렇게
 
@@ -209,7 +215,7 @@ slides:
 | `big` | 한 장 한 메시지: 아주 큰 숫자 또는 한 문장 |
 | `agenda` | 목차. 지금 다룰 항목만 진하게 할 수 있음 |
 | `cards` `steps` `compare` `plan` | 특장점 카드, 경과 타임라인, 기존 → 개선, 계획 열 |
-| `stats` `chart` `table` | 큰 숫자 + 막대, ECharts 차트, 비교표 |
+| `stats` `chart` `table` | 큰 숫자 + 막대, 여러 해 실적판, ECharts 차트, 비교표 |
 | `infographic` | 위 13종 |
 | `bento` | 크기가 다른 칸 3~7개에 숫자·그래프·글·사진·인용을 섞어 한눈에 |
 | `works` | 작업·실적 목록. 짚은 줄의 사진이 오른쪽에 나타남. `wall: true`면 사진을 가득 깐 벽 |

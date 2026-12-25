@@ -1320,6 +1320,34 @@ def turn_time(hdr, body):
     return [hdr[0]] + [r[0] for r in body], [[re.sub(r'\s*[(（][^()（）]*[)）]\s*$', '', h)] + [r[j] for r in body] for j, h in enumerate(hdr[1:], 1)]
 
 
+def year_board(hdr, body):
+    """지표 × 연도 표 → 실적판 {years, items}. 한 축에 그릴 수 없는 것만: 단위가 서로 다르거나 지표가 넷 이상."""
+    year = re.compile(r"(?:(?:19|20)\d{2}|['’]\d{2})\s*년?$")
+    if all(year.match(h.strip()) for h in hdr[1:]):
+        years, names, cells = hdr[1:], [r[0].strip() for r in body], [[c.strip() for c in r[1:]] for r in body]
+    elif all(year.match(r[0].strip()) for r in body):
+        years, names, cells = [r[0] for r in body], [h.strip() for h in hdr[1:]], [[r[j].strip() for r in body] for j in range(1, len(hdr))]
+    else:
+        return None
+    years = [re.sub(r'\s*년$', '', y.strip()) for y in years]
+    if not 3 <= len(years) <= 8 or not 2 <= len(names) <= 6 or years != sorted(set(years)) or not all(names) or any(TOTAL.match(n) for n in names):
+        return None
+    if not all(re.fullmatch(r'\d[\d,]*(?:\.\d+)?%?', c) or c in ('', '-', '–', '—') and j < len(years) - 1 for r in cells for j, c in enumerate(r)) or any(sum(c[:1].isdigit() for c in r) < 2 for r in cells):
+        return None
+    units = []
+    for n, r in zip(names, cells):
+        got = [c for c in r if c[:1].isdigit()]
+        if 0 < sum('%' in c for c in got) < len(got):
+            return None
+        units.append(column_unit(n, got) or (re.search(r'[(（]\s*([^()（）\d][^()（）]{0,9})\s*[)）]\s*$', n) or [None, ''])[1])
+    if len(names) < 4 and (len(set(units)) == 1 or '' in units):
+        return None
+    if set(units) == {'%'} and all(99 <= sum(number(r[j]) for r in cells if r[j][:1].isdigit()) <= 101 for j in range(len(years))):
+        return None                                           # 다 더해 100% 면 몫의 변화(누적 막대)
+    return {'years': years, 'items': [{k: v for k, v in {'label': re.sub(r'\s*[(（][^()（）]*[)）]\s*$', '', n) or n, 'unit': w, 'trend': [c.replace('%', '') or '-' for c in r]}.items() if v}
+                                      for n, w, r in zip(names, units, cells)]}
+
+
 def year_series(texts):
     """'2023년 32호, 2024년 58호, 2025년 85호' → ([연도], [값], 단위). 한 줄에 있든 항목마다 하나씩 있든."""
     pat = re.compile(r'((?:19|20)\d{2})\s*년?\s*(?:에는|에|은|는|[:：(])?\s*(\d[\d,]*(?:\.\d+)?)\s*' + UNIT + r'(?![A-Za-z])\s*[)）]?')
@@ -1807,6 +1835,9 @@ def plan_unit(u, part):
             if re.search(r'역할|담당|주체|누가|수행', hdr[0]) and 3 <= ncol <= 8 and 2 <= len(body) <= 5 and sum(1 for c in cells if c in ('', '-', '—')) >= len(cells) * .25 and max(map(len, cells)) <= 18:
                 return 'infographic', dict(base, layout='infographic', type='lanes', title=title, cols=hdr[1:],
                                            rows=[{'name': short(r[0], 10), 'cells': {j: c.strip() for j, c in enumerate(r[1:], 1) if c.strip() not in ('', '-', '—')}} for r in body], notes=notes), '역할 × 단계 표 → 인포그래픽 lanes'
+            board = year_board(hdr, body)
+            if board:
+                return 'stats', dict(base, layout='stats', title=title, **board, **({'note': below} if below else {}), notes=notes), '지표별 여러 해 실적 표 → 연도별 실적판(stats years)'
             tail_ = 1 if ncol > 3 and re.search(r'비고|담당|내용|부서', hdr[-1]) else 0
             tcols, marks = hdr[1:ncol - tail_], [r[1:ncol - tail_] for r in body]
             if 3 <= len(tcols) <= 12 and len(body) <= 8 and all(TIMECOL.match(h.strip()) for h in tcols) and all(MARK.match(c) for r in marks for c in r) and all(mark_runs(r) for r in marks):

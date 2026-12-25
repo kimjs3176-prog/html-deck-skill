@@ -56,10 +56,15 @@ def plain_text(s):
 
 
 PILL = re.compile(r'\(\((.+?)\)\)')
+PICT = re.compile(r'(.+?\.(?:jpe?g|png|webp|gif|svg))(?:\s+(.+))?$', re.I)
 
 
 def _pill(m):
     """((아이콘 글)) → 문장 속 색 알약. 첫 낱말이 아이콘 이름이면 아이콘을 앞에 단다."""
+    pic = PICT.match(m.group(1).strip().replace('\u00a0', ' '))
+    if pic:                                    # ((사진.jpg 설명)) → 문장 속 작은 사진. 파일은 inline_pics 가 넣는다
+        alt = re.sub(r'<[^>]+>', '', pic.group(2) or '').replace('"', '&quot;')
+        return f'<span class="nw"><span class="tok pic"><img data-pic="{pic.group(1).replace(chr(34), "&quot;")}" alt="{alt}"></span>{m.group(2)}</span>'
     a, _, b = m.group(1).strip().replace('\u00a0', ' ').partition(' ')
     ico = b and (a in ICONS or a.lower() in ICONS or a.lower() in ICON_AKA)
     txt = (b if ico else m.group(1)).strip().replace(' ', '\u00a0')
@@ -69,7 +74,7 @@ def _pill(m):
 def unmark(s, br=''):
     """화면 표시용 기호(**굵게** ==강조== ((알약)) 줄바꿈)를 뺀 글."""
     s = PILL.sub(lambda m: re.sub(r'<svg.*?</svg>|<[^>]+>', '', _pill(re.match(r'\(\((.+?)\)\)()', m.group(0)))).replace('\u00a0', ' '), str(s or ''))
-    return re.sub(r'\*\*|==', '', s).replace('\n', br)
+    return re.sub(r'(?<=\S) {2,}(?=\S)', ' ', re.sub(r'\*\*|==', '', s)).strip(' ').replace('\n', br)
 
 
 def rt(s, keep=True):
@@ -227,7 +232,7 @@ def icon(name):
 
 
 # ---------------------------------------------------------------- 사진
-def image_data(src, base, warn, trim=False):
+def image_data(src, base, warn, trim=False, side=1600):
     """사진 → data URL. 회전(EXIF) 바로잡고 긴 변 1600px로 줄여 JPEG로."""
     if not src:
         return None
@@ -244,7 +249,7 @@ def image_data(src, base, warn, trim=False):
     try:
         from PIL import Image, ImageOps
         im = ImageOps.exif_transpose(Image.open(p))
-        im.thumbnail((1600, 1600))
+        im.thumbnail((side, side))
         buf = io.BytesIO()
         if trim and im.mode in ('RGBA', 'LA'):                      # 둘레의 투명한 여백을 잘라 자리를 정확히 잡는다
             im = im.crop(im.getchannel('A').getbbox())
@@ -256,6 +261,14 @@ def image_data(src, base, warn, trim=False):
     except ImportError:
         mime = {'.png': 'image/png', '.webp': 'image/webp', '.gif': 'image/gif'}.get(ext, 'image/jpeg')
         return f'data:{mime};base64,' + base64.b64encode(read(p, 'rb')).decode()
+
+
+def inline_pics(h, c):
+    """문장 속 사진 자리(data-pic)에 파일을 넣는다. 없는 사진은 자리째 뺀다(문장은 그대로 읽힌다)."""
+    def put(m):
+        d = image_data(html.unescape(m.group(1)), c.base, c.warn, side=520)
+        return f'<span class="tok pic"><img src="{d}" alt="{m.group(2)}"></span>' if d else ''
+    return re.sub(r'<span class="tok pic"><img data-pic="([^"]*)" alt="([^"]*)"></span>', put, h)
 
 
 # ---------------------------------------------------------------- 레이아웃
@@ -621,8 +634,51 @@ def mini(x):
     return ''
 
 
+def year_bars(x, years):
+    """연도별 막대: 0에서 시작하는 막대, 첫해 값과 연도, 마지막 해는 강조색. 빈 해(-)는 막대 없이."""
+    tr, name = x.get('trend'), x.get('label') or ''
+    if not isinstance(tr, list) or len(tr) != len(years):
+        raise DeckError(f'stats: "{name}" 의 trend 는 years 와 같은 {len(years)}개여야 합니다')
+    v = [None if a is None or str(a).strip() in ('', '-', '–', '—') else _parse_float(a, f'stats: "{name}" 의 trend 에는 숫자만') for a in tr]
+    if any(a is not None and a < 0 for a in v):
+        raise DeckError(f'stats: "{name}" 에 음수가 있습니다 — 음수가 있는 값은 chart(line)로')
+    top, first = max([a for a in v if a is not None] or [0]), next((j for j, a in enumerate(v) if a is not None), None)
+    if first is None:
+        raise DeckError(f'stats: "{name}" 의 trend 가 모두 비어 있습니다')
+    say = lambda j: '–' if v[j] is None else attr(tr[j] if isinstance(tr[j], str) else f'{tr[j]:,}')   # noqa: E731
+    cols = ''.join(f'<span class="yc"><span class="yh">{f"<em>{say(j)}</em>" if a is None or j == first and j < len(v) - 1 else ""}'
+                   f'<i style="height:{0 if a is None or not top else max(round(a / top * 100, 1), 2 if a else 0)}%"></i></span><b>{rt(y, False)}</b></span>'
+                   for j, (a, y) in enumerate(zip(v, years)))
+    text = ', '.join(f'{y} {say(j)}' for j, y in enumerate(years))
+    return f'<div class="yb" role="img" aria-label="{attr(plain_text(name))}: {attr(html.unescape(text))}" data-a="bars" data-step="1">{cols}</div>'
+
+
+def L_years(s, it, c):
+    """여러 해 실적판: 지표 2~6개를 칸마다 '지금 값 + 연도별 막대'로."""
+    years = s.get('years')
+    if not isinstance(years, list) or not 3 <= len(years) <= 8:
+        raise DeckError('stats: years 는 연도 3~8개의 목록 (예: [2022, 2023, 2024, 2025])')
+    if not 2 <= len(it) <= 6:
+        raise DeckError('stats: years 를 쓰면 숫자는 2~6개')
+    body = ''
+    for x in it:
+        bars = year_bars(x, years)
+        if x.get('value') in (None, ''):                      # 안 적으면 마지막 해의 값
+            last = x['trend'][-1]
+            if last is None or str(last).strip() in ('', '-', '–', '—'):
+                raise DeckError(f'stats: "{x.get("label") or ""}" 의 마지막 해가 비어 있어 value 를 적어야 합니다')
+            x['value'] = last if isinstance(last, str) else f'{last:,}'
+        mc, mh = more(x)
+        body += (f'<div class="numi{mc}"{A("up", 1)}><div class="k">{rt(x.get("label"))}</div><div class="yv">{stat_value(x)}{delta(x)}</div>'
+                 + (f'<div class="d">{rt(x.get("desc"))}</div>' if x.get('desc') else '') + bars + mh + '</div>')
+    n = len(it)
+    return f'<div class="nums yrs r{1 if n < 4 else 2}" style="--n:{ {2: 2, 3: 3, 4: 2}.get(n, 3)}">{body}</div>'
+
+
 def L_stats(s, c):
     it = s.get('items') or []
+    if s.get('years') is not None:
+        return head(s) + bd(L_years(s, it, c).replace('data-a="count"', 'data-a="count" data-step="1"')) + note(s, 2)
     if not 1 <= len(it) <= 4:
         raise DeckError('stats: 숫자는 1~4개')
     body = ''
@@ -1755,7 +1811,7 @@ def build(deck_path, out_path=None, theme=None, warn=print, minimal_font=True, t
         if isinstance(s.get('building'), dict):
             s['building'] = dict(s['building'])                   # 건물 값은 3D 엔진이 읽는다
         try:
-            inner = RENDER[lay](s, c)
+            inner = inline_pics(RENDER[lay](s, c), c)
             pic = back_photo(s, c) if lay in ON_PHOTO and s.get('photo') else ''
             if lay in ('cover', 'section') and s.get('front'):
                 inner += front_photo(s, c, i)
