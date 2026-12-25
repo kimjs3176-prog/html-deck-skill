@@ -27,7 +27,7 @@ def test_bars_start_at_zero_and_value_is_last(tmp_path):
     bars = re.findall(r'class="yb".*?</div>', h, re.S)
     assert re.findall(r'height:([\d.]+)%', bars[0]) == ['25.0', '50.0', '100.0']
     assert 'data-to="200.0"' in h and '>1,200</span>' in h
-    assert 'aria-label="계약: 2023 50, 2024 100, 2025 200"' in h
+    assert 'aria-label="계약: 2023 50건, 2024 100건, 2025 200건"' in h
 
 
 def test_empty_year_has_no_bar(tmp_path):
