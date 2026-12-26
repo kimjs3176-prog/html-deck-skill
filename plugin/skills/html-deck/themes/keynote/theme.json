@@ -1,6 +1,7 @@
 {
  "label": "키노트 스타일",
  "dark": 1,
+ "cover": {"layout": "center", "motion": "focus"},
  "lib": [
   "motion"
  ],

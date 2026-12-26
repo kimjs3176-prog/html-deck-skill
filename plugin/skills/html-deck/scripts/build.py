@@ -327,6 +327,31 @@ def note(s, step):
     return f'<p class="note"{A("up", step)}>{rt(s["note"])}</p>' if s.get('note') else ''
 
 
+# 표지 짜임(배치)과 제목이 등장하는 방식. 기본은 테마의 theme.json "cover": {"layout", "motion", "fixed"} 가 정한다.
+COVERS = ('side', 'center', 'floor', 'cross', 'column', 'frame')
+COVER_MOTIONS = ('lines', 'focus', 'gather', 'words', 'cross', 'wipe', 'scan')
+
+
+def cover_plan(s, spec, theme, warn, i):
+    """이 표지에 쓸 (짜임, 등장 방식). fixed 테마는 배경 그림이 제자리를 가지므로 짜임을 바꾸지 않는다."""
+    base, motion = spec.get('layout', 'side'), s.get('cover_motion') or spec.get('motion', 'lines')
+    lay = s.get('cover') or base
+    if lay not in COVERS:
+        raise DeckError(f'cover 는 {", ".join(COVERS)} 중 하나')
+    if motion not in COVER_MOTIONS:
+        raise DeckError(f'cover_motion 은 {", ".join(COVER_MOTIONS)} 중 하나')
+    if spec.get('fixed') and lay != base:
+        warn(f'{i}장: {theme} 테마는 표지 그림의 자리가 정해져 있어 cover: {lay} 를 쓰지 않았습니다')
+        lay = base
+    if lay != 'center' and (s.get('photo') or s.get('front') or s.get('wide')):
+        lay = 'side'                                    # 사진·인물은 왼쪽 글을 전제로 어둡게 깔린다
+    if lay == 'cross' and not re.search(r'\S\s*\n\s*\S', plain_text(s.get('title') or '')):
+        lay = 'floor'                                   # 엇갈릴 둘째 줄이 없다
+    if motion == 'cross' and lay != 'cross':
+        motion = 'wipe'
+    return lay, motion
+
+
 def L_cover(s, c):
     who = s.get('who') or []
     if isinstance(who, str):
@@ -347,7 +372,13 @@ def L_cover(s, c):
     en = f'<p class="en"{A("fade")}>{rt(s["en"], False)}</p>' if s.get('en') else ''
     plain = unmark(s.get('title'))
     short = ' short' if 0 < len(plain) <= 6 else ''
-    return f'{k}<h1 class="title xl{short}"{A("lines")} data-text="{attr(plain)}">{rt(s.get("title"))}</h1>{en}{w}{lead}{ring}'
+    lay, motion = getattr(c, 'cover', None) or ('side', 'lines')
+    title = rt(s.get('title'))
+    if lay == 'cross':
+        title = ''.join(f'<span class="ln">{x}</span>' for x in title.split('<br>'))
+    rule = f'<i class="cv-rule"{A("rule-y", 0, None, 0)}></i>' if lay == 'column' else ''
+    fx = '' if motion == 'lines' else 'cv-' + motion
+    return f'{k}{rule}<h1 class="title xl{short}"{A("lines", fx=fx or None)} data-text="{attr(plain)}">{title}</h1>{en}{w}{lead}{ring}'
 
 
 def L_section(s, c):
@@ -1853,6 +1884,10 @@ def build(deck_path, out_path=None, theme=None, warn=print, minimal_font=True, t
         if isinstance(s.get('building'), dict):
             s['building'] = dict(s['building'])                   # 건물 값은 3D 엔진이 읽는다
         try:
+            cov = ''
+            if lay == 'cover':
+                c.cover = cover_plan(s, T.get('cover') or {}, theme, warn, i)
+                cov = f' data-cover="{c.cover[0]}"'
             inner = inline_pics(RENDER[lay](s, c), c)
             pic = back_photo(s, c) if lay in ON_PHOTO and s.get('photo') else ''
             if lay in ('cover', 'section') and s.get('front'):
@@ -1873,7 +1908,7 @@ def build(deck_path, out_path=None, theme=None, warn=print, minimal_font=True, t
         NO_ICON.clear()
         for w in unused(s):
             warn(f'{i}장({lay}) {w}')
-        secs.append(f'<section class="slide L-{lay}{" on-pic" if pic else ""}{" has-front" if "frontpic" in inner else ""}{wide}{pt}" data-layout="{lay}"{pta} data-title="{attr(title[:40])}" data-notes="{attr(notes)}">{pic}{inner}</section>')
+        secs.append(f'<section class="slide L-{lay}{" on-pic" if pic else ""}{" has-front" if "frontpic" in inner else ""}{wide}{pt}" data-layout="{lay}"{cov}{pta} data-title="{attr(title[:40])}" data-notes="{attr(notes)}">{pic}{inner}</section>')
     # 화면에 쓰인 글자 → 폰트 줄이기 (footer·HUD 고정 문구 포함)
     visible = re.sub(r'<[^>]+>', ' ', ''.join(secs)) + html.unescape(''.join(secs)) + str(D.get('footer') or '') + ('빠른 이동메모 없음' if LANG[0] == 'ko' else 'Go to slideNo notesUnit:Rotate for a larger viewSwipe to move')
     font, did = subset_font(os.path.join(VENDOR, 'PretendardVariable.woff2'), visible) if minimal_font else (read(os.path.join(VENDOR, 'PretendardVariable.woff2'), 'rb'), False)

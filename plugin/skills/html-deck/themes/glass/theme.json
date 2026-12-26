@@ -1,6 +1,7 @@
 {
  "label": "인터랙티브 글래스",
  "dark": 1,
+ "cover": {"layout": "floor", "motion": "focus"},
  "hover": "full",
  "canvas": "<div id=\"gl\" class=\"bg-layer\"><i class=\"b b1\"></i><i class=\"b b2\"></i><i class=\"b b3\"></i><i class=\"b b4\"></i><i class=\"grid\"></i><i class=\"grain\"></i></div>",
  "desc": "깊은 남색 무대에 색 빛 덩어리가 커서를 따라 흐르고, 커서 주변에만 격자가 드러납니다. 유리 카드는 마우스를 올리면 3D로 기울며 빛이 반사되고, 나머지는 물러납니다. 직접 마우스로 짚어 가며 설명하는 발표, 시연·전시·웹 공유."

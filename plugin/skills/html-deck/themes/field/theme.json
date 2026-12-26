@@ -1,6 +1,7 @@
 {
  "label": "데이터 들판 (3D)",
  "dark": 1,
+ "cover": {"layout": "frame", "motion": "words"},
  "hover": "full",
  "three": true,
  "js": [

@@ -1,6 +1,7 @@
 {
  "label": "데이터 대시보드",
  "dark": 1,
+ "cover": {"layout": "frame", "motion": "scan"},
  "hover": "full",
  "canvas": "<div id=\"dt\" class=\"bg-layer\"><canvas></canvas><i class=\"vig\"></i><div class=\"hud\"><span class=\"l\"></span><span class=\"r\"></span></div><i class=\"br b1\"></i><i class=\"br b2\"></i><i class=\"br b3\"></i><i class=\"br b4\"></i></div>",
  "desc": "짙은 남색 격자 위에 청록·호박색 빛 선, 고정폭 글씨의 색인과 모서리 표식. 표지에는 빛나는 연결망이 돌고, 숫자 카드·흐름·로드맵이 계기판처럼 켜집니다. 데이터·AI·플랫폼·기술 구조 발표에 맞습니다."

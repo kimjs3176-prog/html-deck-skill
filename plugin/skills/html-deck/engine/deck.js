@@ -206,6 +206,56 @@
       return tl;
     },
   };
+  /* ---------- 표지 제목 ----------
+     theme.json "cover" 의 motion(또는 원고의 cover_motion)이 고른다. 모두 1.5초 안팎에서 끝나고, 제목 밑 한 줄은 그대로 이어진다. */
+  function pieces(el, type) {
+    if (!window.SplitText || el._split === false) return null;
+    if (!el._split) {
+      el._span = inkSpan(el.closest('.slide'), el);          /* 옆으로 흩어지기 전의 글자 폭 — 밑줄이 이 자리에 선다 */
+      const whole = spoken(el);
+      try {
+        el._split = SplitText.create(el, { type: type === 'chars' ? 'words,chars' : 'words', wordsClass: 'cw', charsClass: 'sc', reduceWhiteSpace: false });
+        if (el.hasAttribute('aria-label')) el.setAttribute('aria-label', whole);
+      } catch (e) { el._split = false; return null; }
+      const all = el._split[type];
+      $$('.hl', el).forEach(h => gradChars(h, all.filter(p => h.contains(p))));
+    }
+    return el._split[type];
+  }
+  Object.assign(A, {
+    'rule-y': (tl, el, t) => { tl.set(el, { autoAlpha: 1 }, t); return tl.fromTo(el, { scaleY: 0, transformOrigin: '50% 0%' }, { scaleY: 1, duration: MO.slow, ease: MO.draw }, t); },
+    /* 초점: 흐린 글자가 제자리에서 또렷해짐 */
+    'cv-focus': (tl, el, t) => (el._span = el._span || inkSpan(el.closest('.slide'), el), tl).fromTo(el, { autoAlpha: 0, scale: 1.05, filter: 'blur(22px)' }, { autoAlpha: 1, scale: 1, filter: 'blur(0px)', duration: MO.long, ease: MO.enter, clearProps: 'filter' }, t),
+    /* 모임: 벌어져 있던 글자가 가운데로 모여 낱말이 됨 */
+    'cv-gather': (tl, el, t) => {
+      const c = pieces(el, 'chars'); if (!c) return A.lines(tl, el, t);
+      const R = el.getBoundingClientRect(), k = R.width / el.offsetWidth || 1, mid = R.left + R.width / 2;
+      const off = c.map(e => { const r = e.getBoundingClientRect(); return Math.max(-260, Math.min(260, ((r.left + r.width / 2 - mid) / k) * .32)); });
+      tl.set(el, { autoAlpha: 1 }, t);
+      return tl.fromTo(c, { autoAlpha: 0, x: j => off[j] }, { autoAlpha: 1, x: 0, duration: MO.long, ease: MO.settle }, t);
+    },
+    /* 낱말: 읽는 차례대로 하나씩 올라섬 */
+    'cv-words': (tl, el, t) => {
+      const w = pieces(el, 'words'); if (!w) return A.lines(tl, el, t);
+      tl.set(el, { autoAlpha: 1 }, t);
+      return tl.fromTo(w, { autoAlpha: 0, y: 72 }, { autoAlpha: 1, y: 0, duration: MO.base, ease: MO.settle, stagger: { amount: Math.min(.8, .13 * w.length) } }, t);
+    },
+    /* 엇갈림: 첫 줄은 왼쪽, 다음 줄은 오른쪽에서 들어와 제자리에 */
+    'cv-cross': (tl, el, t) => {
+      const l = $$('.ln', el); if (!l.length) return A.lines(tl, el, t);
+      if (!el._span) el._span = inkSpan(el.closest('.slide'), el);
+      tl.set(el, { autoAlpha: 1 }, t);
+      return tl.fromTo(l, { autoAlpha: 0, x: j => j % 2 ? 220 : -220 }, { autoAlpha: 1, x: 0, duration: MO.long, ease: MO.settle, stagger: .14 }, t);
+    },
+    /* 드러남: 밑줄이 그어지는 방향을 따라 왼쪽부터 열림 */
+    'cv-wipe': (tl, el, t) => { tl.set(el, { autoAlpha: 1 }, t); return tl.fromTo(el, { clipPath: 'inset(-10% 100% -14% -2%)' }, { clipPath: 'inset(-10% -4% -14% -2%)', duration: MO.long, ease: MO.draw, clearProps: 'clipPath' }, t); },
+    /* 입력: 글자가 차례로 켜짐 */
+    'cv-scan': (tl, el, t) => {
+      const c = pieces(el, 'chars'); if (!c) return A.lines(tl, el, t);
+      tl.set(el, { autoAlpha: 1 }, t);
+      return tl.fromTo(c, { autoAlpha: 0 }, { autoAlpha: 1, duration: .12, ease: MO.soft, stagger: { amount: Math.min(1.1, .06 * c.length) } }, t);
+    },
+  });
   /* Anime.js가 있으면 선 그리기를 Anime.js로 (스태거 포함) */
   if (window.anime) {
     A.draw = (tl, el, t) => {
@@ -347,6 +397,19 @@
   /* 화면을 채우는 제목(wide)이나 글이 아래까지 내려온 장에서는 겹치므로 제목 밑줄 그대로 */
   const roomy = s => !s.classList.contains('wide') && Array.from(s.querySelectorAll(':scope > :is(.title,.lead)')).every(e => e.offsetTop + e.offsetHeight < 905);
   const ruled = n => !!sig && BG.ruler !== false && !slides[n].querySelector(':scope > .frontpic:not(.f-right)') && CHAP.length > 1 && CHAP.length <= 8 && CHAP.includes(n) && roomy(slides[n]);
+  /* 제목 글자가 실제로 차지한 가로 폭 [왼쪽, 오른쪽] (1920 기준) */
+  function inkSpan(s, t) {
+    const sr = s.getBoundingClientRect(), k = sr.width / 1920 || 1, r = document.createRange();
+    let a = Infinity, b = -Infinity;
+    /* 글자(텍스트 노드)만 잰다 — SplitText 줄 상자는 가로 전체라 빼야 함 */
+    const tw = document.createTreeWalker(t, NodeFilter.SHOW_TEXT);
+    for (let nd = tw.nextNode(); nd; nd = tw.nextNode()) {
+      if (!nd.textContent.trim()) continue;
+      r.selectNodeContents(nd);
+      Array.from(r.getClientRects()).forEach(q => { if (q.width > 1) { a = Math.min(a, q.left); b = Math.max(b, q.right); } });
+    }
+    return isFinite(a) ? [(a - sr.left) / k, (b - sr.left) / k] : null;
+  }
   function sigTarget(n) {
     /* 앞에 선 사진(front)과 겹치지 않게 오른쪽 끝을 사진 앞에서 멈춘다 */
     const fp = slides[n].querySelector(':scope > .frontpic.f-right img'), k0 = stage.getBoundingClientRect(), stop = fp ? Math.min(1770, (fp.getBoundingClientRect().left - k0.left) / (k0.width / 1920 || 1) - 40) : BG.ruler > 0 ? BG.ruler : 1770;
@@ -357,17 +420,9 @@
     const y = t.offsetTop + t.offsetHeight;
     if (!(lay in SIG_OWN)) return { x0: t.offsetLeft, x1: t.offsetLeft + t.offsetWidth, y: y + 2 };
     /* 표지·구분·마무리: 글자가 실제로 차지한 가로 폭 */
-    const sr = s.getBoundingClientRect(), k = sr.width / 1920 || 1, r = document.createRange();
-    let a = Infinity, b = -Infinity;
-    /* 글자(텍스트 노드)만 잰다 — SplitText 줄 상자는 가로 전체라 빼야 함 */
-    const tw = document.createTreeWalker(t, NodeFilter.SHOW_TEXT);
-    for (let nd = tw.nextNode(); nd; nd = tw.nextNode()) {
-      if (!nd.textContent.trim()) continue;
-      r.selectNodeContents(nd);
-      Array.from(r.getClientRects()).forEach(q => { if (q.width > 1) { a = Math.min(a, q.left); b = Math.max(b, q.right); } });
-    }
-    if (!isFinite(a)) return { x0: t.offsetLeft, x1: t.offsetLeft + t.offsetWidth, y: y + 18 };
-    const x0 = (a - sr.left) / k, x1 = (b - sr.left) / k;
+    const sp = t._span || inkSpan(s, t);
+    if (!sp) return { x0: t.offsetLeft, x1: t.offsetLeft + t.offsetWidth, y: y + 18 };
+    const [x0, x1] = sp;
     return { x0, x1: Math.max(x1, x0 + 360), y: y + 18 };
   }
   let sigP = 0;
@@ -468,6 +523,15 @@
       const kids = Array.from(s.children).filter(c => c.offsetHeight && !/absolute|fixed/.test(getComputedStyle(c).position));
       bad = () => Math.min(...kids.map(c => c.offsetTop)) < 56 || Math.max(...kids.map(c => c.offsetTop + c.offsetHeight)) > 1030;
       low = .5;
+      /* 넓게 쓰는 표지 짜임: 원고에서 나눈 줄이 다시 꺾이지 않게 먼저 조금 줄여 본다(안 되면 원래 크기로 두고 꺾는다) */
+      if (s.dataset.cover) {
+        /* 글 자리가 좁은 side 는 한 줄이 두 줄로 꺾이는 것까지는 둔다 */
+        const want = Math.max($$('.ln', t).length, $$('br', t).length + 1) * (s.dataset.cover === 'side' ? 2 : 1), rows = () => Math.round(t.offsetHeight / parseFloat(getComputedStyle(t).lineHeight));
+        let k = 1;
+        while (k > .6 && rows() > want) { k -= .04; size(k); }
+        if (rows() > want) size(1);
+        else if (!bad()) return;
+      }
     } else {
       const want = $$('br', t).length + 1;
       bad = () => { const c = getComputedStyle(t); return Math.round((t.offsetHeight - parseFloat(c.paddingTop) - parseFloat(c.paddingBottom)) / parseFloat(c.lineHeight)) > want; };

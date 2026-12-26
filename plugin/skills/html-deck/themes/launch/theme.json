@@ -1,6 +1,7 @@
 {
  "label": "언팩 스타일 (신제품 공개)",
  "dark": 1,
+ "cover": {"layout": "center", "motion": "gather"},
  "lib": [
   "ogl"
  ],

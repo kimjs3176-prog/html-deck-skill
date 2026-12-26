@@ -6,12 +6,10 @@ html[data-theme=launch] .kicker{color:var(--ac1);letter-spacing:.32em;font-size:
 html[data-theme=launch] .kicker::before{display:none}
 html[data-theme=launch] .title{letter-spacing:-.04em}
 html[data-theme=launch] .title.xl{font-size:140px;line-height:1.02}
-html[data-theme=launch] .L-cover,html[data-theme=launch] .L-ending{align-items:center;text-align:center;padding-left:150px}
-html[data-theme=launch] .L-cover .kicker,html[data-theme=launch] .L-ending .kicker{justify-content:center}
-html[data-theme=launch] .L-cover .who{justify-content:center}
+html[data-theme=launch] .L-ending{align-items:center;text-align:center;padding-left:150px}
+html[data-theme=launch] .L-ending .kicker{justify-content:center}
 html[data-theme=launch] .L-ending .fine{text-align:center}
-html[data-theme=launch] .orb{position:relative;right:auto;top:auto;margin:0 0 30px;width:200px;height:200px;order:-1;filter:drop-shadow(0 0 30px var(--glow2))}
-html[data-theme=launch] .orb b{font-size:62px}
+html[data-theme=launch] .orb{filter:drop-shadow(0 0 30px var(--glow2))}
 html[data-theme=launch] .L-section .no,html[data-theme=launch] .numi .v .hl,html[data-theme=launch] .L-big .v .hl,html[data-theme=launch] .spec .sv .hl{filter:drop-shadow(0 0 34px rgba(130,110,255,.55))}
 html[data-theme=launch] .card.deck{border:1px solid transparent;background:linear-gradient(rgba(14,15,24,.78),rgba(14,15,24,.78)) padding-box,linear-gradient(140deg,rgba(255,255,255,.34),rgba(255,255,255,.05) 38%,rgba(157,124,255,.5)) border-box;backdrop-filter:blur(18px)}
 html[data-theme=launch] .card.deck::before{display:none}

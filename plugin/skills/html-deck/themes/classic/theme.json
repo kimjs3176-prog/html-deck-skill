@@ -1,6 +1,7 @@
 {
  "label": "기본 프레젠테이션",
  "dark": 0,
+ "cover": {"layout": "side", "motion": "wipe", "fixed": true},
  "lib": ["rough"],
  "hover": "light",
  "canvas": "<div id=\"cl\" class=\"bg-layer\"><i class=\"panel\"></i><i class=\"band\"></i><i class=\"top\"></i><div class=\"crumb\"></div><ol class=\"parts\"></ol></div>",

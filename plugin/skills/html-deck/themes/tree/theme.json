@@ -1,6 +1,7 @@
 {
  "label": "한 그루 (3D 나무)",
  "dark": 1,
+ "cover": {"layout": "cross", "motion": "cross"},
  "three": true,
  "js": [
   "tree-world.bundle.js"

@@ -1,6 +1,7 @@
 {
  "label": "길 안내 지도",
  "dark": 0,
+ "cover": {"layout": "side", "motion": "wipe", "fixed": true},
  "hover": "light",
  "fonts": [
   {"file": "fonts/BlackHanSans.woff2", "family": "Black Han Sans", "weight": "400 900"},

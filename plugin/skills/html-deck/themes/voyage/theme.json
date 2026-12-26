@@ -1,6 +1,7 @@
 {
  "label": "행성 항해 (줌 캔버스 · 우주)",
  "dark": 1,
+ "cover": {"layout": "cross", "motion": "cross"},
  "hover": "light",
  "data": ["voyage.js"],
  "js": ["../zoom/bg.js"],

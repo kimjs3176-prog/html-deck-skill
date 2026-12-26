@@ -25,12 +25,11 @@ html[data-theme=glass] .tline .st.hot .dot{background:var(--grad)}
 html[data-theme=glass] .tbl{background:rgba(255,255,255,.05)}
 html[data-theme=glass] .tbl .th .td.hc{background:var(--grad);color:#070A16}
 html[data-theme=glass] .cn{background:rgba(255,255,255,.06)}
-html[data-theme=glass] .L-cover,html[data-theme=glass] .L-ending{align-items:center;text-align:center;padding-left:150px}
-html[data-theme=glass] .L-cover .kicker,html[data-theme=glass] .L-ending .kicker,html[data-theme=glass] .L-cover .who{justify-content:center}
-html[data-theme=glass] .L-cover .lead,html[data-theme=glass] .L-ending .title{margin-left:auto;margin-right:auto}
+html[data-theme=glass] .L-ending{align-items:center;text-align:center;padding-left:150px}
+html[data-theme=glass] .L-ending .kicker{justify-content:center}
+html[data-theme=glass] .L-ending .title{margin-left:auto;margin-right:auto}
 html[data-theme=glass] .L-ending .fine{text-align:center}
 html[data-theme=glass] .title.xl{font-size:132px;line-height:1.04}
-html[data-theme=glass] .orb{position:relative;right:auto;top:auto;margin:0 0 34px;width:190px;height:190px;order:-1;filter:drop-shadow(0 0 30px var(--glow2))}
-html[data-theme=glass] .orb b{font-size:58px}
+html[data-theme=glass] .orb{filter:drop-shadow(0 0 30px var(--glow2))}
 html[data-theme=glass] #bar i{background:var(--grad)}
 html[data-theme=glass] #hvtip{background:rgba(20,24,48,.72);border-color:rgba(255,255,255,.2)}
