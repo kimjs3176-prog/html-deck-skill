@@ -1,6 +1,7 @@
 {
  "label": "3D 무대",
  "dark": 1,
+ "cover": {"layout": "cross", "motion": "cross"},
  "three": true,
  "js": [
   "world.bundle.js"

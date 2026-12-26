@@ -1,6 +1,7 @@
 {
  "label": "라이트 에디토리얼",
  "dark": 0,
+ "cover": {"layout": "floor", "motion": "wipe"},
  "fonts": [
   "serif-korean-700.woff2",
   "serif-latin-700.woff2"

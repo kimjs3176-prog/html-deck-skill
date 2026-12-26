@@ -1,6 +1,7 @@
 {
  "label": "정책 브리핑",
  "dark": 0,
+ "cover": {"layout": "column", "motion": "wipe"},
  "hover": "light",
  "motion": { "tempo": 1.1 },
  "canvas": "<div id=\"bf\" class=\"bg-layer\"><i class=\"paper\"></i><i class=\"corner\"></i><i class=\"fold\"></i><i class=\"rule\"></i><div class=\"tag\"></div></div>",

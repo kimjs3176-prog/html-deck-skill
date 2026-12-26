@@ -1,6 +1,7 @@
 {
  "label": "궤도 (은하)",
  "dark": 1,
+ "cover": {"layout": "side", "motion": "lines", "fixed": true},
  "hover": "full",
  "canvas": "<div id=\"ob\" class=\"bg-layer\"><i class=\"glows\"></i><i class=\"grain\"></i><div class=\"streaks\"><i></i><i></i><i></i></div><div class=\"obring\"><i class=\"glow\"></i><i class=\"rx\"></i></div></div>",
  "desc": "검은 우주에 보라·하늘색 빛이 번지고 가는 빛줄기가 스칩니다. 표지는 가운데 큰 제목 뒤로 빛 고리가 돌며 열리고, 위쪽 단원 메뉴 막대가 지금 어느 단원인지 보여 주며 누르면 그 단원으로 갑니다. 단원 장은 큰 흐린 번호 위에 제목. 서비스·플랫폼 소개, AI 시연, 성과 공유에 맞습니다."

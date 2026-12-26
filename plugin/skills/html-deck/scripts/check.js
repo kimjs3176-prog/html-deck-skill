@@ -60,6 +60,8 @@ const gather = sel => {
 };
 /* 글자를 지운 화면을 찍어 글자 뒤 바탕과의 대비를 잰다 → 기준에 못 미치는 글 목록 */
 async function measure(p, items) {
+      /* 색 전환이 걸린 글(배지)이 투명해지는 도중에 재거나, 되돌아오는 도중에 찍히지 않게 */
+      await p.addStyleTag({ content: '*,*::before,*::after{transition:none!important}' });
       const st = await p.addStyleTag({ content: '.slide *,#ghost,#hvtip{color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important;caret-color:transparent!important}' });
       await p.waitForTimeout(120);
       const png = (await p.screenshot({ type: 'png' })).toString('base64');
@@ -216,6 +218,8 @@ const url = q => pathToFileURL(file).href + q;
     const r = await p.evaluate(() => {
       const s = document.querySelector('.slide.on'), out = [];
       const sel = 'h1,h2,h3,p,li,figcaption,blockquote,cite,.kicker,.k,.d,.thanks';
+      const nt = s.querySelector(':scope > .note'), bc = nt && s.querySelector(':scope > .bd > *');
+      if (bc && bc.getBoundingClientRect().bottom > nt.getBoundingClientRect().top + 6) out.push(['겹침', '본문이 아래 설명을 덮음: ' + nt.textContent.trim().slice(0, 24)]);
       s.querySelectorAll('.tbl').forEach(el => { if (el.scrollHeight > el.clientHeight + 4) out.push(['잘림', '표의 아래쪽 줄']); });
       /* 글이 카드·칸 밖으로 나가 잘리는지: 글자가 차지한 자리를 잘라 내는 상자와 견준다 */
       s.querySelectorAll(sel + ',.v,.td,.lbl,.when,.rv,.fb b,.fl').forEach(el => {

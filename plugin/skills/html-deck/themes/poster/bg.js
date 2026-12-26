@@ -16,7 +16,7 @@
   };
   const QUIET = ['none', 'vpp', [[[1890, 40, .42, 0], [1760, 14, .28, 180], [1990, 300, .1, 0]], [[1886, 60, .34, 0], [1920, 190, .3, 270], [2000, 300, .1, 0]]]];
   let front = 0, field = 'none';
-  const place = q => ({ x: q[0], y: q[1], scale: q[2], rotation: q[3] });
+  const place = q => ({ x: q[0], y: q[1], scale: q[2], rotation: q[3], force3D: false });   /* 3D 층으로 떼어 내면 잉크가 섞이지(multiply) 않는다 */
   const look = i => { const s = document.querySelectorAll('.slide')[i], l = LOOK[s ? s.dataset.layout : ''] || QUIET; return { f: l[0], ink: l[0] === 'v' && s.matches('.wide') ? 'ppp' : l[1], at: l[2][s && s.matches('.wide') ? 0 : i % l[2].length] }; };
   function grain() {
     const c = document.createElement('canvas'); c.width = c.height = 240;
@@ -28,7 +28,7 @@
   }
   window.DeckBG = {
     init() { grain(); },
-    pointer(x, y) { gsap.to('#po .s1', { xPercent: (x - .5) * 5, yPercent: (y - .5) * 5, duration: MO.long, ease: MO.enter, overwrite: 'auto' }); gsap.to('#po .s2', { xPercent: (.5 - x) * 6, duration: MO.cam, ease: MO.enter, overwrite: 'auto' }); },
+    pointer(x, y) { gsap.to('#po .s1', { xPercent: (x - .5) * 5, yPercent: (y - .5) * 5, force3D: false, duration: MO.long, ease: MO.enter, overwrite: 'auto' }); gsap.to('#po .s2', { xPercent: (.5 - x) * 6, force3D: false, duration: MO.cam, ease: MO.enter, overwrite: 'auto' }); },
     anims(A) {
       /* 카드: 색종이가 아래에서 밀려 올라오며 펼쳐짐 */
       A.flip = (tl, el, t) => tl.fromTo(el, { autoAlpha: 0, y: 60, clipPath: 'inset(100% 0% 0% 0% round 10px)' }, { autoAlpha: 1, y: 0, clipPath: 'inset(0% 0% 0% 0% round 10px)', duration: MO.base, ease: MO.settle, clearProps: 'clipPath' }, t);
@@ -36,7 +36,7 @@
     intro(done) {
       if (window.DECK && DECK.intro === false) { done(); return null; }
       const k = look(0), els = ['#po .s1', '#po .s2', '#po .s3'], tl = gsap.timeline();
-      els.forEach((e, j) => { gsap.killTweensOf(e); tl.fromTo(e, { ...place(k.at[j]), scale: 0, autoAlpha: 1 }, { ...place(k.at[j]), duration: MO.slow, ease: MO.settle }, .25 + j * .14); });
+      els.forEach((e, j) => { gsap.killTweensOf(e); gsap.set(e, { backgroundColor: INK[k.ink[j]] }); tl.fromTo(e, { ...place(k.at[j]), scale: 0, autoAlpha: 1 }, { ...place(k.at[j]), duration: MO.slow, ease: MO.settle }, .25 + j * .14); });
       return tl.call(done, null, .9);
     },
     swap(T, out, inn, dir, tin) {

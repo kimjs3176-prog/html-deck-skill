@@ -1,6 +1,7 @@
 {
  "label": "건축 그리드",
  "dark": 0,
+ "cover": {"layout": "side", "motion": "words", "fixed": true},
  "hover": "full",
  "motion": { "tempo": 0.9, "enter": "expo.out" },
  "canvas": "<div id=\"gd\" class=\"bg-layer\"><i class=\"ink\"></i><i class=\"red\"></i><i class=\"lines\"></i><div class=\"idx\"></div><b class=\"big\"></b></div>",

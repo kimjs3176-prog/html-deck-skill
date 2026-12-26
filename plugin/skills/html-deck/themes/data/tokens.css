@@ -52,3 +52,5 @@ html[data-theme=data] .numi:nth-child(even) .meter i{background:#F5B83D}
 html[data-theme=data] .numi .gauge{-webkit-mask:repeating-conic-gradient(from 270deg at 50% 89.3%,#000 0 2.2deg,transparent 2.2deg 6deg);mask:repeating-conic-gradient(from 270deg at 50% 89.3%,#000 0 2.2deg,transparent 2.2deg 6deg)}
 html[data-theme=data] .numi .gauge path{stroke-linecap:butt;stroke-width:26}
 html[data-theme=data] .numi .spark{background:repeating-linear-gradient(90deg,rgba(140,180,220,.34) 0 1.5px,transparent 1.5px 10%) 0 100%/100% 10px no-repeat,repeating-linear-gradient(0deg,rgba(140,180,220,.10) 0 1px,transparent 1px 25%)}
+/* 오른쪽 연결망과 겹치지 않게 */
+html[data-theme=data] .L-cover[data-cover=frame]>.title{max-width:1130px}

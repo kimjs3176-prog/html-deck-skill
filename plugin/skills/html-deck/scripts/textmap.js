@@ -23,7 +23,7 @@ exports.read = () => {
     const orb = el.closest('.nd') && el.closest('text');      /* 관계도 동그라미 안의 글(SVG) */
     if (!n.data.trim() || (!orb && el.closest('svg')) || el.closest('canvas,.more,.mdot,.chartbox,.lottie,script,style,iframe') || odd(el)) continue;
     const op = seen(el); if (op < .06) continue;
-    let block = orb || el.closest('[data-a=lines],[data-a=chars]');
+    let block = orb || el.closest('.L-cover .ln') || el.closest('[data-a=lines],[data-a=chars]');
     if (!block) { block = el; while (/^inline$|^contents$/.test(css(block).display) && block.parentElement !== s) block = block.parentElement; }
     const c = css(el), clip = upto(el, s, x => { const q = css(x); return /text/.test(q.webkitBackgroundClip || q.backgroundClip) && q.backgroundImage !== 'none' ? q : null; });
     const fill = orb ? hex(c.fill) : hex(c.webkitTextFillColor), flat = hex(c.color);

@@ -109,9 +109,23 @@ slides:
   lead: 나를 **한 줄로** 소개
   ring: AX                            # (선택) 오른쪽 그라디언트 링 안의 짧은 글자
   en: English Subtitle                # (선택) 제목 아래 영문 부제
+  cover: floor                        # (선택) 짜임. 쓰지 않으면 테마에 맞는 것이 자동으로
+  cover_motion: words                 # (선택) 제목이 나타나는 방식. 쓰지 않으면 테마에 맞는 것이 자동으로
 ```
+| `cover` 짜임 | 모습 | 기본으로 쓰는 테마 |
+|---|---|---|
+| `side` | 왼쪽 제목, 오른쪽 그림 | classic · grid · breeze · motion · maker · minimal · route · orbit(가운데 고리) |
+| `center` | 모두 가운데 | keynote · launch · treelite |
+| `floor` | 큰 제목이 바닥에, 위는 비움 | editorial · poster · glass |
+| `cross` | 첫 줄은 왼쪽, 둘째 줄은 오른쪽 (제목이 한 줄이면 `floor`) | stage · tree · voyage |
+| `column` | 왼쪽 좁은 단에 안내, 세로줄, 오른쪽에 제목 | briefing · zoom |
+| `frame` | 제목은 가운데 높이, 나머지는 네 모서리 | data · field · basic |
+
+`cover_motion`: `lines`(줄마다 올라옴) · `focus`(흐림에서 또렷하게) · `gather`(벌어진 글자가 모임) · `words`(낱말이 차례로 올라섬) · `cross`(두 줄이 양쪽에서 들어옴) · `wipe`(왼쪽부터 드러남) · `scan`(글자가 차례로 켜짐).
+표지에 제 그림이 있는 테마(classic grid breeze motion maker minimal route orbit poster)는 짜임을 바꿀 수 없고, `photo` `front` `wide`를 쓴 표지는 `center`가 아니면 `side`가 된다. 대부분은 두 칸 모두 비워 두는 것이 가장 어울린다.
+
 제목이 6자 이하로 짧으면(예: 기관 약칭) orbit 등은 아주 크게 보인다.
-keynote·launch는 표지를 가운데 정렬로, `ring`은 제목 위 작은 고리로 놓는다. launch는 처음 열 때 빛이 한 점에서 열린 뒤(약 2.5초) 제목이 나온다.
+`ring`은 `side`에서는 오른쪽 큰 고리, 다른 짜임에서는 작은 고리로 놓인다. launch는 처음 열 때 빛이 한 점에서 열린 뒤(약 2.5초) 제목이 나온다.
 
 ### org — 기관 소개 (3D 건물이 지어짐)
 ```yaml

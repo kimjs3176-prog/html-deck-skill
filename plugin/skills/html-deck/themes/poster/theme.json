@@ -1,6 +1,7 @@
 {
  "label": "색면 포스터",
  "dark": 0,
+ "cover": {"layout": "floor", "motion": "words", "fixed": true},
  "hover": "full",
  "motion": { "tempo": 0.95, "enter": "expo.out" },
  "canvas": "<div id=\"po\" class=\"bg-layer\"><i class=\"f f0\"></i><i class=\"f f1\"></i><i class=\"s s1\"></i><i class=\"s s2\"></i><i class=\"s s3\"></i><i class=\"grain\"></i></div>",

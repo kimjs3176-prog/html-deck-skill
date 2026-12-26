@@ -1,6 +1,7 @@
 {
  "label": "미니멀 럭셔리",
  "dark": 0,
+ "cover": {"layout": "side", "motion": "focus", "fixed": true},
  "hover": "light",
  "motion": {
   "tempo": 1.1,

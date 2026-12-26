@@ -54,6 +54,7 @@ stage·tree·field와 기관 소개(org)는 `vendor/three.bundle.js`(r170, `wind
 | flow | 선이 그어진 뒤 빛 한 점이 처음부터 끝까지 한 번 달림. 색은 `--flow`(기본 `--ac2`) | 단계 선 · 갈래길 · 순환 · 해부도 |
 | stair | 바닥에서 솟고, 꼭대기에서 깃발이 펼쳐짐 | 계단 |
 | drop | 위에서 내려꽂히고 닿은 자리에 물결 한 겹 | 화면의 번호 · 역할 레인의 칸 |
+| cv-focus · cv-gather · cv-words · cv-cross · cv-wipe · cv-scan | 표지 제목의 등장 (`cover_motion`, 기본은 theme.json `cover.motion`) | 표지 제목 |
 
 원칙: 이징은 `power3.out`(등장)·`power2.inOut`(이동), 한 박자에 주인공 하나, 무한 반복 없음, 큰 화면 전체 CSS blur 없음.
 
@@ -66,7 +67,7 @@ stage·tree·field와 기관 소개(org)는 `vendor/three.bundle.js`(r170, `wind
 ## 새 테마
 먼저 `references/THEMES.md`(모든 테마가 지키는 기준)를 읽는다.
 `themes/<이름>/`에 `tokens.css`, `bg.js`, `theme.json`을 만들고 `build.py`의 `THEME_NAMES`에 추가한다.
-`theme.json`: `label`, `desc`, `dark`(0/1), `canvas`(배경 마크업), `js`(같이 넣을 스크립트), `lib`(엔진 라이브러리: `pixi` · `ogl` · `motion` · `rough`), `fonts`.
+`theme.json`: `label`, `desc`, `dark`(0/1), `cover`(표지 짜임 `layout`, 제목 등장 `motion`, 배경 그림이 제자리를 가지면 `fixed: true`), `canvas`(배경 마크업), `js`(같이 넣을 스크립트), `lib`(엔진 라이브러리: `pixi` · `ogl` · `motion` · `rough`), `fonts`.
 `tokens.css`에는 색 토큰 뒤에 `html[data-theme=이름] .title{…}`처럼 레이아웃을 테마답게 바꾸는 규칙을 함께 둔다(keynote·launch·classic 참고).
 
 속도·곡선은 `MO`(engine/motion.js, `references/THEMES.md` 3장)의 이름을 쓴다. `go()`·`intro()` 안에서 만든 GSAP 움직임에는 엔진이 원고의 `speed`를 건다.
@@ -81,6 +82,7 @@ stage·tree·field와 기관 소개(org)는 `vendor/three.bundle.js`(r170, `wind
 | `slideTimeline(tl, i, N, 장)` | 장 타임라인에 테마 연출을 덧붙임 | classic: 제목 밑줄 긋기 |
 | `pointer(x, y)` | 커서 위치(0~1)에 배경이 반응 (`hover`가 켜졌을 때) | glass: 빛 덩어리 · basic: 입자 밀어내기 · launch: 빛 중심 · keynote: 조명 |
 | `ruler: false` 또는 숫자 | 구분 장의 눈금선을 끔 / 선이 끝날 가로 자리 | classic: 제 단원 줄이 있음 · grid: 1500 |
+| `inset: 숫자` | 장을 화면보다 작게 놓을 때 그 비율. 제목 밑줄을 같은 비율로 옮김 | zoom · voyage: 1/1.035 |
 | `persist: true` | 장을 숨기지 않음 — 모든 장이 한 캔버스에 늘 보이는 테마 | zoom: 줌 캔버스 |
 
 `bg.js`의 `go()`는 이동에 걸리는 초를 돌려준다 — 엔진은 그 절반쯤 지나서 다음 장 글자를 들인다.

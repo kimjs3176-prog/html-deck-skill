@@ -16,7 +16,9 @@ html[data-theme=poster] .slide:is(.L-cover,.L-ending,.L-quote){--ink:#fff;--ink-
 html[data-theme=poster] .slide.L-section{--ink2:#15151D;--mute:#15151D;--ac1:#15151D}
 html[data-theme=poster] .slide:is(.L-question,.L-big){--ink2:#26262F;--mute:#3A2030}
 html[data-theme=poster] .L-cover{padding-right:640px}
-html[data-theme=poster] .L-cover .title.xl{font-size:138px;line-height:1.02;letter-spacing:-.06em}
+html[data-theme=poster] .L-cover[data-cover=floor]{grid-template:"k" auto "." 1fr "t" auto "e" auto "l" auto "w" auto/1fr}
+html[data-theme=poster] .L-cover[data-cover=floor]:has(>.lead)>.who{margin-top:26px}
+html[data-theme=poster] .L-cover .title.xl{font-size:150px;line-height:1.02;letter-spacing:-.06em}
 html[data-theme=poster] .L-cover .title.xl.short{font-size:230px}
 html[data-theme=poster] .L-cover .orb{display:none}
 html[data-theme=poster] .L-ending{padding-right:560px}

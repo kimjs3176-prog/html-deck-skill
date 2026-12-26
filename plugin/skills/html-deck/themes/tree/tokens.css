@@ -11,3 +11,7 @@ html[data-theme=tree] .ig-stairs .sl{filter:drop-shadow(0 0 4px rgba(10,8,8,.8))
 html[data-theme=tree] .slide:last-of-type:not(:first-of-type):not(.L-ending):not(.L-cover){background:rgba(2,4,9,.6)}
 /* 여러 해 실적판: 나무 위에 놓이므로 칸마다 바탕을 깐다 */
 html[data-theme=tree] .nums.yrs .numi{background:var(--card);border:1px solid var(--card-line);border-radius:var(--radius);padding:22px 28px 20px}
+/* 차트·사진 옆 설명: 나뭇잎 위에 놓이므로 바탕을 깐다 */
+html[data-theme=tree] .split>.side{background:rgba(8,12,24,.84);border:1px solid var(--card-line);border-radius:var(--radius);padding:26px 34px}
+html[data-theme=tree] .split>.side ul{margin-top:0}
+html[data-theme=tree] .split>.side li:first-child{border-top:0}

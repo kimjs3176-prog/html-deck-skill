@@ -1,6 +1,7 @@
 {
  "label": "줌 캔버스 (한 장의 큰 지도)",
  "dark": 0,
+ "cover": {"layout": "column", "motion": "words"},
  "hover": "light",
  "canvas": "<div id=\"pz\" class=\"bg-layer\"><div id=\"world\"><svg id=\"pzpath\"></svg></div></div><div id=\"pzhint\"></div>",
  "desc": "모든 장이 큰 캔버스 한 장 위에 놓이고, 카메라가 멀어졌다 다가가며 장 사이를 날아다닙니다. 부(구분 장)마다 색 원이 생기고 그 안에 내용 장이 모입니다. 시작할 때 전체 지도를 먼저 보여 주고, O 키로 언제든 전체 보기, 전체 보기에서 장을 누르면 그 장으로 날아갑니다. 큰 그림과 세부를 오가는 설명·기획 발표."
