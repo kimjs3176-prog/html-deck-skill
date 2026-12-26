@@ -64,7 +64,8 @@
     return G;
   }
   /* 장 둘레가 조금 보이게(이웃 장이 살짝 비치도록) 6% 물러서서 */
-  function frameCam(f) { return { x: f.x, y: f.y, s: f.z * 1.035, r: f.r }; }
+  const ROOM = 1.035;      /* 장 둘레에 남기는 여백 */
+  function frameCam(f) { return { x: f.x, y: f.y, s: f.z * ROOM, r: f.r }; }
   function overview() {
     const pad = 500;
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
@@ -156,6 +157,7 @@
     flyTo(on ? overview() : frameCam(F[cur]), 1.4);
   }
   window.DeckBG = {
+    inset: 1 / ROOM,
     persist: true,
     anims(A) {
       /* 카드: 지도 위에 스티커를 붙이듯 커다랗게 와서 딱 붙음 */

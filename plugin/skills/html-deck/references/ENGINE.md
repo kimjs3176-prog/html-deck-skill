@@ -81,7 +81,7 @@ stage·tree·field와 기관 소개(org)는 `vendor/three.bundle.js`(r170, `wind
 | `mark` | 제목·설명의 `==강조==`에 Rough Notation (`{type, color, strokeWidth…}` 또는 함수) | classic·editorial: 손글씨 밑줄 |
 | `slideTimeline(tl, i, N, 장)` | 장 타임라인에 테마 연출을 덧붙임 | classic: 제목 밑줄 긋기 |
 | `pointer(x, y)` | 커서 위치(0~1)에 배경이 반응 (`hover`가 켜졌을 때) | glass: 빛 덩어리 · basic: 입자 밀어내기 · launch: 빛 중심 · keynote: 조명 |
-| `ruler: false` 또는 숫자 | 구분 장의 눈금선을 끔 / 선이 끝날 가로 자리 | classic: 제 단원 줄이 있음 · grid: 1500 |
+| `ruler: false` 또는 숫자 | 구분 장의 눈금선을 끔 / 선이 끝날 가로 자리 | classic: 제 단원 줄이 있음 · grid: 1500 | 
 | `persist: true` | 장을 숨기지 않음 — 모든 장이 한 캔버스에 늘 보이는 테마 | zoom: 줌 캔버스 |
 
 `bg.js`의 `go()`는 이동에 걸리는 초를 돌려준다 — 엔진은 그 절반쯤 지나서 다음 장 글자를 들인다.

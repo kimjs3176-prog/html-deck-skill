@@ -410,7 +410,13 @@
     }
     return isFinite(a) ? [(a - sr.left) / k, (b - sr.left) / k] : null;
   }
+  /* 장을 화면보다 조금 작게 놓는 테마(zoom·voyage)는 선도 같은 비율로 옮겨야 제목과 왼쪽 끝이 맞는다 */
   function sigTarget(n) {
+    const T = sigAt(n), k = BG.inset || 1;
+    if (k === 1 || T.foot || T.rule) return T;
+    return { x0: 960 + (T.x0 - 960) * k, x1: 960 + (T.x1 - 960) * k, y: 540 + (T.y - 540) * k };
+  }
+  function sigAt(n) {
     /* 앞에 선 사진(front)과 겹치지 않게 오른쪽 끝을 사진 앞에서 멈춘다 */
     const fp = slides[n].querySelector(':scope > .frontpic.f-right img'), k0 = stage.getBoundingClientRect(), stop = fp ? Math.min(1770, (fp.getBoundingClientRect().left - k0.left) / (k0.width / 1920 || 1) - 40) : BG.ruler > 0 ? BG.ruler : 1770;
     if (ruled(n)) return { x0: 150, x1: Math.max(900, stop), y: 930, rule: 1 };
@@ -616,7 +622,7 @@
     if (CFG.fit === false || !FIT_LAYOUTS.includes(s.dataset.layout)) return;
     const bd = $(':scope > .bd', s), el = bd && bd.firstElementChild;
     if (!el) return;
-    const H = bd.clientHeight - parseFloat(getComputedStyle(bd).paddingTop), W = bd.clientWidth;
+    const yrs = el.matches('.yrs'), H = bd.clientHeight - parseFloat(getComputedStyle(bd).paddingTop) - (yrs ? 18 : 0), W = bd.clientWidth;
     /* 키웠을 때 줄이 늘면 안 되는 짧은 글(제목·이름표·표 칸) */
     const heads = $$('h3, .when, .k, .lbl, .td, .sk, .v, .vl, .vn', el);
     const lines = () => heads.map(h => Math.round(h.scrollHeight / (parseFloat(getComputedStyle(h).lineHeight) || 1)));
@@ -628,6 +634,8 @@
     const uneven = () => { const w = kids.map(c => c.offsetWidth); return w.length ? Math.max(...w) - Math.min(...w) : 0; };
     const cut = () => $$('.numi .v', el).some(v => v.scrollWidth > v.clientWidth + 2);
     /* 단계 제목은 칸이 좁아 두 줄까지 허용 */
+    /* 실적판: 글자를 줄이기 전에 막대부터 낮춘다 */
+    if (yrs && el.matches('.r2')) for (let y = 88; high(1) > H && y >= 60; y -= 4) el.style.setProperty('--yh', y + 'px');
     const base = lines().map((n, j) => heads[j].matches('.tline h3') ? Math.max(n, 2) : n), h1 = high(1), u1 = uneven();
     const set = z => { el.style.zoom = z === 1 ? '' : z; };
     if (h1 > H + 1) {

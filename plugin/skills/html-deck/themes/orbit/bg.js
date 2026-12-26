@@ -46,7 +46,7 @@
       A.lines = (tl, el, t) => el.closest('.L-cover') ? tl.fromTo(el, { autoAlpha: 1, clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 -10% 0)', duration: MO.long, ease: MO.settle, clearProps: 'clipPath' }, t) : L(tl, el, t);
       const C = A.chars;
       A.chars = (tl, el, t) => el.closest('.L-section') ? tl.fromTo(el, { autoAlpha: 0, scale: 1.15 }, { autoAlpha: 1, scale: 1, duration: MO.long, ease: MO.settle }, t) : C(tl, el, t);
-      A.bar = (tl, el, t) => tl.fromTo(el, { autoAlpha: 1, scaleX: 0 }, { scaleX: 1, duration: MO.long, ease: MO.settle }, t + .6);
+      A.bar = (tl, el, t) => tl.fromTo(el, { autoAlpha: 1, scaleX: 0, transformOrigin: '0 50%' }, { scaleX: +(el.dataset.v || 1), duration: MO.long, ease: MO.settle }, t + .6);
     },
     intro(done) {
       if (window.DECK && DECK.intro === false || RM || !ring) { ringTo(kinds[0] === 'cover', 0); done(); return null; }
