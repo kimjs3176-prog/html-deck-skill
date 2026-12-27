@@ -74,3 +74,4 @@ html[data-theme=motion][data-layout=quote] :is(#pg,#pg b,#brand){color:var(--on-
 html[data-theme=motion][data-layout=quote] #mof .cn i{border-color:var(--on-ac)}
 html[data-theme=motion] #pg{right:84px;bottom:42px}
 html[data-theme=motion] #brand{left:84px;bottom:42px}
+html[data-theme=motion] .L-ending .orb{display:none}

@@ -121,6 +121,7 @@ $ python3 scripts/draft.py examples/draft-sample.md --outline
 - `spotlight`: 제품 그림과 사양 공개
 - `table`: 비교표(✓/—, 추천 열 강조)
 - `screen`: 화면 그림 위에 누를 곳 번호, 옆에 순서(이용 방법 안내)
+- `callouts`: 시제품·장비 사진의 부분마다 번호, 같은 번호로 풀이
 
 ## 3. 테마 22종
 
@@ -207,11 +208,11 @@ slides:
 - **발표자 메모:** 모든 장에 `notes:`를 붙일 수 있습니다.
 - **더 보기:** 전체 형식은 [`references/WRITING.md`](plugin/skills/html-deck/references/WRITING.md)에 있습니다. 예시 원고는 [`sample.yaml`](plugin/skills/html-deck/examples/sample.yaml)(16장)과 [`showcase.yaml`](plugin/skills/html-deck/examples/showcase.yaml)(22장)입니다.
 
-## 레이아웃 27종
+## 레이아웃 28종
 
 | 레이아웃 | 쓰는 곳 |
 |---|---|
-| `cover` `section` `question` `quote` `ending` | 표지, 구분, 질문, 인용, 마무리 |
+| `cover` `section` `question` `quote` `ending` | 표지, 구분, 질문, 인용, 마무리(표지와 짝을 이룸) |
 | `big` | 한 장 한 메시지: 아주 큰 숫자 또는 한 문장 |
 | `agenda` | 목차. 지금 다룰 항목만 진하게 할 수 있음 |
 | `cards` `steps` `compare` `plan` | 특장점 카드, 경과 타임라인, 기존 → 개선, 계획 열 |
@@ -222,7 +223,7 @@ slides:
 | `case` | 작업 한 건: 전·후 사진 비교, 사실 띠, 결과 숫자, 짧은 이야기 |
 | `statement` | 소개·취지 한 문단을 크게. 읽는 차례대로 밝아짐 |
 | `roster` | 협력 기관·고객·참여자 이름 색인. 이름 수에 맞춰 글자 크기가 정해짐 |
-| `photos` `spotlight` `screen` | 사진 1~4장, 제품 공개(가운데 그림 + 양옆 사양), 화면 따라 하기(번호 + 순서) |
+| `photos` `spotlight` `screen` `callouts` | 사진 1~4장, 제품 공개(가운데 그림 + 양옆 사양), 화면 따라 하기(번호 + 순서), 제품 사진 짚어 보기(번호 + 풀이) |
 | `search` `network` `embed` | 검색 장면, D3 관계도, Lottie·Spline |
 | `org` | 기관 소개: 건물 사진을 보고 적은 규모(층수·폭·유리·지붕·옆 동)로 3D 건물이 기초부터 지어지고, 끝나면 끌어서 360° 항공 시점 |
 

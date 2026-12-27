@@ -100,3 +100,4 @@ html[data-theme=breeze][data-layout=ending] #bznav .live{background:rgba(255,255
 html[data-theme=breeze][data-layout=ending] :is(#pg,#brand,#pg b){color:#A9B8B1}
 html[data-theme=breeze][data-layout=ending] #sig{--sig:var(--lit);--sig-base:rgba(255,255,255,.2)}
 @media (prefers-reduced-motion:reduce){#bz .air{animation:none}#bz .doc,#bz .dew{transition:none}}
+html[data-theme=breeze] .L-ending .orb b{color:#04140D}

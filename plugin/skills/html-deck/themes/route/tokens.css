@@ -143,3 +143,4 @@ html[data-theme=route] .screen .bar{background:var(--chip);border-color:var(--in
 html[data-theme=route]:is([data-mode=scroll],[data-mode=print]),html[data-theme=route]:is([data-mode=scroll],[data-mode=print]) body{background:var(--bg)!important}
 html[data-theme=route] .tline.bare .when{display:none}
 html[data-theme=route] .tline.bare h3{font-size:44px}
+html[data-theme=route] .L-ending .orb{display:none}

@@ -65,7 +65,7 @@
     }));
     el.style.backgroundImage = 'none';
   }
-  const POINT = ['.tline .st', '.agenda .ag', '.ig-parts .ap', '.ig-parts .an', '.cards .card'];   /* 하나씩 짚을 수 있는 항목 */
+  const POINT = ['.tline .st', '.agenda .ag', '.ig-parts .ap', '.ig-parts .an', '.cards .card', '.co .pin', '.co-i'];   /* 하나씩 짚을 수 있는 항목 */
   const A = {
     up: (tl, el, t) => tl.fromTo(el, { autoAlpha: 0, y: 34 }, { autoAlpha: 1, y: 0, duration: MO.base, ease: MO.enter }, t),
     down: (tl, el, t) => tl.fromTo(el, { autoAlpha: 0, y: -24 }, { autoAlpha: 1, y: 0, duration: MO.base, ease: MO.enter }, t),
@@ -223,6 +223,13 @@
     return el._split[type];
   }
   Object.assign(A, {
+    /* 마무리: 표지의 제목이 첫 화면만 하게 돌아왔다가, 작아지며 제자리에 놓인다 */
+    echo: (tl, el, t) => {
+      const h = $(':scope > .title', el.closest('.slide')), mid = getComputedStyle(el).textAlign === 'center';
+      const k = Math.min(4, 1500 / Math.max(1, el.offsetWidth)), y = h ? h.offsetTop + h.offsetHeight / 2 - el.offsetTop - el.offsetHeight * k / 2 : 0;
+      tl.fromTo(el, { autoAlpha: 0, scale: k * 1.03, y, transformOrigin: mid ? '50% 0%' : '0% 0%' }, { autoAlpha: 1, scale: k, duration: MO.quick, ease: MO.soft }, 0);
+      return tl.to(el, { scale: 1, y: 0, duration: MO.slow, ease: MO.move }, '>.05');
+    },
     'rule-y': (tl, el, t) => { tl.set(el, { autoAlpha: 1 }, t); return tl.fromTo(el, { scaleY: 0, transformOrigin: '50% 0%' }, { scaleY: 1, duration: MO.slow, ease: MO.draw }, t); },
     /* 초점: 흐린 글자가 제자리에서 또렷해짐 */
     'cv-focus': (tl, el, t) => (el._span = el._span || inkSpan(el.closest('.slide'), el), tl).fromTo(el, { autoAlpha: 0, scale: 1.05, filter: 'blur(22px)' }, { autoAlpha: 1, scale: 1, filter: 'blur(0px)', duration: MO.long, ease: MO.enter, clearProps: 'filter' }, t),
@@ -527,12 +534,16 @@
     let bad, low;
     if (OWN.includes(s.dataset.layout)) {
       const kids = Array.from(s.children).filter(c => c.offsetHeight && !/absolute|fixed/.test(getComputedStyle(c).position));
-      bad = () => Math.min(...kids.map(c => c.offsetTop)) < 56 || Math.max(...kids.map(c => c.offsetTop + c.offsetHeight)) > 1030;
+      /* 마무리 장 구석의 표지 제목(.echo)과 닿지 않는 자리까지 */
+      const e = $(':scope > .echo', s), out = e && getComputedStyle(e).position === 'absolute', low_ = out && s.dataset.end === 'center';
+      const top = () => out && !low_ ? e.offsetTop + e.offsetHeight + 22 : 56, end = () => low_ ? e.offsetTop - 18 : 1030;
+      bad = () => Math.min(...kids.map(c => c.offsetTop)) < top() || Math.max(...kids.map(c => c.offsetTop + c.offsetHeight)) > end();
       low = .5;
       /* 넓게 쓰는 표지 짜임: 원고에서 나눈 줄이 다시 꺾이지 않게 먼저 조금 줄여 본다(안 되면 원래 크기로 두고 꺾는다) */
-      if (s.dataset.cover) {
+      const plan = s.dataset.cover || (s.dataset.end !== 'side' && s.dataset.end);
+      if (plan) {
         /* 글 자리가 좁은 side 는 한 줄이 두 줄로 꺾이는 것까지는 둔다 */
-        const want = Math.max($$('.ln', t).length, $$('br', t).length + 1) * (s.dataset.cover === 'side' ? 2 : 1), rows = () => Math.round(t.offsetHeight / parseFloat(getComputedStyle(t).lineHeight));
+        const want = Math.max($$('.ln', t).length, $$('br', t).length + 1) * (plan === 'side' ? 2 : 1), rows = () => Math.round(t.offsetHeight / parseFloat(getComputedStyle(t).lineHeight));
         let k = 1;
         while (k > .6 && rows() > want) { k -= .04; size(k); }
         if (rows() > want) size(1);

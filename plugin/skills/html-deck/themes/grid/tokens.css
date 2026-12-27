@@ -52,3 +52,4 @@ html[data-theme=grid][data-mode=print] #flow .slide:is(.L-section,.L-quote,.L-qu
 html[data-theme=grid][data-mode=print] .L-section .no{display:block;font-size:130px;-webkit-text-fill-color:#D63A1F;box-shadow:none}
 html[data-theme=grid][data-mode=print] #flow .slide:is(.L-cover,.L-ending){background:linear-gradient(90deg,#F2EEE6 0 1200px,#121212 1200px)}
 html[data-theme=grid] :is(.tile .v,.cnum) .hl{box-shadow:none}
+html[data-theme=grid] .L-ending .orb b{color:#fff}

@@ -76,3 +76,8 @@ html[data-theme=orbit] .L-cover .orb{display:none}
 /* 사진 위의 구분 장: 글 뒤에 까는 큰 숫자는 흐리게 */
 html[data-theme=orbit] .slide.L-section.on-pic.on-pic.on-pic .no{background:linear-gradient(180deg,rgba(255,255,255,.26),rgba(255,255,255,.06));-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
 html[data-theme=orbit] .slide.L-section.on-pic .k1{color:#fff}
+html[data-theme=orbit] .L-ending .orb{display:none}
+html[data-theme=orbit] .L-ending .title{font-size:108px;letter-spacing:-.05em;line-height:1.1}
+html[data-theme=orbit][data-layout=ending] #ob .rx{background:conic-gradient(from var(--obang),#7DD3FC,#6D7BFF 30%,#A855F7 58%,#F0ABFC 80%,#7DD3FC)}
+html[data-theme=orbit] .L-ending[data-end=center]>.echo{bottom:158px}
+html[data-theme=orbit] .L-ending .fine{bottom:44px}
