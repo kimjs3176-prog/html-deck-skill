@@ -323,7 +323,7 @@ def native_chart(sl, box):
                 pr.remove(old)
             etree.SubElement(pr, qn(tag)).set('typeface', '맑은 고딕')
 
-    def label(point, color, size, cat=False, ser=False, pos=None):
+    def label(point, color, size, cat=False, ser=False, pos=None, down=0):
         """점 하나의 값 이름표를 따로 꾸민다"""
         d = point.data_label
         look(d.font, color, size)
@@ -344,11 +344,18 @@ def native_chart(sl, box):
             if sep is None:
                 sep = etree.SubElement(e, qn('c:separator'))
             sep.text = '\n' if cat else '  '
+        if ser:                                   # 이름과 값이 두 줄로 꺾이지 않게
+            for x in e.iter(qn('a:bodyPr')):
+                x.set('wrap', 'none')
         if pos is not None:
             d.position = pos
+        if down > .002:                           # 제자리에서 아래로 (순서: idx 다음이 layout)
+            for x in e.findall(qn('c:layout')):
+                e.remove(x)
+            e.find(qn('c:idx')).addnext(etree.fromstring(f'<c:layout xmlns:c="{qn("c:x")[1:-2]}"><c:manualLayout><c:x val="0"/><c:y val="{down:.4f}"/></c:manualLayout></c:layout>'))
     look(ch.font, box['ink'], box['font'])
     ch.has_title = False
-    ch.has_legend = many and not pie
+    ch.has_legend = many and not pie and not (line and sp.get('focus') is not None)
     if ch.has_legend:
         ch.legend.position, ch.legend.include_in_layout = XL_LEGEND_POSITION.TOP, False
         look(ch.legend.font, box['ink'], 25)
@@ -400,24 +407,33 @@ def native_chart(sl, box):
         plot.gap_width = {1: 220, 2: 150, 3: 120}.get(len(sp['labels']), 60)
         if whole:
             va.maximum_scale = 100
-    # 끝값이 붙은 선들: 맨 위 것은 위, 맨 아래 것은 아래, 사이 것은 오른쪽에 이름을 놓는다
-    side = {}
+    # 선이 여럿이면 이름과 끝값을 선 오른쪽에 놓는다: 그 자리를 비우고, 겹치는 것은 화면처럼 글자 높이만큼 내린다
+    fo, drop = sp.get('focus') if many else None, {}
     if line and many:
-        ends = sorted(((next((v for v in reversed(s['data']) if v is not None), 0), j) for j, s in enumerate(sp['series'])), reverse=True)
-        near, group = (max(vals) - min(0, min(vals)) or 1) * box['font'] * 1.3 / max(box['h'] - 120, 1), [ends[0]]
-        for e in ends[1:] + [None]:
-            if e and group[-1][0] - e[0] < near:
-                group.append(e)
-                continue
-            for k, (_, j) in enumerate(group):
-                side[j] = XL_LABEL_POSITION.ABOVE if k == 0 else XL_LABEL_POSITION.BELOW if k == len(group) - 1 else XL_LABEL_POSITION.RIGHT
-            group = [e]
+        size = box['font'] + (6 if fo is not None else 0)
+        em = lambda t: sum(.95 if x > '\u1100' else .32 if x in ' .,' else .62 for x in t)   # noqa: E731
+        last = [next((v for v in reversed(q['data']) if v is not None), 0) for q in sp['series']]
+        need = max(em(f"{q.get('name') or ''}  {v:,g}" + ('' if box['unitApart'] else unit)) for q, v in zip(sp['series'], last)) * size + 34
+        x0, y0, h0 = 90 / box['w'], (30 if fo is not None else 74) / box['h'], 1 - (100 if fo is not None else 144) / box['h']
+        n = len(sp['labels'])
+        w0 = max(.5, min(1 - x0 - .01, (1 - x0 - need / box['w']) / (1 - .5 / n)))      # 마지막 점 오른쪽의 반 칸도 이름 자리
+        ns = qn('c:x')[1:-2]
+        area = ch._chartSpace.chart.plotArea
+        for old in area.findall(qn('c:layout')):
+            area.remove(old)
+        area.insert(0, etree.fromstring(f'<c:layout xmlns:c="{ns}"><c:manualLayout><c:layoutTarget val="inner"/><c:xMode val="edge"/><c:yMode val="edge"/>'
+                                        f'<c:x val="{x0:.4f}"/><c:y val="{y0:.4f}"/><c:w val="{w0:.4f}"/><c:h val="{h0:.4f}"/></c:manualLayout></c:layout>'))
+        lo, prev = min(0, min(vals)), -1e9
+        for v, k in sorted(((v, k) for k, v in enumerate(last)), reverse=True):
+            y = (max(vals) - v) / (max(vals) - lo or 1) * h0 * box['h'] * .85
+            at = max(y, prev + box['font'] * 1.35)
+            drop[k], prev = (at - y) / box['h'], at
     for j, se in enumerate(plot.series):
         c = box['colors'][j % len(box['colors'])]
         if line:
             se.smooth = False
-            se.format.line.color.rgb, se.format.line.width = rgb(c), Pt(2.5)
-            se.marker.style, se.marker.size = XL_MARKER_STYLE.CIRCLE, 7
+            se.format.line.color.rgb, se.format.line.width = rgb(c), Pt(2.5 if fo is None else 3.5 if j == fo else 1.5)
+            se.marker.style, se.marker.size = XL_MARKER_STYLE.CIRCLE, 7 if fo in (None, j) else 3
             se.marker.format.fill.solid()
             se.marker.format.fill.fore_color.rgb = rgb(c)
             se.marker.format.line.color.rgb = rgb(c)
@@ -438,7 +454,7 @@ def native_chart(sl, box):
                 pt.format.fill.solid()
                 pt.format.fill.fore_color.rgb = rgb(faint(box['dim'], .45))
             if shown and not every and box['values'][j][k]:      # 값이 많으면 화면처럼 몇 곳만
-                label(se.points[k], box['ink'], box['font'], ser=line and many, pos=side.get(j, XL_LABEL_POSITION.ABOVE) if line else XL_LABEL_POSITION.OUTSIDE_END)
+                label(se.points[k], box['ink'] if fo in (None, j) else box['mute'], box['font'] + (6 if line and fo == j else 0), ser=line and many, pos=(XL_LABEL_POSITION.RIGHT if many else XL_LABEL_POSITION.ABOVE) if line else XL_LABEL_POSITION.OUTSIDE_END, down=drop.get(j, 0))
             elif every and not on:
                 label(se.points[k], box['mute'], box['font'], pos=XL_LABEL_POSITION.ABOVE if line else XL_LABEL_POSITION.OUTSIDE_END)
         if every:

@@ -29,3 +29,21 @@
 | 위와 같음 | 제품 그림에 번호를 단 설명서 그림 | `screen`은 화면 그림만 | **반영** — `callouts` |
 | 위와 같음 | 줄어든 양을 점의 개수로 보임 | `ratio`, `versus` | 다음 후보 |
 | 위와 같음 | 최소~최대 폭을 막대로 | `chart` | 다음 후보 |
+
+## 2026-12-28 (1.19.0)
+
+| 본 곳 | 눈에 띈 표현 | 우리 스킬 | 판단 |
+|---|---|---|---|
+| [Our World in Data](https://ourworldindata.org/) | 여러 선 끝에 이름, 견줄 선은 물러남 | 선 끝 이름은 있음, 한 선만 진하게는 없었음 | **반영** — `chart.highlight`에 갈래 이름 |
+| [EMBL 2025 연차보고서](https://www.embl.org/about/info/annual-report/) | 임무마다 얼굴 사진과 한마디 | `quote`는 글과 이름만 | **반영** — `quote`의 `face`·`role` |
+| [Farm Minerals](https://www.farmminerals.com/) | 제품 하나가 화면을 옮겨 다니며 설명 | `spotlight`, `callouts` | 다음 후보 |
+| [Goalkeepers 2025](https://goalkeepers.gatesfoundation.org/report/2025-report/) | 그림 위 아주 큰 제목 | `poster` 테마 | 이미 있음 |
+| [adidas 2025](https://report.adidas-group.com/2025/en/) | 점과 선으로 이어지는 장면 | 시그니처 '이어지는 한 줄' | 이미 있음 |
+| [Noomo](https://noomoagency.com/) | 큰 글자 앞에 놓인 입체 물체 | 표지 `front` | 이미 있음 |
+| [Aino](https://aino.agency/) | 글자를 모아 그린 형상 | — | 기관 발표에 맞지 않음 |
+| [The Pudding](https://pudding.cool/) | 번호와 날짜를 단 색 카드 | `works` | 이미 있음 |
+| [WUR](https://www.wur.nl/en/collaborate-wur) | 크기가 다른 둥근 칸 | `bento` | 이미 있음 |
+| [Fraunhofer ISI 2025](https://www.isi.fraunhofer.de/en/publikationen/jahresberichte/jahresbericht-2025.html) | 사진과 색면을 붙인 과제 카드 | `works` | 이미 있음 |
+| [Elevation](https://www.elevationweb.org/) | 한 항목만 진한 목록 | `agenda`의 `current` | 이미 있음 |
+
+화면을 제대로 보지 못한 곳: BMW 2024·Floema·Oxford University Innovation(쿠키 안내창에 가림), IIASA·ISR Michigan·CSIRO·Lama Lama(자동 접근이 막힘).

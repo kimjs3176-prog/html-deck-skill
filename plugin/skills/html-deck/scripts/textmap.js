@@ -110,7 +110,7 @@ exports.read = () => {
     const px = v => { cv.fillStyle = base; cv.fillRect(0, 0, 1, 1); cv.fillStyle = '#888'; cv.fillStyle = v; cv.fillRect(0, 0, 1, 1); return Array.from(cv.getImageData(0, 0, 1, 1).data).slice(0, 3); };
     const v = (...n) => px(n.map(x => css(el).getPropertyValue(x).trim() || of.getPropertyValue(x).trim()).find(Boolean) || '#888');
     const bg = v('--bg'); base = `rgb(${bg})`;
-    out.push({ chart: spec, x: (q.left - st.left) / K, y: (q.top - st.top) / K, w: q.width / K, h: q.height / K, colors: Deck.palette(pie ? spec.labels.length : spec.series.length).map(px),
+    out.push({ chart: spec, x: (q.left - st.left) / K, y: (q.top - st.top) / K, w: q.width / K, h: q.height / K, colors: (spec.focus != null ? o.color : Deck.palette(pie ? spec.labels.length : spec.series.length)).map(px),
       ink: v('--ink'), mute: v('--ink2', '--mute'), dim: v('--mute'), line: v('--line2', '--line'), bg, say: el.getAttribute('aria-label') || '',
       font: pie ? 27 : (o.xAxis.type === 'category' ? o.xAxis : o.yAxis).axisLabel.fontSize, unitApart: !!o.title, values: pie ? [] : o.series.map(z => z.data.map(d => !!d.label.show)) });
     el.setAttribute('data-tmx', '');

@@ -230,7 +230,8 @@ chart:
   labels: [2022, 2023, 2024]
   series: [{name: 실적, data: [120, 340, 610]}]   # 값 개수 = labels 개수. 모르는 해는 null(0 으로 그리지 않고 비움)
   stack: true          # (선택) bar·hbar 에서 갈래를 한 막대에 쌓는다(구성·몫의 변화). 합계는 막대 끝에 저절로, 다 더해 100% 면 몫만
-  highlight: 2         # (선택) 이 막대만 강조색, 나머지는 흐리게 (계열 하나일 때)
+  highlight: 2         # (선택) 갈래가 하나일 때 이 항목만 강조색(0부터 센 번호, 또는 항목 이름)
+  # 갈래가 둘 이상이면 이름을 쓴다 → highlight: 우리 기술   그 갈래만 진하게, 나머지는 회색으로 (line · bar · hbar)
 points: [옆에 놓을 설명, 한 줄씩]
 side: right            # 설명 위치 right | left
 ```
@@ -463,7 +464,14 @@ result:
 `items: [{no: "01", title, points: [세부 실행], hot}]`
 
 ### quote — 인용
-`text`, `cite`.
+`text`, `cite`(말한 사람). 고객·이전 기업의 한마디라면 `role`(소속·직함)과 `face`(얼굴 사진 — 둥글게 잘림)를 더한다.
+```yaml
+text: 재배 면적은 그대로인데 ==일하는 시간==이 줄었습니다
+cite: 이름
+role: 소속 · 직함
+face: assets/person.jpg         # 얼굴이 위쪽 가운데 오는 사진. 쓰기로 동의받은 것만
+```
+`photo:`는 화면 전체에 까는 배경 사진이라 `face`와 다르다. 실제로 한 말만 쓰고, 말한 사람을 지어내지 않는다.
 
 ### ending — 마무리
 `kicker`, `title`, `lead`, `thanks`(감사합니다), `fine`(아래 작은 안내문).
