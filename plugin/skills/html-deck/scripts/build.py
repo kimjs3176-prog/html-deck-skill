@@ -811,6 +811,28 @@ def check_chart(ch):
         ch.pop('stack')
     if ch.get('stack') and any((v or 0) < 0 for se in series for v in se['data']):
         raise DeckError('chart: stack(누적)에는 음수를 쓸 수 없습니다 — stack 을 빼세요')
+    return chart_focus(ch)
+
+
+def chart_focus(ch):
+    """highlight 를 이름으로 쓰면: 갈래 이름 → 그 갈래만 진하게(focus), 항목 이름 → 그 번호."""
+    hi = ch.get('highlight')
+    names, labels = [str(se.get('name') or '').strip() for se in ch['series']], [str(x).strip() for x in ch['labels']]
+    many = len(names) > 1
+    ch.pop('focus', None)
+    if hi is None or isinstance(hi, bool) or (isinstance(hi, int) and not (many and str(hi) in names)):
+        return ch
+    key = str(hi).strip()
+    if many and key in names:
+        ch.pop('highlight')
+        if not ch.get('stack'):
+            ch['focus'] = names.index(key)
+    elif not many and key in labels:
+        ch['highlight'] = labels.index(key)
+    elif re.fullmatch(r'\d+', key):
+        ch['highlight'] = int(key)
+    else:
+        raise DeckError(f'chart: highlight "{key}" 와 같은 이름이 없습니다 — ' + ('갈래(series) 이름' if many else 'labels 의 이름이나 번호(0부터)') + '를 쓰세요: ' + ', '.join(names if many else labels))
     return ch
 
 
@@ -827,11 +849,14 @@ def L_chart(s, c):
     c.need.add('echarts')
     ch = check_chart(s.get('chart'))
     for k in ch:
-        if k not in ('type', 'unit', 'labels', 'series', 'highlight', 'stack'):
+        if k not in ('type', 'unit', 'labels', 'series', 'highlight', 'stack', 'focus'):
             near = difflib.get_close_matches(str(k), ['type', 'unit', 'labels', 'series', 'highlight', 'stack'], 1, .6)
             c.warn(f'chart: "{k}" 칸은 쓰이지 않습니다' + (f' ("{near[0]}" 를 쓰려던 것인가요?)' if near else ''))
     if len(ch['series']) > 4:
         c.warn(f'chart: 갈래(series)가 {len(ch["series"])}개라 색으로 구분하기 어렵습니다 — 4개까지로 줄이거나 장을 나누세요')
+    raw = (s.get('chart') or {}).get('highlight')
+    if raw is not None and len(ch['series']) > 1 and 'focus' not in ch and ch['type'] not in ('donut', 'pie'):
+        c.warn('chart: 갈래가 둘 이상이면 highlight 에 진하게 할 갈래의 이름을 씁니다' + (' (stack 에는 쓰이지 않습니다)' if ch.get('stack') else ''))
     if ch['type'] in ('donut', 'pie') and len(ch['labels']) > 6:
         c.warn(f'chart: 조각이 {len(ch["labels"])}개라 읽기 어렵습니다 — 작은 것은 "기타"로 묶거나 hbar 로 바꾸세요')
     u = ch.get('unit') or ''
@@ -1233,7 +1258,13 @@ def L_plan(s, c):
 
 
 def L_quote(s, c):
+    face, role = image_data(s.get('face'), c.base, c.warn, side=640), s.get('role')
+    if (s.get('face') or role) and not s.get('cite'):
+        c.warn('quote: face · role 은 말한 사람(cite)과 함께 씁니다')
     cite = f'<cite{A("fade", 1)}>{rt(s["cite"], False)}</cite>' if s.get('cite') else ''
+    if cite and (face or role):
+        img = f'<img class="face" src="{face}" alt="{attr(unmark(s["cite"]))}">' if face else ''
+        cite = f'<div class="by"{A("fade", 1)}>{img}<cite>{rt(s["cite"], False)}' + (f'<small>{rt(role, False)}</small>' if role else '') + '</cite></div>'
     return f'<blockquote{A("lines")}>{rt(s.get("text") or s.get("title"))}</blockquote>{cite}'
 
 

@@ -19,7 +19,7 @@ FIELD = {
     'stats': {'items': ('stats', 'numbers', 'cards')}, 'plan': {'items': ('plans', 'cards')},
     'table': {'columns': ('headers', 'header', 'head', 'cols')},
     'compare': {'before': ('left',), 'after': ('right',)},
-    'quote': {'text': ('quote',), 'cite': ('by', 'author', 'source', 'who')},
+    'quote': {'text': ('quote',), 'cite': ('by', 'author', 'source', 'who'), 'face': ('portrait', 'avatar'), 'role': ('position', 'affiliation')},
     'photos': {'photos': ('images', 'items', 'photo', 'image')},
     'callouts': {'items': ('parts', 'points', 'callouts', 'pins'), 'image': ('src', 'photo')},
     'statement': {'text': ('body', 'lead', 'paragraph')}, 'roster': {'groups': ('items', 'rows', 'sections')},
@@ -116,7 +116,7 @@ def chart(s):
         if not ch.get('labels'):
             s.update(ch)
             return
-    ch = s['chart'] = rename(dict(ch), {'labels': ('categories', 'x'), 'data': ('values',), 'stack': ('stacked',)})
+    ch = s['chart'] = rename(dict(ch), {'labels': ('categories', 'x'), 'data': ('values',), 'stack': ('stacked',), 'highlight': ('focus', 'emphasis')})
     ch['type'] = CHART.get(str(ch.get('type') or 'bar').lower(), ch.get('type') or 'bar')
     how = re.sub(r'[\s_-]', '', str(ch['type'])).lower()             # stacked · stacked-bar · 누적 · 누적 가로 막대
     if re.search(r'stack|누적', how):

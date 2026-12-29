@@ -33,7 +33,10 @@
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches || /[?&](still|print)\b/.test(location.search);
   Deck.chartOption = function (spec, el) {
     const nS = spec.series.length, nL = spec.labels.length, round = spec.type === 'donut' || spec.type === 'pie';
-    const P = pal(round ? nL : nS), ink = css('--ink'), mute = css('--ink2') || css('--mute'), dim = css('--mute'), line = css('--line');
+    const ink = css('--ink'), mute = css('--ink2') || css('--mute'), dim = css('--mute'), line = css('--line');
+    /* 한 갈래만 진하게(focus): 나머지는 차례로 옅어지는 회색 */
+    const fo = !round && nS > 1 && spec.focus != null ? spec.focus : -1;
+    const P = fo < 0 ? pal(round ? nL : nS) : spec.series.map((_, i) => i === fo ? css('--ac1') : mix(ink, css('--bg'), Math.min(.7, .44 + .12 * (i - (i > fo)))));
     const horiz = spec.type === 'hbar', isLine = spec.type === 'line';
     /* 누적: 한 막대를 갈래로 나눈다. 다 더해 100% 이면 몫만, 아니면 막대 끝에 합계도 적는다 */
     const stack = !!spec.stack && !isLine && !round && nS > 1;
@@ -57,8 +60,8 @@
       animation: !still,      /* 인쇄·내보내기와 '움직임 줄이기'에서는 바로 다 그린다 — 도중에 찍히면 조각이 비어 보인다 */
       animationDuration: 1300, animationEasing: 'cubicOut', animationDelay: i => i * 90,
       textStyle: { fontFamily: 'Pretendard, sans-serif' }, color: P,
-      grid: { left: 10, right: horiz ? Math.max(30 + F * 2.4, 26 + (F + 6) * wide(apart ? '' : unit, sums)) : isLine && nS > 1 ? 40 + F * (3 + Math.max(...spec.series.map(s => String(s.name || '').length))) : 30, top: 20 + F * 1.6 + (nS > 1 || apart ? 34 : 0), bottom: 10, containLabel: true },
-      legend: nS > 1 ? { top: 0, left: 0, textStyle: { color: ink, fontSize: 25, fontWeight: 700 }, itemWidth: 22, itemHeight: 14, itemGap: 28 } : undefined,
+      grid: { left: 10, right: horiz ? Math.max(30 + F * 2.4, 26 + (F + 6) * wide(apart ? '' : unit, sums)) : isLine && nS > 1 ? fo < 0 ? 40 + F * (3 + Math.max(...spec.series.map(s => String(s.name || '').length))) : Math.max(30, 36 - (W - 80) / nL * .42 + (F + 6) * Math.max(...spec.series.map(s => [...`${s.name}  ${num(s.data.findLast(v => v != null))}`].reduce((n, c) => n + (c > '\u1100' ? .92 : /[ .,]/.test(c) ? .3 : .64), 0)))) : 30, top: 20 + F * 1.6 + (nS > 1 && !(isLine && fo >= 0) || apart ? 34 : 0), bottom: 10, containLabel: true },
+      legend: nS > 1 && !(isLine && fo >= 0) ? { top: 0, left: 0, textStyle: { color: ink, fontSize: 25, fontWeight: 700 }, itemWidth: 22, itemHeight: 14, itemGap: 28 } : undefined,
       title: apart && !round ? { text: ((window.DECK || {}).lang ? 'Unit: ' : '단위: ') + unit, right: 0, top: 2, textStyle: { color: mute, fontSize: 22, fontWeight: 600, fontFamily: 'Pretendard, sans-serif' } } : undefined,
     };
     /* 마우스 오버(hover)가 켜져 있으면 막대·조각에 값 풀이 */
@@ -94,7 +97,7 @@
     const H = ((el && el.clientHeight) || 600) - 150, all = spec.series.flatMap(s => s.data).filter(v => v != null), end = s => s.data.findLastIndex(v => v != null), hiV = Math.max(...all), loV = Math.min(0, ...all), push = {};
     if (isLine && nS > 1) {
       let prev = -1e9;
-      spec.series.map((s, i) => [i, (hiV - s.data[end(s)]) / (hiV - loV || 1) * H]).sort((a, b) => a[1] - b[1]).forEach(([i, y]) => { const at = Math.max(y, prev + F * 1.1); push[i] = at - y; prev = at; });
+      spec.series.map((s, i) => [i, (hiV - s.data[end(s)]) / (hiV - loV || 1) * H]).sort((a, b) => a[1] - b[1]).forEach(([i, y]) => { const at = Math.max(y, prev + F * (fo < 0 ? 1.1 : 1.3)); push[i] = at - y; prev = at; });
     }
     if (whole) val.max = 100;
     if (loV < 0 && !isLine) val.min = o => o.min - (o.max - o.min) * (horiz ? .16 : .12);      /* 음수 쪽 값이 놓일 자리 */
@@ -123,12 +126,15 @@
           if (!isLine && v < 0) d.itemStyle = Object.assign({ borderRadius: horiz ? [8, 0, 0, 8] : [0, 0, 8, 8] }, d.itemStyle);
           if (isLine) d.symbolSize = hi != null && nS === 1 && i === hi ? 22 : 13;
           /* 선이 길면 처음·끝·가장 큰 값만 적는다 */
-          d.label = { show: every || (isLine ? (nS === 1 ? [s.data.findIndex(x => x != null), end(s), top(s), hi].includes(i) : i === end(s)) : false), color: on ? ink : mute, fontSize: hi != null && on && nS === 1 ? F + 6 : FV };
+          d.label = { show: every || (isLine ? (nS === 1 ? [s.data.findIndex(x => x != null), end(s), top(s), hi].includes(i) : i === end(s)) : false), color: fo >= 0 && si !== fo ? mute : on ? ink : mute, fontSize: hi != null && on && nS === 1 ? F + 6 : si === fo ? FV + (isLine ? 6 : 0) : FV };
+          if (isLine && fo >= 0 && si !== fo) d.symbolSize = i === end(s) ? 9 : 0;
           if (!isLine && v < 0) d.label.position = horiz ? 'left' : 'bottom';      /* 음수는 막대 끝(아래·왼쪽)에 */
           return d;
         }),
-        barMaxWidth: horiz ? 58 : 110, barGap: '8%', barCategoryGap: nL <= 3 ? '55%' : '38%', smooth: .2, smoothMonotone: 'x', symbol: 'circle', lineStyle: { width: 5 },
-        areaStyle: isLine && nS === 1 ? { opacity: .12 } : undefined,
+        barMaxWidth: horiz ? 58 : 110, barGap: '8%', barCategoryGap: nL <= 3 ? '55%' : '38%', smooth: .2, smoothMonotone: 'x', symbol: 'circle', lineStyle: { width: fo < 0 ? 5 : si === fo ? 7 : 3 }, z: si === fo ? 4 : 2,
+        /* 견줄 선이 먼저 서고, 강조한 선이 마지막에 그려진다 */
+        ...(isLine && fo >= 0 ? { animationDelay: si === fo ? 700 : 0 } : {}),
+        areaStyle: isLine && (nS === 1 || si === fo) ? { opacity: .12 } : undefined,
         itemStyle: { borderRadius: horiz ? [0, 8, 8, 0] : [8, 8, 0, 0] },
         label: { show: true, position: horiz || isLine && nS > 1 ? 'right' : 'top', distance: 12, offset: [0, push[si] || 0], fontWeight: 800, formatter: p => (isLine && nS > 1 ? s.name + '  ' : '') + num(p.value) },
       })),
