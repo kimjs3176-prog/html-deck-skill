@@ -36,7 +36,7 @@ ENGINE, VENDOR, THEMES = (os.path.join(ROOT, d) for d in ('engine', 'vendor', 't
 THEME_NAMES = ['minimal', 'stage', 'keynote', 'launch', 'glass', 'zoom', 'classic', 'briefing', 'grid', 'data', 'editorial', 'tree', 'treelite', 'field', 'orbit', 'voyage', 'breeze', 'motion', 'maker', 'route', 'poster', 'basic']
 HOVER = ('off', 'light', 'full')
 LAYOUTS = ['cover', 'section', 'question', 'big', 'agenda', 'cards', 'steps', 'compare', 'stats', 'chart', 'table',
-           'infographic', 'statement', 'bento', 'works', 'case', 'roster', 'photos', 'screen', 'spotlight', 'search', 'network', 'plan', 'quote', 'ending', 'embed', 'org']
+           'infographic', 'statement', 'bento', 'works', 'case', 'roster', 'photos', 'screen', 'callouts', 'spotlight', 'search', 'network', 'plan', 'quote', 'ending', 'embed', 'org']
 
 
 class DeckError(Exception):
@@ -352,6 +352,33 @@ def cover_plan(s, spec, theme, warn, i):
     return lay, motion
 
 
+def orb(text, c, full=False):
+    """표지의 고리. full = 마무리 장에서 속이 채워져 돌아온 모습."""
+    gid = c.next_id('rg') if c else 'rg'
+    disc = f'<circle cx="200" cy="200" r="154" fill="url(#{gid})" stroke="none"/>' if full else ''
+    return (f'<div class="orb{" full" if full else ""}"{A("zoom", 0, .2)}><svg viewBox="0 0 400 400"><defs><linearGradient id="{gid}" x1="0" y1="0" x2="1" y2="1">'
+            '<stop offset="0" stop-color="var(--ac1)"/><stop offset=".55" stop-color="var(--ac2)"/><stop offset="1" stop-color="var(--ac3)"/></linearGradient></defs>'
+            f'<circle cx="200" cy="200" r="{190 if full else 180}" fill="none" stroke="url(#{gid})" stroke-width="{6 if full else 22}"/>{disc}</svg>'
+            + ('<b>' if full else '<b class="hl">') + f'{rt(text, False)}</b></div>')
+
+
+def echo_plan(s, first, cover, spec, warn, i):
+    """마무리 장이 표지를 이어받는 모습 {layout, title, ring}. 표지가 없거나 echo: false 면 None."""
+    want = s.get('echo')
+    if want is False or not cover or s.get('wide'):
+        return None
+    lay = spec.get('ending') or cover[0]
+    if s.get('photo'):
+        lay = 'side'
+    if lay == 'cross' and not re.search(r'\S\s*\n\s*\S', plain_text(s.get('title') or '')):
+        lay = 'floor'
+    norm = lambda x: re.sub(r'\W+', '', unmark(x or ''))   # noqa: E731
+    title = first.get('title')
+    if norm(title) == norm(s.get('title')):
+        title = None                                    # 같은 말을 한 장에 두 번 쓰지 않는다
+    return {'layout': lay, 'title': title, 'ring': None if s.get('photo') else first.get('ring')}
+
+
 def L_cover(s, c):
     who = s.get('who') or []
     if isinstance(who, str):
@@ -360,13 +387,7 @@ def L_cover(s, c):
     if who:
         parts = [f'<b>{rt(who[0], False)}</b>'] + [f'<i></i><span>{rt(x, False)}</span>' for x in who[1:]]
         w = f'<div class="who"{A("up")}>{"".join(parts)}</div>'
-    ring = ''
-    if s.get('ring'):
-        gid = c.next_id('rg') if c else 'rg'
-        ring = (f'<div class="orb"{A("zoom", 0, .2)}><svg viewBox="0 0 400 400"><defs><linearGradient id="{gid}" x1="0" y1="0" x2="1" y2="1">'
-                '<stop offset="0" stop-color="var(--ac1)"/><stop offset=".55" stop-color="var(--ac2)"/><stop offset="1" stop-color="var(--ac3)"/></linearGradient></defs>'
-                f'<circle cx="200" cy="200" r="180" fill="none" stroke="url(#{gid})" stroke-width="22"/></svg>'
-                f'<b class="hl">{rt(s["ring"], False)}</b></div>')
+    ring = orb(s['ring'], c) if s.get('ring') else ''
     k = f'<div class="kicker"{A("left")}>{whole(s.get("kicker"))}</div>' if s.get('kicker') else ''
     lead = f'<p class="lead"{A("up")}>{rt(s["lead"])}</p>' if s.get('lead') else ''
     en = f'<p class="en"{A("fade")}>{rt(s["en"], False)}</p>' if s.get('en') else ''
@@ -1011,9 +1032,9 @@ def pointed(s, lay, inner, i, warn):
     p = s.get('point')
     if p in (None, False, ''):
         return '', '', ''
-    it = s.get('cards') if lay == 'cards' else s.get('items') if lay in ('steps', 'agenda') or (lay == 'infographic' and s.get('type') == 'parts') else None
+    it = s.get('cards') if lay == 'cards' else s.get('items') if lay in ('steps', 'agenda', 'callouts') or (lay == 'infographic' and s.get('type') == 'parts') else None
     if not it:
-        warn(f'{i}장({lay}): point 는 steps · agenda · cards · infographic parts 에서만 됩니다')
+        warn(f'{i}장({lay}): point 는 steps · agenda · cards · callouts · infographic parts 에서만 됩니다')
         return '', '', ''
     n = len(it)
     if p is not True and p != 'each':
@@ -1216,12 +1237,59 @@ def L_quote(s, c):
     return f'<blockquote{A("lines")}>{rt(s.get("text") or s.get("title"))}</blockquote>{cite}'
 
 
+def picture_ratio(src, base):
+    """그림의 가로÷세로와 투명한 바탕이 있는지."""
+    p = src if os.path.isabs(str(src)) else os.path.join(base, str(src))
+    try:
+        if p.lower().endswith('.svg'):
+            m = re.search(r'viewBox\s*=\s*["\']\s*[-\d.]+[\s,]+[-\d.]+[\s,]+([\d.]+)[\s,]+([\d.]+)', read(p))
+            return (float(m.group(1)) / float(m.group(2)) if m else 1.5), True
+        from PIL import Image, ImageOps
+        im = ImageOps.exif_transpose(Image.open(p))
+        return im.width / im.height, im.mode in ('RGBA', 'LA') and im.getchannel('A').getextrema()[0] < 40
+    except (ImportError, OSError, ValueError, ZeroDivisionError):
+        return 1.5, False
+
+
+def L_callouts(s, c):
+    """제품·장비 사진 짚어 보기: 사진의 부분마다 번호를 찍고, 같은 번호로 풀이를 붙인다."""
+    it = s.get('items') or []
+    if not isinstance(it, list) or not 2 <= len(it) <= 6:
+        raise DeckError('callouts: items 2~6개 (title, text, x, y)')
+    d = image_data(s.get('image'), c.base, c.warn)
+    ar, cut = picture_ratio(s['image'], c.base) if d else (1.5, False)
+    row = ar >= 1.7 and len(it) <= 4                              # 가로로 긴 그림은 위에 넓게, 풀이는 아래 한 줄로
+    pic = f'<img src="{d}" alt="{attr(s.get("caption") or s.get("title"))}">' if d else f'<div class="ph"><b>사진</b>{attr(os.path.basename(str(s.get("image") or "")))}</div>'
+    pins, li = '', ''
+    for j, x in enumerate(it, 1):
+        if not isinstance(x, dict) or not x.get('title'):
+            raise DeckError(f'callouts: {j}번째 항목에 title 이 없습니다')
+        if x.get('x') is None or x.get('y') is None:
+            raise DeckError(f'callouts: "{x["title"]}" 의 자리 x, y 가 없습니다 (사진 왼쪽 위에서 %, 0~100)')
+        px, py = _parse_float(x['x'], 'callouts: x 는 0~100'), _parse_float(x['y'], 'callouts: y 는 0~100')
+        if not (0 <= px <= 100 and 0 <= py <= 100):
+            raise DeckError('callouts: x·y 는 사진 안의 자리(왼쪽 위에서 %, 0~100)')
+        hot = ' hot' if x.get('hot') else ''
+        mc, mh = more(x)
+        pins += f'<b data-p="{j}" class="pin{hot}" style="left:{px:g}%;top:{py:g}%"{A("pop", 1, None, .18, "drop")}>{j}</b>'
+        li += (f'<li data-p="{j}" class="co-i{hot}{mc}"{A("up" if row else "left", 1, None, .1)}><b>{j}</b><div><h3>{rt(x["title"])}</h3>'
+               + (f'<p>{rt(x["text"])}</p>' if x.get('text') else '') + f'</div>{mh}</li>')
+    cap = f'<figcaption>{rt(s["caption"], False)}</figcaption>' if s.get('caption') else ''
+    return head(s) + bd(f'<div class="co {"row" if row else "col"}{" cut" if cut else ""}" style="--ar:{ar:.4f};--n:{len(it)}"><figure{A("rise", 0)}><div class="cv"><div class="vi">{pic}{pins}</div></div>{cap}</figure><ol>{li}</ol></div>') + note(s, 2)
+
+
 def L_ending(s, c):
-    k = f'<div class="kicker"{A("left")}>{whole(s.get("kicker"))}</div>' if s.get('kicker') else ''
+    e, title = getattr(c, 'echo', None) or {}, rt(s.get('title'))
+    k = f'<div class="kicker"{A("left", 0, .8 if e.get("title") else None)}>{whole(s.get("kicker"))}</div>' if s.get('kicker') else ''
     lead = f'<p class="lead"{A("up", 1)}>{rt(s["lead"])}</p>' if s.get('lead') else ''
     th = f'<div class="thanks"{A("fade", 2)}>{rt(s["thanks"], False)}</div>' if s.get('thanks') else ''
     fine = f'<p class="fine"{A("fade", 2)}>{rt(s["fine"])}</p>' if s.get('fine') else ''
-    return f'{k}<h2 class="title"{A("lines")}>{rt(s.get("title"))}</h2>{lead}{th}{fine}'
+    was = f'<p class="echo"{A("echo", 0, 0)}>{"<br>".join(attr(unmark(x)) for x in plain_text(e["title"]).splitlines() if x.strip())}</p>' if e.get('title') else ''
+    if e.get('layout') == 'cross':
+        title = ''.join(f'<span class="ln">{x}</span>' for x in title.split('<br>'))
+    rule = f'<i class="cv-rule"{A("rule-y", 0, None, 0)}></i>' if e.get('layout') == 'column' else ''
+    ring = orb(e['ring'], c, True) if e.get('ring') else ''
+    return f'{was}{k}{rule}<h2 class="title"{A("lines", 0, .45 if was else None)}>{title}</h2>{lead}{th}{fine}{ring}'
 
 
 def L_embed(s, c):
@@ -1868,7 +1936,7 @@ def build(deck_path, out_path=None, theme=None, warn=print, minimal_font=True, t
     LANG[0] = deck_lang(D, slides)
     c = Ctx(base, warn)
     c.need.update(T.get('lib', []))
-    secs = []
+    secs, opened = [], ({}, None)
     for i, s in enumerate(slides, 1):
         if not isinstance(s, dict):
             raise DeckError(f'{i}장: 장은 "- layout: cards" 처럼 칸 묶음으로 씁니다 (지금은 글: {str(s)[:40]})')
@@ -1888,6 +1956,11 @@ def build(deck_path, out_path=None, theme=None, warn=print, minimal_font=True, t
             if lay == 'cover':
                 c.cover = cover_plan(s, T.get('cover') or {}, theme, warn, i)
                 cov = f' data-cover="{c.cover[0]}"'
+                if i == 1:
+                    opened = (s, c.cover)
+            elif lay == 'ending':
+                c.echo = echo_plan(s, opened[0], opened[1], T.get('cover') or {}, warn, i) if i == len(slides) else None
+                cov = f' data-end="{c.echo["layout"]}"' if c.echo else ''
             inner = inline_pics(RENDER[lay](s, c), c)
             pic = back_photo(s, c) if lay in ON_PHOTO and s.get('photo') else ''
             if lay in ('cover', 'section') and s.get('front'):

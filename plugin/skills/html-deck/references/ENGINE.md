@@ -55,6 +55,7 @@ stage·tree·field와 기관 소개(org)는 `vendor/three.bundle.js`(r170, `wind
 | stair | 바닥에서 솟고, 꼭대기에서 깃발이 펼쳐짐 | 계단 |
 | drop | 위에서 내려꽂히고 닿은 자리에 물결 한 겹 | 화면의 번호 · 역할 레인의 칸 |
 | cv-focus · cv-gather · cv-words · cv-cross · cv-wipe · cv-scan | 표지 제목의 등장 (`cover_motion`, 기본은 theme.json `cover.motion`) | 표지 제목 |
+| echo | 표지 제목이 크게 돌아왔다가 작아지며 구석에 놓임 | 마무리 장의 `.echo` |
 
 원칙: 이징은 `power3.out`(등장)·`power2.inOut`(이동), 한 박자에 주인공 하나, 무한 반복 없음, 큰 화면 전체 CSS blur 없음.
 
@@ -67,7 +68,7 @@ stage·tree·field와 기관 소개(org)는 `vendor/three.bundle.js`(r170, `wind
 ## 새 테마
 먼저 `references/THEMES.md`(모든 테마가 지키는 기준)를 읽는다.
 `themes/<이름>/`에 `tokens.css`, `bg.js`, `theme.json`을 만들고 `build.py`의 `THEME_NAMES`에 추가한다.
-`theme.json`: `label`, `desc`, `dark`(0/1), `cover`(표지 짜임 `layout`, 제목 등장 `motion`, 배경 그림이 제자리를 가지면 `fixed: true`), `canvas`(배경 마크업), `js`(같이 넣을 스크립트), `lib`(엔진 라이브러리: `pixi` · `ogl` · `motion` · `rough`), `fonts`.
+`theme.json`: `label`, `desc`, `dark`(0/1), `cover`(표지 짜임 `layout`, 제목 등장 `motion`, 마무리 짜임이 표지와 달라야 하면 `ending`, 배경 그림이 제자리를 가지면 `fixed: true`), `canvas`(배경 마크업), `js`(같이 넣을 스크립트), `lib`(엔진 라이브러리: `pixi` · `ogl` · `motion` · `rough`), `fonts`.
 `tokens.css`에는 색 토큰 뒤에 `html[data-theme=이름] .title{…}`처럼 레이아웃을 테마답게 바꾸는 규칙을 함께 둔다(keynote·launch·classic 참고).
 
 속도·곡선은 `MO`(engine/motion.js, `references/THEMES.md` 3장)의 이름을 쓴다. `go()`·`intro()` 안에서 만든 GSAP 움직임에는 엔진이 원고의 `speed`를 건다.

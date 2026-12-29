@@ -60,7 +60,7 @@
     },
     go(i, n, dir, instant) {
       const k = kinds[i];
-      ringTo(k === 'cover', instant ? 0 : MO.slow);
+      ringTo(k === 'cover' || k === 'ending', instant ? 0 : MO.slow);
       document.documentElement.style.setProperty('--obp', (N > 1 ? i / (N - 1) * 100 : 100).toFixed(1) + '%');
       if (nav) {
         let cur = -1; secs.forEach((x, j) => { if (x.i <= i) cur = j; });

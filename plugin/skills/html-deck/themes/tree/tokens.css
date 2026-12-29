@@ -15,3 +15,5 @@ html[data-theme=tree] .nums.yrs .numi{background:var(--card);border:1px solid va
 html[data-theme=tree] .split>.side{background:rgba(8,12,24,.84);border:1px solid var(--card-line);border-radius:var(--radius);padding:26px 34px}
 html[data-theme=tree] .split>.side ul{margin-top:0}
 html[data-theme=tree] .split>.side li:first-child{border-top:0}
+html[data-theme=tree] .L-ending .orb{display:none}
+html[data-theme=tree] .co.col ol{align-self:center;background:rgba(8,12,24,.84);border:1px solid var(--card-line);border-radius:var(--radius);padding:14px 34px}

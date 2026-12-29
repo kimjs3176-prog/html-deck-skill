@@ -20,3 +20,12 @@
 | [Scope 2026](https://www.scopeaust.org.au/impact-reports/2026/) | 긴 글을 내려 읽는 보고서 | `?scroll` 보기 | 해당 없음 |
 
 화면을 제대로 보지 못한 곳: [CSCS 2025](https://report2025.cscs.ch/)(쿠키 안내창에 가림), cyphr.studio·generalcondition.com(화면을 찍지 못함), 수상작 목록 awwwards.com(자동 접근이 막힘).
+
+## 2026-12-26 (1.18.0)
+
+| 본 곳 | 눈에 띈 표현 | 우리 스킬 | 판단 |
+|---|---|---|---|
+| [Fourteen Styles](https://dominic-dk.github.io/fourteen-styles/) | 첫 화면의 짜임이 끝에서 달라진 모습으로 돌아옴 | `ending`이 표지와 따로 놀았음 | **반영** — 표지와 짝을 이루는 마무리 |
+| 위와 같음 | 제품 그림에 번호를 단 설명서 그림 | `screen`은 화면 그림만 | **반영** — `callouts` |
+| 위와 같음 | 줄어든 양을 점의 개수로 보임 | `ratio`, `versus` | 다음 후보 |
+| 위와 같음 | 최소~최대 폭을 막대로 | `chart` | 다음 후보 |
