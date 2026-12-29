@@ -180,7 +180,7 @@ async function checkMotion(p, N) {
     const bad = await p.evaluate(async ([a, b]) => {
       Deck.jump(a - 1); await new Promise(f => setTimeout(f, 100)); Deck.skip(); Deck.go(b - 1, 1);
       const flew = document.querySelectorAll('.lk').length;
-      const left = () => document.querySelectorAll('.lk,.lk-src,.lk-dst').length;
+      const left = () => document.querySelectorAll('.lk,.lk-pane,.lk-src,.lk-dst').length;
       const t0 = gsap.globalTimeline.time(), r0 = performance.now();
       while (left() && gsap.globalTimeline.time() - t0 < 6 && performance.now() - r0 < 30000) await new Promise(f => setTimeout(f, 60));
       return !flew ? '이어지지 않음' : left() ? '이어진 글이 바꿔치기되지 않고 남음' : '';

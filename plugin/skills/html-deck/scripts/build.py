@@ -1943,6 +1943,29 @@ def unused(v, where=''):
     return out
 
 
+PEAKS = {'big': None, 'cards': 'cards', 'steps': 'items', 'stats': 'items', 'agenda': 'items'}
+
+
+def peaked(s, lay, i, warn):
+    """peak: true — 이 발표의 결정적 장. 핵심(hot 항목, 없으면 마지막 항목 · big 은 큰 숫자)이 크게 떴다가 제자리에 앉는다."""
+    p = s.get('peak')
+    if p in (None, False, ''):
+        return ''
+    if p is not True:
+        raise DeckError('peak 는 true 만 씁니다. 크게 띄울 항목에는 hot: true 를 답니다')
+    it = s.get(PEAKS[lay]) if PEAKS.get(lay) else None
+    if lay not in PEAKS or (lay == 'big' and s.get('value') in (None, '')) or s.get('years') is not None or (lay != 'big' and len(it or []) < 2):
+        warn(f'{i}장({lay}): peak 는 큰 값이 있는 big 과, 항목이 둘 이상인 {" · ".join(k for k in PEAKS if k != "big")} 에서만 됩니다')
+        return ''
+    if s.get('point') not in (None, False, ''):
+        warn(f'{i}장({lay}): peak 와 point 는 함께 쓰지 않습니다 — point 만 적용했습니다')
+        return ''
+    hot = [k for k, x in enumerate(it or [], 1) if isinstance(x, dict) and x.get('hot')]
+    if len(hot) > 1:
+        warn(f'{i}장({lay}): hot 이 여럿이라 첫 번째만 크게 띄웁니다')
+    return f' data-peak="{hot[0] if hot else len(it or [1])}"'
+
+
 def build(deck_path, out_path=None, theme=None, warn=print, minimal_font=True, template=None):
     base = os.path.dirname(os.path.abspath(deck_path))
     try:
@@ -1998,6 +2021,7 @@ def build(deck_path, out_path=None, theme=None, warn=print, minimal_font=True, t
                 inner += front_photo(s, c, i)
             pt, pta, marks = pointed(s, lay, inner, i, warn)
             inner += marks
+            pk = peaked(s, lay, i, warn)
             wide = ' wide' if wide_title(s, lay, theme, warn, i, pic) else ''
         except DeckError as e:
             many = next((len(s.get(k)) for k in ('cards', 'items', 'rows', 'photos') if isinstance(s.get(k), list)), None)
@@ -2012,7 +2036,12 @@ def build(deck_path, out_path=None, theme=None, warn=print, minimal_font=True, t
         NO_ICON.clear()
         for w in unused(s):
             warn(f'{i}장({lay}) {w}')
-        secs.append(f'<section class="slide L-{lay}{" on-pic" if pic else ""}{" has-front" if "frontpic" in inner else ""}{wide}{pt}" data-layout="{lay}"{cov}{pta} data-title="{attr(title[:40])}" data-notes="{attr(notes)}">{pic}{inner}</section>')
+        secs.append(f'<section class="slide L-{lay}{" on-pic" if pic else ""}{" has-front" if "frontpic" in inner else ""}{wide}{pt}" data-layout="{lay}"{cov}{pta}{pk} data-title="{attr(title[:40])}" data-notes="{attr(notes)}">{pic}{inner}</section>')
+    if theme == 'maker' and any(' data-peak=' in x[:200] for x in secs):
+        warn('maker 테마는 커서가 글을 직접 치므로 peak 연출은 나오지 않습니다')
+    peaks = sum(' data-peak=' in x[:200] for x in secs)
+    if peaks > 3:
+        warn(f'peak 장이 {peaks}개입니다 — 결정적인 두세 장에만 써야 도드라집니다')
     # 화면에 쓰인 글자 → 폰트 줄이기 (footer·HUD 고정 문구 포함)
     visible = re.sub(r'<[^>]+>', ' ', ''.join(secs)) + html.unescape(''.join(secs)) + str(D.get('footer') or '') + ('빠른 이동메모 없음' if LANG[0] == 'ko' else 'Go to slideNo notesUnit:Rotate for a larger viewSwipe to move')
     font, did = subset_font(os.path.join(VENDOR, 'PretendardVariable.woff2'), visible) if minimal_font else (read(os.path.join(VENDOR, 'PretendardVariable.woff2'), 'rb'), False)

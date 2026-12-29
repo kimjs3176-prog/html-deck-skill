@@ -331,6 +331,48 @@
     return tl;
   };
 
+  /* ---------- 절정: 원고의 peak: true ----------
+     나머지가 점점 빠르게 놓이고 → 한 번 숨을 고른 뒤 → 핵심 하나가 화면 가운데에 크게 떴다가 → 비워 둔 제자리에 앉는다.
+     마무리 장의 echo(크게 왔다가 작아지며 놓임) · 표지의 초점(흐림에서 또렷하게) · 숫자 세기를 한 순간에 엮은 것. */
+  const PEAK = { big: '.big', cards: '.cards .card', steps: '.tline .st', stats: '.nums .numi', agenda: '.agenda .ag' };
+  function peakOf(s) {
+    const it = s.dataset.peak && BG.peak !== false ? $$(PEAK[s.dataset.layout] || '.none', s) : [], el = it[+s.dataset.peak - 1];
+    if (!el) return null;
+    /* 자리는 움직이기 전에 잰다. 바탕이 없는 항목(숫자·단계)은 글자가 차지한 자리를 기준으로 */
+    const S = s.getBoundingClientRect(), k = S.width / 1920 || 1, r = el.getBoundingClientRect(), z = r.width / el.offsetWidth / k || 1;
+    let q = r;
+    if (!el.matches('.card, .ag')) {
+      const g = document.createRange(); g.selectNodeContents(el);
+      const L = Array.from(g.getClientRects()).filter(a => a.width > 1 && a.height > 1);
+      if (L.length) { const x = Math.min(...L.map(a => a.left)), y = Math.min(...L.map(a => a.top)); q = { left: x, top: y, width: Math.max(...L.map(a => a.right)) - x, height: Math.max(...L.map(a => a.bottom)) - y }; }
+    }
+    const big = el.matches('.big'), w = q.width / k, h = q.height / k, cx = q.left + q.width / 2, cy = q.top + q.height / 2;
+    const dim = [];
+    for (let n = el; n !== s; n = n.parentElement) dim.push(...Array.from(n.parentElement.children).filter(e => e !== n && !e.matches('.mk,.backpic') && +(e.dataset.step || 0) <= +(el.dataset.step || 0) && (e.dataset.a || getComputedStyle(e).opacity === '1')));
+    return { el, items: it, dim, step: big ? 0 : +(el.dataset.step || 0), k: Math.max(1.12, Math.min(big ? 2.6 : 2.2, (big ? 1640 : 1240) / w, (big ? 760 : 680) / h)),
+      x: (960 - (cx - S.left) / k) / z, y: (540 - (cy - S.top) / k) / z, o: `${(cx - r.left) / k / z}px ${(cy - r.top) / k / z}px` };
+  }
+  function peak(tl, P, group, t) {
+    const own = e => P.items.find(i => i.contains(e)), run = (e, at) => (A[e.dataset.fx] || A[e.dataset.a] || A.up)(tl, e, at);
+    let at = t, gap = .36, last = t - MO.base;
+    P.items.filter(i => i !== P.el).forEach(i => {
+      group.filter(e => own(e) === i).forEach((e, j) => run(e, at + j * .08));
+      last = at; at += gap; gap = Math.max(.1, gap * .66);                      /* 점점 빠르게 */
+    });
+    group.filter(e => !own(e)).forEach((e, j) => run(e, t + j * .12));
+    const T = P.items.length > 1 ? last + MO.base + .2 : t + .45;               /* 숨 고르기 */
+    const parts = group.filter(e => e !== P.el && P.el.contains(e)), num = parts.some(e => e.dataset.a === 'count');
+    tl.set(P.el, { zIndex: 5, transition: 'none' }, Math.max(0, T - .02));          /* 카드의 CSS transition 이 흐림을 뒤늦게 따라오지 않게 */
+    tl.to(P.dim, { opacity: .07, duration: MO.fast, ease: MO.soft }, T - .1);
+    tl.fromTo(P.el, { autoAlpha: 0, x: P.x, y: P.y, scale: P.k * .84, transformOrigin: P.o, filter: 'blur(16px)' }, { autoAlpha: 1, scale: P.k, filter: 'blur(0px)', duration: MO.slow, ease: MO.settle }, T);
+    parts.forEach((e, j) => run(e, T + .05 + j * .06));
+    const H = T + (num ? MO.long + .45 : MO.slow + .5);
+    tl.to(P.el, { x: 0, y: 0, scale: 1, duration: MO.slow, ease: MO.move }, H);
+    tl.to(P.dim, { opacity: 1, duration: MO.base, ease: MO.soft }, H + MO.slow * .7);
+    tl.set(P.el, { clearProps: 'zIndex,filter,transition' }, H + MO.slow);
+    P.at = [T, H];                                                              /* 점검·시험이 읽는 시각 */
+  }
+
   /* 기관 소개(org): 3D 건물이 기초 → 골조 → 슬래브 → 외피 → 지붕 → 간판·조경 순서로 지어짐(engine/org3d.src.js).
      진행도 하나(p 0→1)로 3D 장면과 진행 판을 함께 그려 되감기·바로 완성·인쇄가 어긋나지 않는다.
      WebGL 이 없으면 건물 사진(있으면)을 보여 준다. */
@@ -707,7 +749,7 @@
     if (tls[i]) return tls[i];
     /* 가운데 맞춤(-50%)은 비율로 못 박는다: 높이가 소수점이면 GSAP 이 픽셀로 읽었다가 움직임이 끝날 때 0 으로 되돌려 상자가 처진다 */
     [['.ig-branch :is(.bn,.bt.r),.ig-cycle .cc', -50], ['.ig-branch .bl', -100], ['.ig-branch .bt:not(.r)', 0]].forEach(([q, y]) => { const el = $$(q, slides[i]); if (el.length) gsap.set(el, { xPercent: -50, yPercent: y, x: 0, y: 0 }); });
-    const s = slides[i], tl = plain(gsap.timeline({ paused: true }));
+    const s = slides[i], tl = plain(gsap.timeline({ paused: true })), P = peakOf(s);
     const els = $$('[data-a]', s);
     els.forEach(el => gsap.set(el, { autoAlpha: 0 }));
     const steps = Math.max(0, ...els.map(e => +(e.dataset.step || 0)));
@@ -718,7 +760,8 @@
       if (k > 0) { t = tl.duration() + (AUTO ? (k === 1 ? HOLD * .2 : HOLD) : .05); tl.addLabel('S' + k, t - .01); }
       const group = els.filter(e => +(e.dataset.step || 0) === k);
       let at = t;
-      group.forEach((el, j) => {
+      if (P && k === P.step) peak(tl, P, group, t);
+      else group.forEach((el, j) => {
         const fn = A[el.dataset.fx] || A[el.dataset.a] || A.up;
         const start = at + (+(el.dataset.d || 0));
         fn(tl, el, start);
@@ -730,7 +773,7 @@
     if (BG.mark && window.RoughNotation) { tl.call(() => unmark(s), null, 0); tl.call(() => mark(s), null, 'E0'); }
     /* 테마가 장 안의 연출을 더할 수 있음 */
     if (BG.slideTimeline) BG.slideTimeline(tl, i, N, s);
-    tl._steps = steps;
+    tl._steps = steps; tl._peak = P;
     tls[i] = tl;
     return tl;
   }
@@ -782,9 +825,21 @@
     stage.appendChild(g);
     return g;
   }
+  /* 글을 담고 있던 카드: 바탕이나 테두리가 보이는 것만. 글과 함께 펼쳐져 다음 장이 된다 */
+  function paneOf(el) {
+    const c = el.closest('.card, .ag, .numi, .st'); if (!c) return null;
+    const q = getComputedStyle(c), clear = /^(transparent|rgba\(.*, 0\))$/;
+    if (clear.test(q.backgroundColor) && q.backgroundImage === 'none' && !(parseFloat(q.borderTopWidth) && parseFloat(q.borderLeftWidth) && !clear.test(q.borderTopColor))) return null;
+    const S = stage.getBoundingClientRect(), k = S.width / 1920 || 1, r = c.getBoundingClientRect(), g = document.createElement('div');
+    g.className = 'lk-pane';
+    Object.assign(g.style, { backgroundColor: q.backgroundColor, backgroundImage: q.backgroundImage, border: `${q.borderLeftWidth} solid ${q.borderLeftColor}` });
+    const f = { g, x: (r.left - S.left) / k, y: (r.top - S.top) / k, w: r.width / k, h: r.height / k, r: parseFloat(q.borderTopLeftRadius) || 0 };
+    stage.appendChild(g);
+    return f;
+  }
   function link(T, a, b, tl, tin) {
     if (unlink) unlink();
-    if (CFG.link === false || BG.link === false || BG.persist || MODE !== 'present') return;
+    if (CFG.link === false || BG.link === false || BG.persist || MODE !== 'present' || b.dataset.peak) return;      /* 절정 장은 핵심이 스스로 나타나는 것이 연출 */
     const src = $$(LINK_FROM, a).filter(el => !el.closest('.more')), used = new Set(), pairs = [];
     $$(LINK_TO, b).forEach(to => {
       const own = to.closest('[data-step]');
@@ -801,7 +856,7 @@
       if (linesOf(from) !== 1 || linesOf(to) !== 1) return;
       const p = textBox(from), q = textBox(to); if (!p || !q) return;
       const gs = [from, to].map(ghostOf), box = gs.map(g => { const z = textBox(g); return { g, w: z.w, h: z.h, dx: z.x - g.offsetLeft, dy: z.y - g.offsetTop }; });
-      flights.push({ from, to, p, q, box, end: 0 });
+      flights.push({ from, to, p, q, box, end: 0, pane: paneOf(from) });
     });
     tl.time(0, true);
     if (!flights.length) return;
@@ -810,15 +865,19 @@
       f.end = Math.max(0, ...tl.getTweensOf(near).map(t => t.startTime() + t.totalDuration()));
       if ($('[data-to]', f.to)) f.end += MO.long;
       f.from.classList.add('lk-src'); f.to.classList.add('lk-dst');
-      const o = { p: 0 }, draw = () => {
-        const e = o.p, x = f.p.x + (f.q.x - f.p.x) * e, w = f.p.w + (f.q.w - f.p.w) * e, cy = f.p.y + f.p.h / 2 + (f.q.y + f.q.h / 2 - f.p.y - f.p.h / 2) * e;
+      const o = { p: 0, u: 0 }, draw = () => {
+        /* 카드가 함께 갈 때는 다 펼쳐진 뒤에 녹는다: 새 장의 바탕이 늦게 오는 테마에서도 글이 바탕에 묻히지 않게 */
+        const e = o.p, n = f.pane, m = n ? Math.max(0, Math.min(1, (o.u - .76) / .22)) : 0;
+        if (n) Object.assign(n.g.style, { left: n.x * (1 - e) + 'px', top: n.y * (1 - e) + 'px', width: n.w + (1920 - n.w) * e + 'px', height: n.h + (1080 - n.h) * e + 'px', borderRadius: n.r * (1 - e) + 'px', opacity: Math.min(1, e / .06) * (1 - m) });
+        const x = f.p.x + (f.q.x - f.p.x) * e, w = f.p.w + (f.q.w - f.p.w) * e, cy = f.p.y + f.p.h / 2 + (f.q.y + f.q.h / 2 - f.p.y - f.p.h / 2) * e;
         f.box.forEach(({ g, w: gw, h, dx, dy }, j) => {
           const s = w / gw;
           g.style.transform = `translate(${x - dx * s}px,${cy - (dy + h / 2) * s}px) scale(${s})`;
-          g.style.opacity = j ? Math.max(0, Math.min(1, (e - .4) / .15)) : 1 - Math.max(0, Math.min(1, (e - .47) / .15));
+          g.style.opacity = n ? (j ? m : 1 - m) : j ? Math.max(0, Math.min(1, (e - .4) / .15)) : 1 - Math.max(0, Math.min(1, (e - .47) / .15));
         });
       };
       draw();
+      T.to(o, { u: 1, duration: tin + MO.base, ease: 'none' }, 0);
       T.to(o, { p: 1, duration: tin + MO.base, ease: MO.move, onUpdate: draw }, 0);
       timing.links.push([slides.indexOf(a) + 1, slides.indexOf(b) + 1, f.to.textContent.trim().slice(0, 20)]);
     });
@@ -826,7 +885,7 @@
     const watch = () => { if (T._done && (tl.time() >= Math.max(...flights.map(f => f.end)) - .01 || tl.progress() === 1)) unlink(); };
     unlink = () => {
       unlink = null; gsap.ticker.remove(watch);
-      flights.forEach(f => { f.from.classList.remove('lk-src'); f.to.classList.remove('lk-dst'); f.box.forEach(x => x.g.remove()); });
+      flights.forEach(f => { f.from.classList.remove('lk-src'); f.to.classList.remove('lk-dst'); f.box.forEach(x => x.g.remove()); if (f.pane) f.pane.g.remove(); });
     };
     gsap.ticker.add(watch);
   }

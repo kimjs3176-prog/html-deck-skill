@@ -1010,6 +1010,7 @@ html[data-theme] .slide.slide.slide.slide.slide .tok.pic { display: inline-block
 .slide.has-front > :is(.kicker, .lead, .en, .who) { position: relative; z-index: 2; }
 /* 장과 장 잇기: 날아가는 글(.lk), 그동안 감추는 앞·뒤 장의 진짜 글 */
 .lk { position: absolute; left: 0; top: 0; z-index: 7; white-space: pre; line-height: 1; transform-origin: 0 0; pointer-events: none; will-change: transform; }
+.lk-pane { position: absolute; box-shadow: 0 24px 80px rgba(0, 0, 0, .16); z-index: 6; box-sizing: border-box; pointer-events: none; will-change: left, top, width, height; }
 .lk-src, .lk-src *, .lk-dst, .lk-dst * { visibility: hidden !important; }
 html.sig[data-mode=present] #bar { display: none; }
 html[data-mode=present].sig .slide:not(.L-cover):not(.L-section):not(.L-ending):not(.L-question):not(.L-big):not(.L-quote):not(.L-spotlight):not(.L-embed) > .title { padding-bottom: 24px; }
