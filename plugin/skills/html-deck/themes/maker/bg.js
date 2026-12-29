@@ -200,6 +200,7 @@
   }
 
   window.DeckBG = {
+    peak: false,  /* 절정(peak)도 커서가 그리는 차례와 부딪혀 하지 않음 */
     link: false,   /* 글은 커서가 새로 치는 것이 이 테마의 말투라, 앞 장 글이 날아오지 않음 */
     init(o) {
       stage = $('#stage');

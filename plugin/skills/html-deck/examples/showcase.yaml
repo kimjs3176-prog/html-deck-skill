@@ -51,6 +51,7 @@ slides:
     notes: 목차의 첫 항목이 사라지지 않고 이 장의 제목으로 이어집니다.
 
   - layout: big
+    peak: true
     kicker: 처리 속도
     value: "3.2"
     unit: 배

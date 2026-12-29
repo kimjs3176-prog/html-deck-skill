@@ -131,6 +131,7 @@ PDF·PPTX·미리보기에는 이번 실행에서 완전히 캡처한 장만 사
 - 색: `accent: "#FF7A00"`로 강조색 하나만 바꿀 수 있다. 테마 전체 색은 `themes/<테마>/tokens.css`.
 - 마우스를 올리면 보일 풀이는 항목의 `more:`에 쓴다(화면에는 안 보임 — 꼭 필요한 말은 넣지 않는다). 마우스 오버 단계는 `hover: off | light | full`.
 - 자동 커서(기본 켜짐)는 장마다 `hot: true` 항목과 `more:` 항목을 짚는다. 원고를 쓸 때 장마다 가장 중요한 카드 하나에 `hot: true`를 단다. 끄려면 `cursor: off`.
+- 발표에서 가장 중요한 **두세 장에만** `peak: true`를 단다(`big · stats · cards · steps · agenda`). 핵심 하나가 화면 가운데에 크게 떴다가 제자리에 앉는다. 원고를 쓸 때 결론 숫자나 결정적인 항목이 있는 장을 스스로 골라 단다(`WRITING.md` 'peak').
 - 맞춤 템플릿(`*.template.yaml`)은 원고 맨 위 `template: 파일` 로 부르고, 색·속도만 손볼 때는 그 파일을 고친다(`tokens`는 THEMES.md의 색·모양 토큰만 허용).
 - 새 테마를 만들거나 고칠 때는 `references/THEMES.md`(모든 테마 공통 기준: 같은 원고·한 장 한 누름·시그니처 한 줄·오버 단계·점검)를 먼저 따른다.
 - 새 레이아웃·효과·테마를 엔진에 더할 때는 `references/ENGINE.md`를 따른다(애니메이션 `data-a`, 테마 훅 `DeckBG.go/swap/anims/mark/intro`, 스타일 원본 `engine/deck.src.css` → `scripts/build_css.sh`).
