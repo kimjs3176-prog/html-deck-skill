@@ -334,14 +334,16 @@
   /* ---------- 절정: 원고의 peak: true ----------
      나머지가 점점 빠르게 놓이고 → 한 번 숨을 고른 뒤 → 핵심 하나가 화면 가운데에 크게 떴다가 → 비워 둔 제자리에 앉는다.
      마무리 장의 echo(크게 왔다가 작아지며 놓임) · 표지의 초점(흐림에서 또렷하게) · 숫자 세기를 한 순간에 엮은 것. */
-  const PEAK = { big: '.big', cards: '.cards .card', steps: '.tline .st', stats: '.nums .numi', agenda: '.agenda .ag' };
+  const PEAK = { big: '.big', cards: '.cards .card', steps: '.tline .st', stats: '.nums .numi', agenda: '.agenda .ag', photos: '.photos figure' };
   function peakOf(s) {
     const it = s.dataset.peak && BG.peak !== false ? $$(PEAK[s.dataset.layout] || '.none', s) : [], el = it[+s.dataset.peak - 1];
     if (!el) return null;
     /* 자리는 움직이기 전에 잰다. 바탕이 없는 항목(숫자·단계)은 글자가 차지한 자리를 기준으로 */
     const S = s.getBoundingClientRect(), k = S.width / 1920 || 1, r = el.getBoundingClientRect(), z = r.width / el.offsetWidth / k || 1;
     let q = r;
-    if (!el.matches('.card, .ag')) {
+    const pic = el.matches('.photos figure') && $('.frame', el);
+    if (pic) q = pic.getBoundingClientRect();
+    else if (!el.matches('.card, .ag')) {
       const g = document.createRange(); g.selectNodeContents(el);
       const L = Array.from(g.getClientRects()).filter(a => a.width > 1 && a.height > 1);
       if (L.length) { const x = Math.min(...L.map(a => a.left)), y = Math.min(...L.map(a => a.top)); q = { left: x, top: y, width: Math.max(...L.map(a => a.right)) - x, height: Math.max(...L.map(a => a.bottom)) - y }; }
@@ -349,7 +351,9 @@
     const big = el.matches('.big'), w = q.width / k, h = q.height / k, cx = q.left + q.width / 2, cy = q.top + q.height / 2;
     const dim = [];
     for (let n = el; n !== s; n = n.parentElement) dim.push(...Array.from(n.parentElement.children).filter(e => e !== n && !e.matches('.mk,.backpic') && +(e.dataset.step || 0) <= +(el.dataset.step || 0) && (e.dataset.a || getComputedStyle(e).opacity === '1')));
-    return { el, items: it, dim, step: big ? 0 : +(el.dataset.step || 0), k: Math.max(1.12, Math.min(big ? 2.6 : 2.2, (big ? 1640 : 1240) / w, (big ? 760 : 680) / h)),
+    /* 사진은 화면을 끝까지 채운다(둥근 모서리가 보이지 않게 조금 넘친다). 장을 작게 놓는 테마는 그만큼 더 */
+    const full = 1 / (BG.inset || 1);
+    return { el, pic, items: it, dim, step: big ? 0 : +(el.dataset.step || 0), k: pic ? Math.max(1920 / w, 1080 / h) * 1.05 * full : Math.max(1.12, Math.min(big ? 2.6 : 2.2, (big ? 1640 : 1240) / w, (big ? 760 : 680) / h)),
       x: (960 - (cx - S.left) / k) / z, y: (540 - (cy - S.top) / k) / z, o: `${(cx - r.left) / k / z}px ${(cy - r.top) / k / z}px` };
   }
   function peak(tl, P, group, t) {
@@ -364,11 +368,16 @@
     const parts = group.filter(e => e !== P.el && P.el.contains(e)), num = parts.some(e => e.dataset.a === 'count');
     tl.set(P.el, { zIndex: 5, transition: 'none' }, Math.max(0, T - .02));          /* 카드의 CSS transition 이 흐림을 뒤늦게 따라오지 않게 */
     tl.to(P.dim, { opacity: .07, duration: MO.fast, ease: MO.soft }, T - .1);
-    tl.fromTo(P.el, { autoAlpha: 0, x: P.x, y: P.y, scale: P.k * .84, transformOrigin: P.o, filter: 'blur(16px)' }, { autoAlpha: 1, scale: P.k, filter: 'blur(0px)', duration: MO.slow, ease: MO.settle }, T);
+    tl.fromTo(P.el, { autoAlpha: 0, x: P.x, y: P.y, scale: P.k * (P.pic ? .62 : .84), transformOrigin: P.o, filter: P.pic ? 'none' : 'blur(16px)' }, { scale: P.k, filter: P.pic ? 'none' : 'blur(0px)', duration: MO.slow, ease: P.pic ? MO.move : MO.settle }, T);
+    tl.to(P.el, { autoAlpha: 1, duration: P.pic ? MO.quick : MO.slow, ease: MO.soft }, T);
     parts.forEach((e, j) => run(e, T + .05 + j * .06));
-    const H = T + (num ? MO.long + .45 : MO.slow + .5);
+    const H = T + (num ? MO.long + .45 : MO.slow + (P.pic ? 1 : .5));                    /* 큰 채로 머무는 동안이 있어야 본다 */
     tl.to(P.el, { x: 0, y: 0, scale: 1, duration: MO.slow, ease: MO.move }, H);
     tl.to(P.dim, { opacity: 1, duration: MO.base, ease: MO.soft }, H + MO.slow * .7);
+    if (P.pic && sig) {                                                         /* 꽉 찬 사진 위로 선이 지나가지 않게. 한 움직임으로 끄고 켜야 되감아도 제값으로 돌아온다 */
+      const D = H + MO.slow - T + .3, f = MO.fast / D;
+      tl.fromTo(stage, { '--sig-on': 1 }, { '--sig-on': 0, duration: D, ease: p => Math.max(0, Math.min(1, p / f, (1 - p) / f)) }, T - .1);
+    }
     tl.set(P.el, { clearProps: 'zIndex,filter,transition' }, H + MO.slow);
     P.at = [T, H];                                                              /* 점검·시험이 읽는 시각 */
   }
@@ -503,6 +512,7 @@
   const s_ = n => slides[n].dataset.layout;
   function sigGo(n, mode, delay) {
     if (!sig) return;
+    stage.style.setProperty('--sig-on', 1);                                     /* 사진 절정 도중에 넘겨도 선은 돌아온다 */
     const T = sigTarget(n), w = T.x1 - T.x0, p1 = N > 1 ? n / (N - 1) : 1, p = T.rule ? CHAP.indexOf(n) / CHAP.length : p1;
     const acc = Math.max(14, w * p);
     const [b, a, h, r] = sig.children;
