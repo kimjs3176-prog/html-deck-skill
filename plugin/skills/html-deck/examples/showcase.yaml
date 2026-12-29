@@ -208,9 +208,9 @@ slides:
     doc: 도입 신청서
     items:
       - {title: 기본 정보, text: 이름과 연락처, badge: 필수}
-      - {title: 현장 정보, text: 면적과 전기·통신 여건을 적습니다, badge: 필수, hot: true}
+      - {title: 현장 정보, text: 면적과 전기·통신 여건, badge: 필수, hot: true}
       - {title: 희망 시기, text: 설치를 바라는 달}
-      - {title: 붙임, text: 현장 사진이 있으면 확인이 빨라집니다}
+      - {title: 붙임, text: 확인을 앞당기는 현장 사진}
 
   - layout: screen
     kicker: 신청 방법

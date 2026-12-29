@@ -42,6 +42,38 @@ def test_peak_where_it_cannot_work_warns(tmp_path, slide, word):
     assert 'data-peak' not in s[0] and any(word in w for w in said)
 
 
+PIC = '{layout: photos, peak: true, title: 현장, photos: [{src: a.jpg, hot: true}, {src: a.jpg}]}'
+
+
+def test_peak_photo_fills_the_screen_and_hides_the_line(tmp_path):
+    from PIL import Image
+    Image.new('RGB', (1600, 1000), '#456').save(tmp_path / 'a.jpg')
+    assert any('peak 는' in w for w in make(tmp_path, PIC.replace('title:', 'spread: true, title:'))[1])
+    for theme in ('keynote', 'zoom'):
+        s, said, out = make(tmp_path, '{layout: cards, title: 앞, cards: [{title: 가}, {title: 나}]}', PIC, theme=theme)
+        assert 'data-peak="1"' in s[1] and not said
+        js = tmp_path / 'p.js'
+        js.write_text('''const { chromium } = require('playwright');
+(async () => {
+  const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1920, height: 1080 } });
+  await p.goto('file://' + process.argv[2] + '?nomenu'); await p.waitForFunction(() => window.Deck && Deck.cur === 0);
+  const r = await p.evaluate(async () => {
+    const wait = t => new Promise(f => setTimeout(f, t)), on = () => getComputedStyle(document.querySelector('#sig')).filter;
+    Deck.jump(1); await wait(150); Deck.skip(); const tl = Deck.build(1), P = tl._peak; tl.pause(); tl.time(P.at[1] - .02);
+    const q = P.pic.getBoundingClientRect(), R = { l: q.left, t: q.top, r: q.right, b: q.bottom, hid: on() };
+    Deck.jump(0); await wait(100); R.left = on(); tl.progress(1); R.end = on(); tl.time(P.at[0] - .15); R.back = on(); return R;
+  });
+  console.log(JSON.stringify(r)); await b.close();
+})();''', encoding='utf-8')
+        r = subprocess.run(['node', str(js), str(out)], capture_output=True, text=True, timeout=90)
+        if r.returncode and 'Cannot find module' in r.stderr:
+            pytest.skip('playwright 없음')
+        assert r.returncode == 0, r.stderr
+        v = json.loads(r.stdout)
+        assert v['l'] <= 0 and v['t'] <= 0 and v['r'] >= 1920 and v['b'] >= 1080, v
+        assert v['hid'] == 'opacity(0)' and v['left'] == v['end'] == v['back'] == 'opacity(1)', v
+
+
 def test_too_many_peaks_and_bad_value(tmp_path):
     assert any('두세 장' in w for w in make(tmp_path, *[BIG] * 4)[1])
     assert any('maker' in w for w in make(tmp_path, BIG, theme='maker')[1])

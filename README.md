@@ -56,6 +56,7 @@ python3 $D/scripts/build.py $D/examples/showcase.yaml --theme keynote -o out/key
 npm i -D playwright && npx playwright install chromium
 node $D/scripts/check.js deck.html --press
 python3 $D/scripts/facts.py deck.yaml 초안.hwpx                    # 장에 쓴 숫자가 원문에 있는지 맞춰 봄
+python3 $D/scripts/proof.py deck.yaml                              # 맞춤법·끝맺음·남은 메모 (빌드할 때도 저절로 알림)
 python3 $D/scripts/export.py deck.html --pdf deck.pdf --sheet 미리보기.jpg
 python3 $D/scripts/build.py deck.yaml -o deck.pptx                   # 파워포인트로 바로 받기(글을 고칠 수 있음, HTML도 함께 나옴)
 python3 $D/scripts/export.py deck.html --pptx deck.pptx               # 파워포인트(장마다 완성 화면 + 발표자 노트, pip install python-pptx)

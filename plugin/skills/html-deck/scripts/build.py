@@ -27,6 +27,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 try:
     import deckyaml
     import forgive
+    import proof
     import year_data
 except ImportError:  # pragma: no cover
     sys.exit('PyYAML이 필요합니다: pip install pyyaml')
@@ -1163,7 +1164,7 @@ def L_photos(s, c):
     h = 560 if film else {1: 620, 2: 560, 3: 470, 4: 300}[len(ps)]
     for x in ps:
         x = x if isinstance(x, dict) else {'src': x}
-        d = image_data(x.get('src'), c.base, c.warn)
+        d = image_data(x.get('src'), c.base, c.warn, side=2000 if s.get('peak') is True else 1600)      # 절정이면 화면 끝까지 커진다
         pos = attr(x.get('focus', 'center'))
         img = f'<img src="{d}" alt="{attr(x.get("caption"))}" style="object-position:{pos}">' if d else f'<div class="ph"><b>사진</b>{attr(os.path.basename(str(x.get("src") or "")))}</div>'
         cap = f'<figcaption>{rt(x.get("caption"), False)}</figcaption>' if x.get('caption') else ''
@@ -1891,7 +1892,7 @@ def check_motion(m, theme):
     return m
 
 
-TOP = ['title', 'theme', 'template', 'accent', 'footer', 'hold', 'speed', 'steps', 'intro', 'hover', 'cursor', 'signature', 'fit', 'link', 'quality', 'minutes', 'lang', 'slides']   # 원고 맨 위에 쓰는 칸
+TOP = ['title', 'theme', 'template', 'accent', 'footer', 'hold', 'speed', 'steps', 'intro', 'hover', 'cursor', 'signature', 'fit', 'link', 'proof', 'quality', 'minutes', 'lang', 'slides']   # 원고 맨 위에 쓰는 칸
 
 
 class Seen(dict):
@@ -1943,7 +1944,7 @@ def unused(v, where=''):
     return out
 
 
-PEAKS = {'big': None, 'cards': 'cards', 'steps': 'items', 'stats': 'items', 'agenda': 'items'}
+PEAKS = {'big': None, 'photos': 'photos', 'cards': 'cards', 'steps': 'items', 'stats': 'items', 'agenda': 'items'}
 
 
 def peaked(s, lay, i, warn):
@@ -1954,8 +1955,8 @@ def peaked(s, lay, i, warn):
     if p is not True:
         raise DeckError('peak 는 true 만 씁니다. 크게 띄울 항목에는 hot: true 를 답니다')
     it = s.get(PEAKS[lay]) if PEAKS.get(lay) else None
-    if lay not in PEAKS or (lay == 'big' and s.get('value') in (None, '')) or s.get('years') is not None or (lay != 'big' and len(it or []) < 2):
-        warn(f'{i}장({lay}): peak 는 큰 값이 있는 big 과, 항목이 둘 이상인 {" · ".join(k for k in PEAKS if k != "big")} 에서만 됩니다')
+    if lay not in PEAKS or (lay == 'big' and s.get('value') in (None, '')) or s.get('years') is not None or (lay != 'big' and len(it or []) < (1 if lay == 'photos' else 2)) or (lay == 'photos' and (s.get('film') or s.get('spread'))):
+        warn(f'{i}장({lay}): peak 는 큰 값이 있는 big, 사진 1~4장의 photos(film·spread 제외), 항목이 둘 이상인 {" · ".join(k for k in PEAKS if k not in ("big", "photos"))} 에서만 됩니다')
         return ''
     if s.get('point') not in (None, False, ''):
         warn(f'{i}장({lay}): peak 와 point 는 함께 쓰지 않습니다 — point 만 적용했습니다')
@@ -2039,6 +2040,9 @@ def build(deck_path, out_path=None, theme=None, warn=print, minimal_font=True, t
         secs.append(f'<section class="slide L-{lay}{" on-pic" if pic else ""}{" has-front" if "frontpic" in inner else ""}{wide}{pt}" data-layout="{lay}"{cov}{pta}{pk} data-title="{attr(title[:40])}" data-notes="{attr(notes)}">{pic}{inner}</section>')
     if theme == 'maker' and any(' data-peak=' in x[:200] for x in secs):
         warn('maker 테마는 커서가 글을 직접 치므로 peak 연출은 나오지 않습니다')
+    if LANG[0] == 'ko' and D.get('proof') is not False:
+        for w in proof.check([forgive.tidy(s) for s in slides]):
+            warn('글: ' + w)
     peaks = sum(' data-peak=' in x[:200] for x in secs)
     if peaks > 3:
         warn(f'peak 장이 {peaks}개입니다 — 결정적인 두세 장에만 써야 도드라집니다')
