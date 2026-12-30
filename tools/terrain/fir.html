@@ -1,0 +1,9 @@
+<!doctype html><meta charset="utf-8"><script type="importmap">{"imports":{"three":"/npm/node_modules/three/build/three.module.js","three/addons/":"/npm/node_modules/three/examples/jsm/"}}</script>
+<script type="module">/* 전나무 모델(CC0) → 정면 그림 6칸(색+투명 / 법선). 작업폴더를 http 로 열어 bake_fir.js 가 찍는다 */
+import * as T from 'three'; import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+const W = 6 * 256 * 2, H = 512 * 2, R = new T.WebGLRenderer({ alpha: true, preserveDrawingBuffer: true, antialias: true }); R.setSize(W, H, false); R.setClearColor(0, 0); R.autoClear = false; document.body.appendChild(R.domElement);
+const g = await new GLTFLoader().loadAsync('/ph/src/fir/fir.gltf'); window.shoot = mode => { R.clear();
+  g.scene.children.forEach((m, i) => { const s = new T.Scene(), o = m.clone(); o.position.set(0, 0, 0); o.traverse(x => { if (x.isMesh) { const M = x.material; x.material = mode === 'n' ? new T.MeshNormalMaterial({ side: 2 }) : new T.MeshBasicMaterial({ map: (M.userData.o || M).map, side: 2 }); if (mode !== 'n') x.material.color.setScalar(1); } }); s.add(o); const more = [2.1, 4.2].map(r => { const q = o.clone(); q.userData.r = r; q.position.z = -1; q.scale.set(.97, .93 + r * .01, .97); if (mode !== 'n') q.traverse(x => { if (x.isMesh) { x.material = x.material.clone(); x.material.color.setScalar(.72); } }); s.add(q); return q; });
+    const b = new T.Box3().setFromObject(o), h = b.max.y - b.min.y;
+    for (let a = 0; a < 2; a++) { o.rotation.y = a * 1.7 + i; more.forEach(q => { q.rotation.y = o.rotation.y + q.userData.r; }); const c = new T.OrthographicCamera(-h * .29, h * .29, b.max.y + h * .01, b.min.y, -50, 50); c.position.set(0, 0, 20); const x = (i * 2 + a) * 512; R.setViewport(x, 0, 512, H); R.setScissor(x, 0, 512, H); R.setScissorTest(true); R.render(s, c); } }); return R.domElement.toDataURL('image/png'); };
+window.ok = 1;</script>

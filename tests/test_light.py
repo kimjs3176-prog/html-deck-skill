@@ -32,7 +32,7 @@ def test_three_is_embedded_once(tmp_path, theme, slides, count):
 
 
 def test_three_bundles_hold_app_code_only():
-    for f in ('themes/stage/world', 'themes/tree/tree-world', 'themes/field/world', 'engine/org3d'):
+    for f in ('themes/stage/world', 'themes/tree/tree-world', 'themes/field/world', 'themes/terrain/world', 'engine/org3d'):
         assert os.path.getsize(os.path.join(ROOT, f + '.bundle.js')) < 60_000, f'{f}: three 가 따로 묶였습니다 — scripts/build_three.sh'
 
 

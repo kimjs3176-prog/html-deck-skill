@@ -40,10 +40,12 @@ def main():
     ap.add_argument('--pptx', help='파워포인트 파일(장마다 완성 화면 + 발표자 노트)')
     ap.add_argument('--pptx-edit', help='글을 고칠 수 있는 파워포인트(글은 글상자, 차트·표는 파워포인트 것, 나머지는 배경 그림)')
     ap.add_argument('--pptx-video', help='장마다 움직임을 영상으로 넣은 파워포인트(ffmpeg 필요, 장마다 몇 초~몇십 초 걸림)')
+    ap.add_argument('--pptx-live', help='배경은 장마다 영상, 글은 고칠 수 있는 글상자, 카드·글은 파워포인트 애니메이션으로 등장(ffmpeg 필요, 오래 걸림)')
+    ap.add_argument('--seconds', type=float, default=4.5, help='--pptx-live 에서 장이 열릴 때 영상의 최소 길이(초, 기본 4.5). 그 뒤로 5초 영상이 끊김 없이 되풀이됨')
     ap.add_argument('--fps', type=int, default=24, help='--pptx-video 의 초당 장면 수(기본 24)')
     ap.add_argument('--light', action='store_true', help='--pptx-video 를 가벼운 화질로(흐림 효과·입자를 줄임). 그래픽카드 없는 PC 에서 몇 배 빠름')
     a = ap.parse_args()
-    if not (a.pdf or a.png or a.sheet or a.pptx or a.pptx_edit or a.pptx_video):
+    if not (a.pdf or a.png or a.sheet or a.pptx or a.pptx_edit or a.pptx_video or a.pptx_live):
         sys.exit('--pdf · --pptx · --pptx-edit · --pptx-video · --png · --sheet 중 하나 이상을 주세요')
     try:
         run_export(a)
@@ -51,13 +53,13 @@ def main():
         sys.exit(f'내보내기 실패: {e}')
 
 
-def capture(html, shots, report, texts=None, bare=None):
+def capture(html, shots, report, texts=None, bare=None, parts=None):
     from PIL import Image
 
     r = subprocess.run(
         ['node', os.path.join(HERE, 'check.js'), html, '--shots', str(shots),
          '--no-contrast', '--capture-report', str(report)]
-        + (['--texts', str(texts)] if texts else []) + (['--bare', str(bare)] if bare else []), text=True, capture_output=True,
+        + (['--texts', str(texts)] if texts else []) + (['--bare', str(bare)] if bare else []) + (['--parts', str(parts)] if parts else []), text=True, capture_output=True,
     )
     if r.stdout.strip():
         print(r.stdout.strip())
@@ -105,11 +107,11 @@ def run_export(a):
         tmp = Path(stack.enter_context(tempfile.TemporaryDirectory(prefix='deckshots_')))
         shots = tmp / 'shots'
         edit = getattr(a, 'pptx_edit', None)
-        video = getattr(a, 'pptx_video', None)
-        words, bare = tmp / 'texts.json', tmp / 'bare'
-        files = [] if video and not (a.pdf or a.png or a.sheet or a.pptx or edit) else capture(a.html, shots, tmp / 'report.json', words if a.pdf or edit else None, bare if edit else None)
+        video, live = getattr(a, 'pptx_video', None), getattr(a, 'pptx_live', None)
+        words, bare, parts = tmp / 'texts.json', tmp / 'bare', tmp / 'parts'
+        files = [] if video and not (a.pdf or a.png or a.sheet or a.pptx or edit or live) else capture(a.html, shots, tmp / 'report.json', words if a.pdf or edit or live else None, bare if edit or live else None, parts if live else None)
         texts = json.loads(words.read_text(encoding='utf-8')) if words.is_file() else []
-        if edit and (len(texts) != len(files) or any(not (bare / f.name).is_file() for f in files)):
+        if (edit or live) and (len(texts) != len(files) or any(not (bare / f.name).is_file() for f in files)):
             raise RuntimeError('글의 자리를 읽지 못했습니다')
 
         # Build every requested output first; replace final files individually
@@ -136,6 +138,9 @@ def run_export(a):
             to_pptx_edit(a.html, [bare / f.name for f in files], texts, stage(edit))
         if video:
             to_pptx_video(a.html, tmp / 'video', stage(video), getattr(a, 'fps', 24), getattr(a, 'light', False))
+        if live:
+            rows = record(a.html, tmp / 'live', getattr(a, 'fps', 24), getattr(a, 'light', False), ['--bg', '--min', str(getattr(a, 'seconds', 4.5)), '--loop', '5', '--scale', '.6667', '--jobs', str(os.cpu_count() or 2)])
+            to_pptx_edit(a.html, [bare / f.name for f in files], texts, stage(live), (tmp / 'live', parts, rows))
         if a.sheet:
             subprocess.run([sys.executable, os.path.join(HERE, 'sheet.py'), str(shots), str(stage(a.sheet))],
                            check=True, capture_output=True, text=True)
@@ -145,7 +150,7 @@ def run_export(a):
                 shutil.copyfile(f, stage(folder / f.name))
         for candidate, dest in destinations.values():
             os.replace(candidate, dest)
-        for label, output in [('PDF', a.pdf), ('PPTX', a.pptx), ('글을 고칠 수 있는 PPTX', edit), ('영상이 든 PPTX', video), ('미리보기', a.sheet), ('PNG', a.png)]:
+        for label, output in [('PDF', a.pdf), ('PPTX', a.pptx), ('글을 고칠 수 있는 PPTX', edit), ('영상이 든 PPTX', video), ('배경이 움직이고 글을 고칠 수 있는 PPTX', live), ('미리보기', a.sheet), ('PNG', a.png)]:
             if output:
                 print(f'{label}: {output}')
 
@@ -202,20 +207,70 @@ def video_timing(video_id, last_id, ms):
             '</p:childTnLst></p:cTn></p:par></p:tnLst></p:timing>')
 
 
-def to_pptx_video(html_path, folder, out, fps=24, light=False):
-    """장마다 연출 영상(아래) + 완성 화면 그림(위). 슬라이드쇼에서는 그림이 숨었다가 영상이 끝나면 나타난다."""
-    from lxml import etree
-    prs, (meta, _) = open_pptx(), slide_meta(html_path)
+def record(html_path, folder, fps=24, light=False, extra=()):
+    """record.js 로 장마다 MP4 를 만들고 장별 기록을 돌려준다"""
     print('장마다 연출을 녹화하는 중 — 몇 분 걸릴 수 있습니다', flush=True)
-    r = subprocess.run(['node', os.path.join(HERE, 'record.js'), os.fspath(html_path), os.fspath(folder), '--fps', str(fps)] + (['--light'] if light else []),
+    r = subprocess.run(['node', os.path.join(HERE, 'record.js'), os.fspath(html_path), os.fspath(folder), '--fps', str(fps), *extra] + (['--light'] if light else []),
                        stderr=subprocess.PIPE, text=True)
     if r.returncode:
         raise RuntimeError(r.stderr.strip() or '연출을 녹화하지 못했습니다')
     info = json.loads((folder / 'record.json').read_text(encoding='utf-8'))
     if [x['slide'] for x in info['rows']] != list(range(1, info['slides'] + 1)):
         raise RuntimeError('녹화가 불완전합니다')
+    return info['rows']
+
+
+def live_timing(video_id, last_id, ms, moves, loop=0):
+    """장이 열리면 배경 영상을 틀고, 그 위로 moves 의 개체를 HTML 에서 잰 때에 맞춰 나타나게 한다.
+    moves: [(개체 번호, 시작 ms, 길이 ms, dx, dy(화면 크기에 대한 비율), 'fade' | 'wipe')]"""
+    ids = iter(range(5, 100000))
+    n = lambda: next(ids)   # noqa: E731
+    tgt = lambda sid: f'<p:tgtEl><p:spTgt spid="{sid}"/></p:tgtEl>'   # noqa: E731
+
+    def show(sid):
+        return (f'<p:set><p:cBhvr><p:cTn id="{n()}" dur="1" fill="hold"><p:stCondLst><p:cond delay="0"/></p:stCondLst></p:cTn>{tgt(sid)}'
+                '<p:attrNameLst><p:attrName>style.visibility</p:attrName></p:attrNameLst></p:cBhvr><p:to><p:strVal val="visible"/></p:to></p:set>')
+
+    def slide(sid, axis, off, dur):
+        return (f'<p:anim calcmode="lin" valueType="num"><p:cBhvr additive="base"><p:cTn id="{n()}" dur="{dur}" decel="100000" fill="hold"/>{tgt(sid)}'
+                f'<p:attrNameLst><p:attrName>ppt_{axis}</p:attrName></p:attrNameLst></p:cBhvr><p:tavLst><p:tav tm="0"><p:val><p:strVal val="#ppt_{axis}{off:+.4f}"/></p:val></p:tav>'
+                f'<p:tav tm="100000"><p:val><p:strVal val="#ppt_{axis}"/></p:val></p:tav></p:tavLst></p:anim>')
+
+    def effect(preset, delay, body, node='withEffect'):
+        return (f'<p:par><p:cTn id="{n()}" {preset} fill="hold" nodeType="{node}"><p:stCondLst><p:cond delay="{delay}"/></p:stCondLst>'
+                f'<p:childTnLst>{body}</p:childTnLst></p:cTn></p:par>')
+    out = [effect('presetID="1" presetClass="mediacall" presetSubtype="0"', 0,
+                  f'<p:cmd type="call" cmd="playFrom(0.0)"><p:cBhvr><p:cTn id="{n()}" dur="{ms}" fill="hold"/>{tgt(video_id)}</p:cBhvr></p:cmd>', 'afterEffect')]
+    for sid, start, dur, dx, dy, how in moves:
+        body = show(sid) + (f'<p:animEffect transition="in" filter="{"wipe(left)" if how == "wipe" else "fade"}"><p:cBhvr><p:cTn id="{n()}" dur="{dur}"/>{tgt(sid)}</p:cBhvr></p:animEffect>')
+        body += ''.join(slide(sid, ax, v, dur) for ax, v in (('x', dx), ('y', dy)) if abs(v) > .002)
+        out.append(effect('presetID="%s" presetClass="entr" presetSubtype="%s"' % (('22', '8') if how == 'wipe' else ('10', '0')), start, body))
+    if loop:                                                     # 되풀이 영상: 본 영상이 끝나기 직전에 겹쳐 켠다
+        out.append(effect('presetID="1" presetClass="mediacall" presetSubtype="0"', max(0, ms - 60),
+                          f'<p:cmd type="call" cmd="playFrom(0.0)"><p:cBhvr><p:cTn id="{n()}" dur="{loop}" fill="hold"/>{tgt(last_id)}</p:cBhvr></p:cmd>'))
+    out.append(effect('presetID="1" presetClass="entr" presetSubtype="0"', ms, show(last_id)))
+    media = lambda sid, rep: (f'<p:video><p:cMediaNode vol="80000"><p:cTn id="{n()}"{rep} fill="hold" display="0"><p:stCondLst><p:cond delay="indefinite"/></p:stCondLst></p:cTn>'   # noqa: E731
+                              f'{tgt(sid)}</p:cMediaNode></p:video>')
+    return ('<p:timing xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"><p:tnLst><p:par>'
+            '<p:cTn id="1" dur="indefinite" restart="never" nodeType="tmRoot"><p:childTnLst>'
+            '<p:seq concurrent="1" nextAc="seek"><p:cTn id="2" dur="indefinite" nodeType="mainSeq"><p:childTnLst>'
+            '<p:par><p:cTn id="3" fill="hold"><p:stCondLst><p:cond delay="indefinite"/>'
+            '<p:cond evt="onBegin" delay="0"><p:tn val="2"/></p:cond></p:stCondLst><p:childTnLst>'
+            f'<p:par><p:cTn id="4" fill="hold"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst>{"".join(out)}</p:childTnLst></p:cTn></p:par>'
+            '</p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn>'
+            '<p:prevCondLst><p:cond evt="onPrev" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:prevCondLst>'
+            '<p:nextCondLst><p:cond evt="onNext" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:nextCondLst></p:seq>'
+            + media(video_id, '') + (media(last_id, ' repeatCount="indefinite"') if loop else '')
+            + '</p:childTnLst></p:cTn></p:par></p:tnLst></p:timing>')
+
+
+def to_pptx_video(html_path, folder, out, fps=24, light=False):
+    """장마다 연출 영상(아래) + 완성 화면 그림(위). 슬라이드쇼에서는 그림이 숨었다가 영상이 끝나면 나타난다."""
+    from lxml import etree
+    prs, (meta, _) = open_pptx(), slide_meta(html_path)
+    rows = record(html_path, folder, fps, light)
     blank, w, h = prs.slide_layouts[6], prs.slide_width, prs.slide_height
-    for i, row in enumerate(info['rows']):
+    for i, row in enumerate(rows):
         base = os.fspath(folder / f'{i + 1:02d}')
         sl, (t, n) = prs.slides.add_slide(blank), meta[i] if i < len(meta) else ('', '')
         name = (t or f'{i + 1}장')[:60]
@@ -229,6 +284,22 @@ def to_pptx_video(html_path, folder, out, fps=24, light=False):
         if n:
             sl.notes_slide.notes_text_frame.text = n
     prs.save(os.fspath(out))
+
+
+def trim(png):
+    """투명 PNG 의 빈 둘레를 잘라 (파일, (x, y, w, h)). 아무것도 없으면 None"""
+    import io
+
+    from PIL import Image
+    with Image.open(png) as im:
+        im = im.convert('RGBA')
+        box = im.getchannel('A').point(lambda v: 255 if v > 3 else 0).getbbox()
+        if not box:
+            return None
+        buf = io.BytesIO()
+        im.crop(box).save(buf, 'PNG')
+    buf.seek(0)
+    return buf, (box[0], box[1], box[2] - box[0], box[3] - box[1])
 
 
 SERIF = ('SerifEmb', 'Noto Serif', 'Nanum Myeongjo', 'Gowun Batang', 'serif')
@@ -473,9 +544,10 @@ def native_chart(sl, box):
         look(r.font, box['mute'], 22)
 
 
-def to_pptx_edit(html_path, bare, texts, out):
+def to_pptx_edit(html_path, bare, texts, out, live=None):
     """글을 고칠 수 있는 파워포인트: 글을 지운 장 그림을 슬라이드 배경으로 깔고, 글은 같은 자리의 글상자로 옮긴다.
-    제목은 제목 개체라 개요 보기에도 나온다. 차트는 파워포인트 차트로 다시 그려 값을 고칠 수 있고, 그림·카드 모양은 배경 그림 안에 있다."""
+    제목은 제목 개체라 개요 보기에도 나온다. 차트는 파워포인트 차트로 다시 그려 값을 고칠 수 있고, 그림·카드 모양은 배경 그림 안에 있다.
+    live = (영상 폴더, 요소 그림 폴더, 장별 기록): 배경은 영상으로 틀고, 카드와 글은 따로 떼어 HTML 과 같은 때에 나타나게 한다."""
     from lxml import etree
     prs, (meta, _) = open_pptx(), slide_meta(html_path)
     from pptx.dml.color import RGBColor
@@ -507,17 +579,37 @@ def to_pptx_edit(html_path, bare, texts, out):
     A, P, R = (qn(x + ':x')[1:-2] for x in 'apr')
     for i, png in enumerate(bare):
         sl = prs.slides.add_slide(prs.slide_layouts[5])           # 제목만
-        rid = sl.part.get_or_add_image_part(os.fspath(png))[1]
+        made = {}                                                 # 등장 요소 번호 → 개체 번호들
+        if live:
+            base, row = os.fspath(live[0] / f'{i + 1:02d}'), live[2][i]
+            mov = sl.shapes.add_movie(base + '.mp4', 0, 0, prs.slide_width, prs.slide_height, poster_frame_image=base + '-first.jpg', mime_type='video/mp4')
+            if row.get('loop'):
+                last = sl.shapes.add_movie(base + '-loop.mp4', 0, 0, prs.slide_width, prs.slide_height, poster_frame_image=base + '-last.jpg', mime_type='video/mp4')
+            else:
+                last = sl.shapes.add_picture(base + '-last.jpg', 0, 0, prs.slide_width, prs.slide_height)
+            mov.name, last.name = '배경 영상 (열릴 때)', '배경 영상 (되풀이)' if row.get('loop') else '배경 (영상이 끝난 화면)'
+            for key in ['rest', 'sig', *range(len(row['parts']))]:
+                cut = trim(live[1] / f'{i + 1:02d}-{key}.png')
+                if cut:
+                    pic = sl.shapes.add_picture(cut[0], *(Emu(v * px) for v in cut[1]))
+                    pic.name = {'rest': '모양', 'sig': '이어지는 한 줄'}.get(key, f'모양 {key if isinstance(key, str) else key + 1}')
+                    made.setdefault(key, []).append(pic.shape_id)
+        rid = sl.part.get_or_add_image_part(base + '-last.jpg' if live else os.fspath(png))[1]
         sl._element.cSld.insert(0, etree.fromstring(
             f'<p:bg xmlns:p="{P}" xmlns:a="{A}" xmlns:r="{R}"><p:bgPr><a:blipFill dpi="0" rotWithShape="1"><a:blip r:embed="{rid}"/><a:srcRect/>'
             '<a:stretch><a:fillRect/></a:stretch></a:blipFill><a:effectLst/></p:bgPr></p:bg>'))
         title = sl.shapes.title
+        if live:                                                  # 제목을 영상·그림보다 앞으로
+            title._element.getparent().append(title._element)
         for box in texts[i] if i < len(texts) else []:
             if 'chart' in box:
+                had = {x.shape_id for x in sl.shapes}
                 native_chart(sl, box)
+                made.setdefault(box.get('part', 'rest'), []).extend(x.shape_id for x in sl.shapes if x.shape_id not in had)
                 continue
             if 'table' in box:
                 native_table(sl, box, [b for b in texts[i] if (b.get('cell') or [None])[0] == box['table']], style_run)
+                made.setdefault(box.get('part', 'rest'), []).append(sl.shapes[-1].shape_id)
                 continue
             if box.get('cell'):
                 continue
@@ -546,7 +638,18 @@ def to_pptx_edit(html_path, bare, texts, out):
                 for run in ln['runs']:
                     # 화면 폭을 채운 제목(wide)은 바뀐 글꼴이 넓어 끝이 잘리므로 조금 줄인다
                     style_run(para.add_run(), dict(run, size=run['size'] * .86) if run['size'] >= 150 and box['w'] > 1500 else run)
+            made.setdefault(box.get('part', 'rest'), []).append(sh.shape_id)
             sh.name = ('제목' if box['title'] else '글') + ' · ' + ''.join(r['t'] for r in box['lines'][0]['runs'])[:20]
+        if live:
+            moves, first = [], min([x['start'] for x in row['parts']] or [0])
+            for key, ids in made.items():
+                g = row['parts'][key] if isinstance(key, int) else {'start': first, 'end': first + .6, 'dx': 0, 'dy': 0, 'kind': 'draw' if key == 'sig' else ''}
+                how = 'wipe' if g['kind'] == 'draw' else 'fade'
+                moves += [(k, round(g['start'] * 1000), max(200, round((g['end'] - g['start']) * 1000)), *((0, 0) if how == 'wipe' else (g['dx'] / 1920, g['dy'] / 1080)), how) for k in ids]
+            for old in sl._element.findall(qn('p:timing')):
+                sl._element.remove(old)
+            sl._element.append(etree.fromstring(f'<p:transition xmlns:p="{P}" spd="fast"><p:fade/></p:transition>'))
+            sl._element.append(etree.fromstring(live_timing(mov.shape_id, last.shape_id, round(row['seconds'] * 1000), sorted(moves, key=lambda m: m[1]), round(row.get('loop', 0) * 1000))))
         t, note = meta[i] if i < len(meta) else ('', '')
         if title is not None:                                     # 제목 칸이 없는 장: 화면 밖 제목으로 개요에만 보이게
             title.left, title.top, title.width, title.height = Emu(0), Emu(-1200000), Emu(9000000), Emu(500000)

@@ -24,9 +24,10 @@ scripts/check.js        Playwright 점검   scripts/export.py  PNG·PDF·PPTX·�
 
 원고 `quality:`나 주소 `?quality=full|light|still`로 못 박으면 재지 않는다.
 3D·캔버스 배경을 새로 만들면: 그리는 크기를 `deck-quality`에서 다시 정하고(`window.deckQ ? .5 : 1`), 그리기 함수 첫머리에서 `if (window.deckHold) return;` 하거나 `deck-hold`를 듣고, `DeckBG.heavy: true`를 둔다.
+녹화(`record.js`)는 `window.deckSkip`(움직임만 계산하고 그리지 않음), `window.deckDraw()`(찍기 직전 한 번 그리기), `window.deckRes`(그리는 크기 0–1), `window.deckLoop`(카메라는 멈추고 물·구름만 흐름)를 쓴다. 한 프레임이 무거운 배경은 이 네 가지를 갖춰야 녹화가 오래 걸리지 않는다. terrain의 `assets.js`는 `tools/terrain/`에서 다시 만든다.
 
 ## 3D(three.js)는 하나를 같이 쓴다
-stage·tree·field와 기관 소개(org)는 `vendor/three.bundle.js`(r170, `window.THREE3`) 하나를 부른다. theme.json에 `"three": true`가 있거나 org 3D 건물이 있으면 build.py가 한 번만 싣는다.
+stage·tree·field·terrain과 기관 소개(org)는 `vendor/three.bundle.js`(r170, `window.THREE3`) 하나를 부른다. theme.json에 `"three": true`가 있거나 org 3D 건물이 있으면 build.py가 한 번만 싣는다.
 원본은 `*.src.js`, 덱에 실리는 것은 앱 코드만 묶은 `*.bundle.js`다. 원본을 고치면 `bash scripts/build_three.sh`(준비물은 파일 머리글). 새 3D 테마도 `import … from 'three'`로 쓰고 `scripts/build_three.js`의 APPS에 넣는다.
 
 ## 장 안 연출: `data-a`

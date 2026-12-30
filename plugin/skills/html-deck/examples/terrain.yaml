@@ -1,0 +1,59 @@
+# 산과 호수(3D) 덱의 뼈대. 글만 바꾸면 된다. 장을 더하거나 빼도 카메라 길과 하루의 빛은 장 수에 맞춰 저절로 나뉜다.
+# python3 scripts/build.py examples/terrain.yaml -o deck.html
+title: 자연 경관 3D 덱
+theme: terrain
+slides:
+  - layout: cover
+    kicker: 행사 이름 · 날짜
+    title: "발표 제목을\n==두 줄로== 적는 자리"
+    lead: 발표를 한 문장으로 소개하는 자리
+    who: [발표자 이름, 소속]
+
+  - layout: agenda
+    title: 오늘 나눌 ==이야기==
+    items:
+      - {title: 첫 번째 주제, desc: 주제를 풀어 주는 한 줄}
+      - {title: 두 번째 주제, desc: 주제를 풀어 주는 한 줄}
+      - {title: 세 번째 주제, desc: 주제를 풀어 주는 한 줄}
+
+  - {layout: section, no: "1", title: 첫 번째 주제, lead: 단원을 여는 한 줄}
+
+  - layout: statement
+    text: "가장 먼저 전할 말을\n==한 문장으로== 적습니다"
+
+  - layout: cards
+    title: 핵심 내용 ==세 가지==
+    cards:
+      - {icon: leaf, title: 첫째 내용, desc: 두 줄 안팎의 짧은 설명이 놓이는 자리}
+      - {icon: water, title: 둘째 내용, desc: 두 줄 안팎의 짧은 설명이 놓이는 자리, hot: true}
+      - {icon: sun, title: 셋째 내용, desc: 두 줄 안팎의 짧은 설명이 놓이는 자리}
+
+  - {layout: section, no: "2", title: 두 번째 주제, lead: 단원을 여는 한 줄}
+
+  - layout: steps
+    title: 이렇게 ==진행==합니다
+    steps:
+      - {when: 1단계, title: 시작, desc: 단계 설명}
+      - {when: 2단계, title: 준비, desc: 단계 설명}
+      - {when: 3단계, title: 실행, desc: 단계 설명, hot: true}
+      - {when: 4단계, title: 정리, desc: 단계 설명}
+
+  - layout: compare
+    title: 무엇이 ==달라지나==
+    left: {label: 지금, title: 바뀌기 전 모습, items: [지금의 특징 하나, 지금의 특징 둘]}
+    right: {label: 앞으로, title: 바뀐 뒤 모습, items: [달라지는 점 하나, 달라지는 점 둘]}
+
+  - {layout: section, no: "3", title: 세 번째 주제, lead: 단원을 여는 한 줄}
+
+  - layout: stats
+    title: 숫자로 보는 ==결과==
+    items:
+      - {value: "00", unit: "%", label: 첫 번째 지표}
+      - {value: "00", unit: 건, label: 두 번째 지표}
+      - {value: "00", unit: 명, label: 세 번째 지표}
+
+  - layout: quote
+    text: 기억에 남기고 싶은 말이나 인용을 적는 자리
+    cite: 말한 사람
+
+  - {layout: ending, title: 고맙습니다, lead: 연락처나 맺음말 한 줄}

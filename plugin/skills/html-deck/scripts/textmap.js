@@ -5,6 +5,7 @@
 exports.read = () => {
   const s = document.querySelector('.slide.on'), st = document.getElementById('stage').getBoundingClientRect(), K = st.width / 1920 || 1;
   const NB = String.fromCharCode(160), boxes = new Map(), r = document.createRange();
+  const partOf = el => { const q = el.closest('[data-pt]') || el.querySelector('[data-pt]'); return q ? +q.dataset.pt : undefined; };      /* 등장 요소 번호(--pptx-live) */
   const css = el => getComputedStyle(el);
   /* 색: 그라디언트 글씨는 첫 색 */
   const hex = c => { const w = String(c).match(/^color\(srgb ([^)]+)\)/); if (w) { const v = w[1].split(/[ /]+/).map(Number); return { rgb: v.slice(0, 3).map(x => Math.round(x * 255)), a: v.length > 3 ? v[3] : 1 }; }      /* color-mix 로 섞은 색 */
@@ -65,7 +66,7 @@ exports.read = () => {
   s.querySelectorAll('.tbl').forEach((el, no) => {
     const trs = [...el.querySelectorAll('.tr')], b = el.getBoundingClientRect(); if (!b.width || !seen(el) || !trs.length) return;
     const line = trs[1] ? css(trs[1]) : null, base = bgOf(el);
-    out.push({ table: no, x: (b.left - st.left) / K, y: (b.top - st.top) / K, cols: [...trs[0].children].map(d => d.getBoundingClientRect().width / K), rows: trs.map(r => r.getBoundingClientRect().height / K),
+    out.push({ part: partOf(el), table: no, x: (b.left - st.left) / K, y: (b.top - st.top) / K, cols: [...trs[0].children].map(d => d.getBoundingClientRect().width / K), rows: trs.map(r => r.getBoundingClientRect().height / K),
       line: line ? over(hex(line.borderTopColor), over(base, bgOf(document.body).a ? bgOf(document.body) : hex(getComputedStyle(document.documentElement).backgroundColor) || base)).rgb : null,
       cells: trs.map((r, i) => [...r.children].map((d, j) => { cells.set(d, [no, i, j]); const c = css(d), ok = d.querySelector('.ok svg');
         return { fill: over(bgOf(d), base), align: /end|right/.test(c.justifyContent) ? 'right' : /start|left/.test(c.justifyContent) ? 'left' : 'center', l: parseFloat(c.paddingLeft), r: parseFloat(c.paddingRight), ok: ok ? hex(css(ok).stroke).rgb : null }; })) });
@@ -98,7 +99,7 @@ exports.read = () => {
     const align = block.tagName === 'text' || /center/.test(c.textAlign) || (lines.length > 1 && Math.max(...mid) - Math.min(...mid) < 2 && Math.max(...lines.map(q => q.l)) - l > 4) ? 'center' : /right|end/.test(c.textAlign) ? 'right' : 'left';
     const lh = lines.length > 1 ? (lines[lines.length - 1].y - lines[0].y) / (lines.length - 1) : (parseFloat(c.lineHeight) || big * 1.25) * (parseFloat(c.lineHeight) ? zoom : 1);
     const td = block.closest('.tbl .td');
-    out.push({ cell: (td && cells.get(td)) || undefined, x: f(l), y: f(lines[0].y), w: f(e - l), h: f(lines[lines.length - 1].y + lines[lines.length - 1].h - lines[0].y), align, lh: f(lh), title: block.matches('.slide > .title, .orgL > .title'),
+    out.push({ cell: (td && cells.get(td)) || undefined, x: f(l), y: f(lines[0].y), w: f(e - l), h: f(lines[lines.length - 1].y + lines[lines.length - 1].h - lines[0].y), align, lh: f(lh), part: partOf(block), title: block.matches('.slide > .title, .orgL > .title'),
       lines: lines.map(q => ({ x: f(q.l), y: f(q.y), w: f(q.r - q.l), h: f(q.h), runs: q.runs.map(u => Object.assign({ t: u.t }, u.look, { size: f(u.look.size), gap: +u.look.gap.toFixed(2) })) })) });
   });
   /* 차트: 값과 색을 그대로 넘겨 파워포인트의 진짜 차트로 다시 그린다 */
@@ -110,12 +111,21 @@ exports.read = () => {
     const px = v => { cv.fillStyle = base; cv.fillRect(0, 0, 1, 1); cv.fillStyle = '#888'; cv.fillStyle = v; cv.fillRect(0, 0, 1, 1); return Array.from(cv.getImageData(0, 0, 1, 1).data).slice(0, 3); };
     const v = (...n) => px(n.map(x => css(el).getPropertyValue(x).trim() || of.getPropertyValue(x).trim()).find(Boolean) || '#888');
     const bg = v('--bg'); base = `rgb(${bg})`;
-    out.push({ chart: spec, x: (q.left - st.left) / K, y: (q.top - st.top) / K, w: q.width / K, h: q.height / K, colors: (spec.focus != null ? o.color : Deck.palette(pie ? spec.labels.length : spec.series.length)).map(px),
+    out.push({ part: partOf(el), chart: spec, x: (q.left - st.left) / K, y: (q.top - st.top) / K, w: q.width / K, h: q.height / K, colors: (spec.focus != null ? o.color : Deck.palette(pie ? spec.labels.length : spec.series.length)).map(px),
       ink: v('--ink'), mute: v('--ink2', '--mute'), dim: v('--mute'), line: v('--line2', '--line'), bg, say: el.getAttribute('aria-label') || '',
       font: pie ? 27 : (o.xAxis.type === 'category' ? o.xAxis : o.yAxis).axisLabel.fontSize, unitApart: !!o.title, values: pie ? [] : o.series.map(z => z.data.map(d => !!d.label.show)) });
     el.setAttribute('data-tmx', '');
   });
   return out;
+};
+/* 등장 요소(가장 바깥 [data-a])에 번호를 붙인다. record.js 의 probe 와 같은 차례 */
+exports.mark = () => { const a = [...document.querySelector('.slide.on').querySelectorAll('[data-a]')].filter(e => !e.parentElement.closest('[data-a]')); a.forEach((e, i) => e.setAttribute('data-pt', i)); return a.length; };
+/* 배경을 지우고 한 요소만 남긴다: n = 번호, 'rest' = 번호 없는 나머지, 'sig' = 이어지는 한 줄. null = 되돌림 */
+exports.only = n => {
+  let y = document.getElementById('tm-only'); if (n === null) { if (y) y.remove(); document.querySelectorAll('[data-pt]').forEach(e => e.removeAttribute('data-pt')); return; }
+  if (!y) { y = document.createElement('style'); y.id = 'tm-only'; document.head.appendChild(y); }
+  y.textContent = 'html,body,#stage{background:transparent!important}html::before,html::after,body::before,body::after,#stage::before,#stage::after{display:none!important}#stage>:not(.slide.on):not(#sig){visibility:hidden!important}#stage>:not(.slide.on):not(#sig) *{visibility:hidden!important}'
+    + (n === 'sig' ? '.slide.on,.slide.on *{visibility:hidden!important}' : '#sig,#sig *{visibility:hidden!important}' + (n === 'rest' ? '[data-pt],[data-pt] *{visibility:hidden!important}' : `.slide.on{visibility:hidden!important}[data-pt]:not([data-pt="${n}"]),[data-pt]:not([data-pt="${n}"]) *{visibility:hidden!important}[data-pt="${n}"]{visibility:visible!important}`));
 };
 /* read 가 읽은 글만 지운다. color 는 그대로 둔다: 글 앞의 짧은 선·점이 currentColor 로 그려진다 */
 exports.hide = () => {
