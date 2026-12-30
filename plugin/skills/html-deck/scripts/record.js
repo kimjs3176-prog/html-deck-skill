@@ -108,7 +108,7 @@ async function record(p, k) {
       if (SCALE < 1) await p.addInitScript(k => { window.deckRes = k; }, SCALE);      /* 3D 배경도 그 크기로 그림 */
       await p.clock.install({ time: new Date('2026-01-01T09:00:00') });
       await p.goto(pathToFileURL(path.resolve(file)).href + `?nomenu&quality=${QUAL}${s > 1 ? '&s=' + s : ''}`);
-      if (BG) await p.addStyleTag({ content: '.slide,#sig,#hud{clip-path:inset(100%)!important}' });
+      if (BG) await p.addStyleTag({ content: '#ghost{display:none!important}.slide,#sig,#hud{clip-path:inset(100%)!important}' });
       await p.clock.pauseAt(new Date('2026-01-01T09:01:00')).catch(() => {});
       return p;
     };
