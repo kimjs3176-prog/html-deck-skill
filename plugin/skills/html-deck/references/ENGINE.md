@@ -11,7 +11,7 @@ vendor/                 GSAP 3.13(SplitText·ScrollTrigger) · Lenis · PixiJS 8
 scripts/build.py        원고 → HTML (레이아웃 함수 L_<이름>, 인포그래픽 ig_<종류>)
 scripts/draft.py        초안(.md .txt .docx .hwp .hwpx .odt .pptx .xlsx .pdf) → 뼈대 원고 (구조 나누기 + 레이아웃 고르기)
 scripts/facts.py        장에 쓴 숫자를 원문과 맞춰 봄
-scripts/check.js        Playwright 점검   scripts/export.py  PNG·PDF·PPTX·미리보기 (record.js 장마다 움직임을 MP4로 · textmap.js 글의 자리 읽기 · pdftext.py 글이 든 PDF)   scripts/readpdf.py PDF 초안 읽기(글자 자리·꾸밈·표 선)   readsheet.py 엑셀·csv   readhwp.py 한글(.hwp .hwpx)   readodt.py 개방형 문서
+scripts/check.js        Playwright 점검   scripts/export.py  PNG·PDF·PPTX·미리보기 (motion.js 등장 순서를 재고 배경을 층으로 나눔 · textmap.js 글의 자리 읽기 · pdftext.py 글이 든 PDF)   scripts/readpdf.py PDF 초안 읽기(글자 자리·꾸밈·표 선)   readsheet.py 엑셀·csv   readhwp.py 한글(.hwp .hwpx)   readodt.py 개방형 문서
 ```
 
 ## 느린 PC: 화질 세 단계
@@ -24,7 +24,7 @@ scripts/check.js        Playwright 점검   scripts/export.py  PNG·PDF·PPTX·�
 
 원고 `quality:`나 주소 `?quality=full|light|still`로 못 박으면 재지 않는다.
 3D·캔버스 배경을 새로 만들면: 그리는 크기를 `deck-quality`에서 다시 정하고(`window.deckQ ? .5 : 1`), 그리기 함수 첫머리에서 `if (window.deckHold) return;` 하거나 `deck-hold`를 듣고, `DeckBG.heavy: true`를 둔다.
-녹화(`record.js`)는 `window.deckSkip`(움직임만 계산하고 그리지 않음), `window.deckDraw()`(찍기 직전 한 번 그리기), `window.deckRes`(그리는 크기 0–1), `window.deckLoop`(카메라는 멈추고 물·구름만 흐름)를 쓴다. 한 프레임이 무거운 배경은 이 네 가지를 갖춰야 녹화가 오래 걸리지 않는다. terrain의 `assets.js`는 `tools/terrain/`에서 다시 만든다.
+`--pptx-motion`(`motion.js`)은 `window.deckSkip`(움직임만 계산하고 그리지 않음), `window.deckDraw()`(찍기 직전 한 번 그리기), `window.deckLoop`(카메라는 멈추고 물·구름만 흐름), `window.deckLayer`(`'clear'` 구름을 뺀 풍경 · `'key'` 구름의 짙기)를 쓴다. 이 넷을 갖춘 3D 배경은 구름·물결 층이 따로 움직이고, 없는 배경은 그림 한 장이 천천히 다가온다. `window.deckRes`는 그리는 크기(0–1). terrain의 `assets.js`는 `tools/terrain/`에서 다시 만든다.
 
 ## 3D(three.js)는 하나를 같이 쓴다
 stage·tree·field·terrain과 기관 소개(org)는 `vendor/three.bundle.js`(r170, `window.THREE3`) 하나를 부른다. theme.json에 `"three": true`가 있거나 org 3D 건물이 있으면 build.py가 한 번만 싣는다.

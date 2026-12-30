@@ -118,7 +118,7 @@ exports.read = () => {
   });
   return out;
 };
-/* 등장 요소(가장 바깥 [data-a])에 번호를 붙인다. record.js 의 probe 와 같은 차례 */
+/* 등장 요소(가장 바깥 [data-a])에 번호를 붙인다. motion.js 의 probe 와 같은 차례 */
 exports.mark = () => { const a = [...document.querySelector('.slide.on').querySelectorAll('[data-a]')].filter(e => !e.parentElement.closest('[data-a]')); a.forEach((e, i) => e.setAttribute('data-pt', i)); return a.length; };
 /* 배경을 지우고 한 요소만 남긴다: n = 번호, 'rest' = 번호 없는 나머지, 'sig' = 이어지는 한 줄. null = 되돌림 */
 exports.only = n => {

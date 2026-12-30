@@ -61,8 +61,7 @@ python3 $D/scripts/export.py deck.html --pdf deck.pdf --sheet 미리보기.jpg
 python3 $D/scripts/build.py deck.yaml -o deck.pptx                   # 파워포인트로 바로 받기(글을 고칠 수 있음, HTML도 함께 나옴)
 python3 $D/scripts/export.py deck.html --pptx deck.pptx               # 파워포인트(장마다 완성 화면 + 발표자 노트, pip install python-pptx)
 python3 $D/scripts/export.py deck.html --pptx-edit deck-고침용.pptx   # 글을 파워포인트에서 고칠 수 있는 파일(글은 글상자, 차트·표는 파워포인트 것, 카드는 배경 그림)
-python3 $D/scripts/export.py deck.html --pptx-video deck-영상.pptx  # 장마다 움직임을 영상으로 넣은 파워포인트(ffmpeg 필요)
-python3 $D/scripts/export.py deck.html --pptx-live deck-움직임.pptx  # 배경은 되풀이 영상, 글은 고칠 수 있고 등장 애니메이션도 있는 파워포인트(ffmpeg 필요)
+python3 $D/scripts/export.py deck.html --pptx-motion deck-움직임.pptx # 글도 고치고 파워포인트 애니메이션으로 움직이는 파일(영상 없음)
 ```
 
 PDF·PPTX·미리보기에는 이번 실행에서 완전히 캡처한 장만 사용합니다. 브라우저 오류나 캡처 누락이 있으면 기존 결과를 덮어쓰지 않습니다. `--png` 폴더를 다시 쓰면 앞 번호 PNG만 갱신하며, 다른 PNG는 지우지 않습니다.

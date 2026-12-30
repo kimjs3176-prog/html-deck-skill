@@ -72,7 +72,7 @@ import { unzlibSync } from 'three/examples/jsm/libs/fflate.module.js';
   ];
   const v2n = () => new Vector2();
   const U = {
-    uT: { value: 0 }, uZen: { value: C(0) }, uHor: { value: C(0) }, uSunC: { value: C(0) }, uSun: { value: new Vector3(0, 1, 0) }, uAmb: { value: C(0) }, uExp: { value: 1 },
+    uT: { value: 0 }, uTs: { value: 0 }, uZen: { value: C(0) }, uHor: { value: C(0) }, uSunC: { value: C(0) }, uSun: { value: new Vector3(0, 1, 0) }, uAmb: { value: C(0) }, uExp: { value: 1 },
     uMist: { value: 0 }, uStar: { value: 0 }, uCloud: { value: 0 }, uH: { value: hT }, uPtr: { value: new Vector3(0, -99, 0) }, uGust: { value: 0 }, uSoft: { value: 0 },
     uSkA: { value: SKY[0] }, uSkB: { value: SKY[0] }, uSkM: { value: 0 }, uPA: { value: new Vector3() }, uPB: { value: new Vector3() }, uN3: { value: n3 },
   };
@@ -89,7 +89,7 @@ import { unzlibSync } from 'three/examples/jsm/libs/fflate.module.js';
 
   const COMMON = `
     precision highp float; precision highp sampler3D;
-    uniform float uT, uMist, uStar, uCloud, uGust, uSoft, uSkM; uniform vec3 uZen, uHor, uSunC, uSun, uAmb, uPtr, uPA, uPB; uniform sampler2D uH, uSkA, uSkB; uniform sampler3D uN3;
+    uniform float uT, uTs, uMist, uStar, uCloud, uGust, uSoft, uSkM; uniform vec3 uZen, uHor, uSunC, uSun, uAmb, uPtr, uPA, uPB; uniform sampler2D uH, uSkA, uSkB; uniform sampler3D uN3;
     float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
     float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(hash(i), hash(i+vec2(1,0)), f.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), f.x), f.y); }
     float fb(vec2 p){ float s = 0., a = .5; for(int i=0;i<4;i++){ s += a*vn(p); p = p*2.03 + 17.; a *= .5; } return s; }
@@ -97,7 +97,7 @@ import { unzlibSync } from 'three/examples/jsm/libs/fflate.module.js';
     /* 산그늘: 해 쪽으로 걸어가며 더 높은 땅이 있는지 */
     float shade(vec3 w){ float s = 1., t = 3.; for(int i=0;i<18;i++){ vec3 q = w + uSun * t; float d = q.y + .8 - hAt(q.xz); s = min(s, .5 + d / (t * .13)); t *= 1.3; } return clamp(s, 0., 1.); }
     /* 흘러가는 구름 그림자 */
-    float cs(vec3 w){ vec2 p = w.xz + uSun.xz / max(uSun.y, .25) * (95. - w.y); return 1. - .62 * uCloud * 1.6 * smoothstep(.42, .62, texture(uN3, vec3(p * .0021 + vec2(uT * .0035, 0.), .3)).r); }
+    float cs(vec3 w){ vec2 p = w.xz + uSun.xz / max(uSun.y, .25) * (95. - w.y); return 1. - .62 * uCloud * 1.6 * smoothstep(.42, .62, texture(uN3, vec3(p * .0021 + vec2(uTs * .0035, 0.), .3)).r); }
     vec3 sk1(sampler2D t, vec3 d, vec3 P, float lod){ float az = atan(d.x, -d.z); vec2 uv = vec2(P.x + (az - P.y) / 6.28318, 1. - (90. - degrees(asin(clamp(d.y, -.02, 1.)))) / 91.4); vec3 c = pow(textureLod(t, uv, lod).rgb, vec3(2.2)); return -log(1. - min(c, .985)) * P.z; }
     vec3 skyC(vec3 d, float lod){ vec3 c = sk1(uSkA, d, uPA, lod); if (uSkM > .001) c = mix(c, sk1(uSkB, d, uPB, lod), uSkM); return mix(c, mix(uHor, uZen, pow(clamp(d.y * 1.7, 0., 1.), .55)) * .55, uStar * uStar); }
     vec3 haze(vec3 d){ float g = max(dot(normalize(vec3(d.x, max(d.y, 0.), d.z)), uSun), 0.); return mix(skyC(normalize(vec3(d.x, .06, d.z)), 6.), uHor, .35) * .92 + uSunC * (pow(g, 6.) * .025 + pow(g, 30.) * .05); }
@@ -314,6 +314,8 @@ import { unzlibSync } from 'three/examples/jsm/libs/fflate.module.js';
       c = aces(c * uExp); float l = dot(c, vec3(.3, .59, .11)); c = mix(vec3(l), c, 1.04); c += (vec3(-.012, .004, .022) * (1. - l) + vec3(.020, .006, -.018) * l) * (1. - uStar * .6); c = mix(c, c * c * (3. - 2. * c), .28);
       c *= 1. - smoothstep(.12, .62, r2) * .42; c = pow(max(c, 0.), vec3(1. / 2.2)); c += (hash(gl_FragCoord.xy + fract(uT) * 61.) - .5) * .018; gl_FragColor = vec4(c, 1.); }`,
     { uA: { value: main.texture }, uB: { value: cloud.texture }, uB1: { value: b2.texture }, uC1: { value: c1.texture }, uC2: { value: null }, uR: { value: ray.texture }, uD: { value: main.depthTexture }, uInv: INV, uCam: CAMP, uP: PXS, uExp: U.uExp, uDof: { value: 1 } });
+  /* window.deckLayer(파워포인트용 층 그림): 'clear' 구름을 뺀 풍경 · 'key' 구름의 짙기만 */
+  const none = rt(), mKey = pass(`uniform sampler2D uB; void main(){ gl_FragColor = vec4(vec3(1. - texture2D(uB, vU).a), 1.); }`, { uB: { value: cloud.texture } });
   const wide = rt(), wide2 = rt(); mOut.uniforms.uC2.value = wide.texture;
   let RW = 0, RH = 0;
   /* window.deckRes: 녹화할 때 그리는 크기(0~1) */
@@ -376,10 +378,12 @@ import { unzlibSync } from 'three/examples/jsm/libs/fflate.module.js';
   }
   let last = performance.now(), T = 20, glide = 1, raf = 0, paused = false, live = false, moved = 0;
   function render(now) {
-    const dt = clamp((now - last) / 1000, 0, .05); last = now; T += RM ? dt * .2 : dt; U.uT.value = T;
-    glide += ((window.deckLoop ? 0 : 1) - glide) * Math.min(1, dt * 2.5); drift += (RM ? 0 : dt) * glide;      /* deckLoop: 되풀이할 영상을 찍는 동안 카메라는 멈추고 물과 구름만 흐름 */
-    mx += (px - mx) * Math.min(1, dt * 3.2); my += (py - my) * Math.min(1, dt * 3.2); yaw += (yawT - yaw) * Math.min(1, dt * 6); pit += (pitT - pit) * Math.min(1, dt * 6);
+    const dt = clamp((now - last) / 1000, 0, .05); last = now; T += RM ? dt * .2 : dt; U.uT.value = T; if (!window.deckLayer) U.uTs.value = T;      /* 층 그림끼리는 구름 그림자를 멈춰 물만 달라지게 */
+   
+    glide += ((window.deckLoop ? 0 : 1) - glide) * Math.min(1, dt * 2.5); drift += (RM ? 0 : dt) * glide;      /* deckLoop: 층 그림을 찍는 동안 카메라는 멈추고 물과 구름만 흐름 */
+    mx += (px - mx) * Math.min(1, dt * 3.2) * glide; my += (py - my) * Math.min(1, dt * 3.2) * glide; yaw += (yawT - yaw) * Math.min(1, dt * 6); pit += (pitT - pit) * Math.min(1, dt * 6);
     light(S.p); aim();
+    if (!window.deckLayer) {      /* 층 그림끼리는 카메라가 조금도 움직이지 않게 */
     const k = 1 - Math.pow(.965, dt * 60); pos.lerp(want, k); tgt.lerp(wantT, k);
     pos.y = Math.max(pos.y, ht(pos.x, pos.z) + 3.4);
     /* 커서 시차 + 끌어서 둘러보기 */
@@ -387,22 +391,25 @@ import { unzlibSync } from 'three/examples/jsm/libs/fflate.module.js';
     v3.set(Math.cos(az), 0, Math.sin(az)); cam.position.copy(pos).addScaledVector(v3, (mx - .5) * (4 + pos.y * .09)); cam.position.y += (.5 - my) * 1.8;
     cam.lookAt(v2.set(cam.position.x + Math.sin(az) * Math.cos(el), cam.position.y + Math.sin(el), cam.position.z - Math.cos(az) * Math.cos(el)));
     cam.setViewOffset(W, H, -W * off, 0, W, H); cam.updateMatrixWorld();
+    }
     if (live) {
       const h = hit(px, py); gust = Math.min(1, gust * Math.pow(.12, dt) + moved * 3); moved = 0;
       if (h) { U.uPtr.value.lerp(h, Math.min(1, dt * 7)); if (h.y < .05 && ht(h.x, h.z) < 0 && Math.hypot(h.x - lx, h.z - lz) > 2.4 && T - lastR > .13) ripple(h.x, h.z, .9); }
     } else { gust *= Math.pow(.12, dt); if (T - lastR > 3.4) ripple(-20 + rnd() * 60, -10 + rnd() * 50, .5); }      /* 아무도 만지지 않아도 가끔 물고기가 뛴 듯한 물결 */
     U.uGust.value = gust; U.uSoft.value = window.deckQ ? 1 : 0;
     fly(T, dt);
-    if (!window.deckSkip) paint();      /* 녹화 중(deckSkip)에는 계산만 하고, 찍을 때 record.js 가 deckDraw 로 한 번 그림 */
+    if (!window.deckSkip) paint();      /* 재는 동안(deckSkip)에는 계산만 하고, 찍을 때 motion.js 가 deckDraw 로 한 번 그림 */
   }
   function paint() {
     if (left) return;      /* 소재를 푸는 중 */
     size();
     const low = !!window.deckQ, mir = cam.position.y < 400; lake.material.uniforms.uMir.value = mir ? 1 : 0; fg.instanceCount = low ? trees.length >> 1 : trees.length; mCloud.uniforms.uN.value = low ? 20 : 44;
     if (mir && (!low || (tick_++ & 1) === 0)) mirror();
-    sky.position.copy(cam.position); R.setRenderTarget(main); R.clear(); R.render(scene, cam);
+    birds.visible = !window.deckLayer; sky.position.copy(cam.position); R.setRenderTarget(main); R.clear(); R.render(scene, cam);
     INV.value.multiplyMatrices(cam.matrixWorld, cam.projectionMatrixInverse); CAMP.value.copy(cam.position);
-    draw(mCloud, raw); draw(mSoft, cloud); draw(mDown, b1);
+    draw(mCloud, raw); draw(mSoft, cloud); if (window.deckLayer === 'key') { draw(mKey, null); return; }
+    const air = window.deckLayer === 'clear' ? none : cloud; if (air === none) { R.setRenderTarget(none); R.setClearColor(0, 1); R.clear(); } mDown.uniforms.uB.value = mOut.uniforms.uB.value = air.texture;
+    draw(mDown, b1);
     blur(b1, c2, 1, 0, 1.15); blur(c2, c1, 0, 1); blur(c1, wide2, 1.1, 0); blur(wide2, wide, 0, 1.1); blur(b1, c2, 1, 0); blur(c2, b2, 0, 1.6);
     v1.copy(U.uSun.value).multiplyScalar(1000).add(cam.position).project(cam); cam.getWorldDirection(v2); const fc = v2.dot(U.uSun.value); SUNP.value.set(v1.x * .5 + .5, v1.y * .5 + .5, clamp(fc * 1.6) * (fc > 0 ? 1 : 0)); draw(mRay, ray);
     draw(mOut, null);
