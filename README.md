@@ -62,6 +62,7 @@ python3 $D/scripts/build.py deck.yaml -o deck.pptx                   # 파워포
 python3 $D/scripts/export.py deck.html --pptx deck.pptx               # 파워포인트(장마다 완성 화면 + 발표자 노트, pip install python-pptx)
 python3 $D/scripts/export.py deck.html --pptx-edit deck-고침용.pptx   # 글을 파워포인트에서 고칠 수 있는 파일(글은 글상자, 차트·표는 파워포인트 것, 카드는 배경 그림)
 python3 $D/scripts/export.py deck.html --pptx-video deck-영상.pptx  # 장마다 움직임을 영상으로 넣은 파워포인트(ffmpeg 필요)
+python3 $D/scripts/screens.py 화면.yaml -o 보고.pptx --base 양식.pptx  # HTML 로 만든 화면을 일반 PPT·기관 양식 슬라이드 안에
 ```
 
 PDF·PPTX·미리보기에는 이번 실행에서 완전히 캡처한 장만 사용합니다. 브라우저 오류나 캡처 누락이 있으면 기존 결과를 덮어쓰지 않습니다. `--png` 폴더를 다시 쓰면 앞 번호 PNG만 갱신하며, 다른 PNG는 지우지 않습니다.
@@ -227,6 +228,18 @@ slides:
 | `photos` `spotlight` `screen` `callouts` | 사진 1~4장, 제품 공개(가운데 그림 + 양옆 사양), 화면 따라 하기(번호 + 순서), 제품 사진 짚어 보기(번호 + 풀이) |
 | `search` `network` `embed` | 검색 장면, D3 관계도, Lottie·Spline |
 | `org` | 기관 소개: 건물 사진을 보고 적은 규모(층수·폭·유리·지붕·옆 동)로 3D 건물이 기초부터 지어지고, 끝나면 끌어서 360° 항공 시점 |
+
+## PPT에 HTML 화면 넣기
+
+발표는 파워포인트로 하고, 표현이 필요한 부분만 HTML로 만들어 슬라이드 안에 넣는 방식입니다. "우리 양식 PPT에 이 대시보드 화면 넣어 줘"처럼 요청합니다.
+
+<p align="center"><img src="docs/previews/screens.jpg" alt="HTML 화면을 넣은 파워포인트 예시 4장 — examples/screens.yaml" width="100%"></p>
+
+- 제목·설명·이름표는 파워포인트 글이라 바로 고칩니다. 화면은 들어갈 자리의 크기에 맞춰 그린 선명한 그림입니다.
+- 슬라이드쇼에서 화면을 누르면 진짜 HTML이 브라우저로 열립니다. pptx 옆의 `…-screens` 폴더를 함께 옮겨야 합니다.
+- 가지고 있는 PPT를 `--base`로 주면 그 양식의 글꼴·색·쪽 번호를 따르고, 있던 장은 그대로 둡니다.
+- 창 틀·폰 틀, 단추를 누른 뒤의 모습(`do`), 화면의 한 부분만(`pick`), html-deck 발표자료의 한 장(`slide`)도 넣을 수 있습니다.
+- 자세한 형식은 [`references/SCREENS.md`](plugin/skills/html-deck/references/SCREENS.md)에 있습니다.
 
 ## 발표할 때
 
