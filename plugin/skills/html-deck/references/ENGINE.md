@@ -28,8 +28,8 @@ scripts/check.js        Playwright 점검   scripts/export.py  PNG·PDF·PPTX·�
 `--pptx-motion`(`motion.js`)은 `window.deckSkip`(움직임만 계산하고 그리지 않음), `window.deckDraw()`(찍기 직전 한 번 그리기), `window.deckLoop`(카메라는 멈추고 물·구름만 흐름), `window.deckLayer`(`'clear'` 구름을 뺀 풍경 · `'key'` 구름의 짙기)를 쓴다. 이 넷을 갖춘 3D 배경은 구름·물결 층이 따로 움직이고, 없는 배경은 그림 한 장이 천천히 다가온다. `window.deckRes`는 그리는 크기(0–1). terrain·spaces·stage의 `assets.js`는 `tools/terrain/`·`tools/spaces/`·`tools/stage/`에서 다시 만든다(방법은 `3D-ASSETS.md`).
 
 ## 3D(three.js)는 하나를 같이 쓴다
-stage·tree·field·terrain·spaces·smartfarm과 기관 소개(org)는 `vendor/three.bundle.js`(r170, `window.THREE3`) 하나를 부른다. theme.json에 `"three": true`가 있거나 org 3D 건물이 있으면 build.py가 한 번만 싣는다.
-spaces와 smartfarm은 방 여섯 개짜리 공용 엔진 `engine/rooms3d.js`를 함께 쓴다(카메라·반사·물·쏟아지는 것·내보내기 깃발). theme.json의 `"base": "spaces"`는 바탕 테마의 `tokens.css` 규칙과 `bg.js`를 제 이름으로 불러 쓰고, 제 `tokens.css`에는 색만 둔다는 뜻이다.
+stage·tree·field·terrain·spaces·smartfarm·paper와 기관 소개(org)는 `vendor/three.bundle.js`(r170, `window.THREE3`) 하나를 부른다. theme.json에 `"three": true`가 있거나 org 3D 건물이 있으면 build.py가 한 번만 싣는다.
+stage와 paper는 블렌더로 구운 소재를 푸는 `engine/baked3d.js`를 함께 쓴다(16비트 꼭짓점·빛 그림 풀기). spaces와 smartfarm은 방 여섯 개짜리 공용 엔진 `engine/rooms3d.js`를 함께 쓴다(카메라·반사·물·쏟아지는 것·내보내기 깃발). theme.json의 `"base": "spaces"`는 바탕 테마의 `tokens.css` 규칙과 `bg.js`를 제 이름으로 불러 쓰고, 제 `tokens.css`에는 색만 둔다는 뜻이다.
 원본은 `*.src.js`, 덱에 실리는 것은 앱 코드만 묶은 `*.bundle.js`다. 원본을 고치면 `bash scripts/build_three.sh`(준비물은 파일 머리글). 새 3D 테마도 `import … from 'three'`로 쓰고 `scripts/build_three.js`의 APPS에 넣는다.
 
 ## 장 안 연출: `data-a`

@@ -7,7 +7,7 @@ import {
   WebGLRenderer, Scene, PerspectiveCamera, OrthographicCamera, Mesh, BufferGeometry, BufferAttribute, ShaderMaterial, Texture, Data3DTexture, WebGLRenderTarget, DepthTexture,
   LinearFilter, ClampToEdgeWrapping, RGBAFormat, UnsignedByteType, UnsignedIntType, HalfFloatType, PlaneGeometry, CircleGeometry, TorusGeometry, Points, AdditiveBlending, DoubleSide, Vector2, Vector3, Matrix4, Group,
 } from 'three';
-import { unzlibSync } from 'three/examples/jsm/libs/fflate.module.js';
+import { bakedGeometry, picture, unzip as un } from '../../engine/baked3d.js';
 
 (function () {
   const cv = document.getElementById('bg3d'), AS = window.STAGE_ASSETS;
@@ -18,7 +18,7 @@ import { unzlibSync } from 'three/examples/jsm/libs/fflate.module.js';
   catch (e) { console.warn('WebGL 없음 — 평면 배경', e); cv.style.display = 'none'; return; }
   if (!R.capabilities.isWebGL2) { cv.style.display = 'none'; return; }
   const W = 1920, H = 1080, RM = matchMedia('(prefers-reduced-motion: reduce)').matches, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), EXPO = 1.05;
-  const V = (x, y, z) => new Vector3(x, z, -y), un = s => unzlibSync(Uint8Array.from(atob(s), c => c.charCodeAt(0)));
+  const V = (x, y, z) => new Vector3(x, z, -y);
   R.setPixelRatio(1); R.autoClear = true;
 
   /* 카메라 자리 [x, y, z, 보는 곳 x, y, z]: 연두 빛 창과 기둥(0~3) → 청록 빛이 내리는 둥근 단(4~8) → 보랏빛 계단(9~14) → 홀 끝을 내려다봄(15).
@@ -30,18 +30,14 @@ import { unzlibSync } from 'three/examples/jsm/libs/fflate.module.js';
   /* ---------- 소재 ---------- */
   let left = 0, ready = false; cv.style.opacity = 0; cv.style.transition = 'opacity .8s';
   const done = () => { if (--left) return; ready = true; cv.style.opacity = 1; if (window.deckHold) again(); };
-  const pic = src => { const t = new Texture(), im = new Image(); left++; t.wrapS = t.wrapT = ClampToEdgeWrapping; t.flipY = false; t.minFilter = t.magFilter = LinearFilter; t.generateMipmaps = false; im.onload = () => { t.image = im; t.needsUpdate = true; done(); }; im.src = src; return t; };
+  const pic = src => { left++; return picture(src, done); };
   const scene = new Scene(), cam = new PerspectiveCamera(54, W / H, .2, 300), v1 = new Vector3();
   const LN = AS.lights.length, B = AS.box, U = { uT: { value: 0 } };
   /* 빛 판: 가운데·바라보는 쪽·가로 방향·반 크기·색(바닥에 비치는 모습을 셈할 때 쓴다) */
   const LP = [], LD = [], LU = [], LS = [], LC = [];
   AS.lights.forEach(l => { const d = new Vector3(...l.d), up = Math.abs(d.y) < .5 ? new Vector3(0, 1, 0) : new Vector3(0, 0, -1), u = new Vector3().crossVectors(up, d).normalize(); LP.push(new Vector3(...l.p)); LD.push(d); LU.push(u); LS.push(new Vector3(l.s[0] / 2, l.s[1] / 2, l.o)); LC.push(new Vector3(...l.c).multiplyScalar(Math.sqrt(l.e / 15))); });
   const hall = (() => {
-    const q = AS.hall, b = un(q.g), n = q.n, g = new BufferGeometry(), P = new Float32Array(n * 3), uv = new Float32Array(n * 2), c = new Float32Array(n * 3), N = new Float32Array(n * 3), o = n * 10;
-    for (let k = 0; k < 5; k++) { let a = 0; for (let j = 0; j < n; j++) { a = (a + (b[k * n + j] | b[(k + 5) * n + j] << 8)) & 65535; if (k < 3) P[j * 3 + k] = q.lo[k] + a / 65535 * (q.hi[k] - q.lo[k]); else uv[j * 2 + k - 3] = a / 65535; } }
-    for (let k = 0; k < 3; k++) for (let j = 0; j < n; j++) { c[j * 3 + k] = Math.pow(b[o + k * n + j] / 255, 2); N[j * 3 + k] = (b[o + (k + 3) * n + j] - 128) / 127; }
-    const e = o + n * 6, wide = n > 65535 ? 4 : 2, ix = new Uint32Array(q.t * 3); for (let k = 0; k < 3; k++) for (let j = 0; j < q.t; j++) { const a = e + (k * q.t + j) * wide; ix[j * 3 + k] = b[a] | b[a + 1] << 8 | (wide > 2 ? b[a + 2] << 16 : 0); }
-    g.setAttribute('position', new BufferAttribute(P, 3)); g.setAttribute('uv', new BufferAttribute(uv, 2)); g.setAttribute('aC', new BufferAttribute(c, 3)); g.setAttribute('normal', new BufferAttribute(N, 3)); g.setIndex(new BufferAttribute(ix, 1));
+    const q = AS.hall, g = bakedGeometry(q);
     const m = new Mesh(g, new ShaderMaterial({
       uniforms: { uL: { value: pic(q.l) }, uK: { value: q.k }, uLP: { value: LP }, uLD: { value: LD }, uLU: { value: LU }, uLS: { value: LS }, uLC: { value: LC }, uG: { value: 1 } },
       vertexShader: 'attribute vec3 aC; varying vec3 vC, vW, vN; varying vec2 vU; void main(){ vC = aC; vU = uv; vW = position; vN = normal; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }',

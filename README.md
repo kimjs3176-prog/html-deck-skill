@@ -125,7 +125,7 @@ $ python3 scripts/draft.py examples/draft-sample.md --outline
 - `screen`: 화면 그림 위에 누를 곳 번호, 옆에 순서(이용 방법 안내)
 - `callouts`: 시제품·장비 사진의 부분마다 번호, 같은 번호로 풀이
 
-## 3. 테마 25종
+## 3. 테마 26종
 
 같은 예시 원고(`examples/showcase.yaml`, `examples/sample.yaml`)를 테마만 바꿔 만들었습니다.
 
@@ -154,7 +154,8 @@ $ python3 scripts/draft.py examples/draft-sample.md --outline
 <td><b>minimal</b> 미니멀 럭셔리 · 밝음<br><sub>회색 벽, 아주 가는 글씨, 물건 하나. 전등이 켜지며 시작하고 장이 바뀔 때 불빛이 잠깐 낮아짐. 제품·시제품 소개. 예시 원고는 <code>examples/product.yaml</code></sub><br><img src="docs/previews/product-minimal.jpg"></td></tr>
 <tr><td><b>terrain</b> 산과 호수 · 어두움 · 3D<br><sub>실사 느낌의 폭포와 호수, 산허리를 감도는 구름. 장마다 카메라가 날아가고 하루가 새벽에서 밤으로 흐름. 커서에 물결·숲·새떼·판이 반응. 채워 쓰는 원고는 <code>examples/terrain.yaml</code></sub><br><img src="docs/previews/sample-terrain.jpg"></td>
 <td><b>spaces</b> 색의 방 · 선명한 색 · 3D 공간 이동<br><sub>색이 다른 방 여섯 개가 아치문으로 이어진 집. 장을 넘기면 카메라가 문을 지나 옆방으로 천천히 들어가고, 표지는 하늘에서 천장으로 내려오며 시작. 물결치는 수영장, 쏟아져 쌓이는 공, 나선 계단이 커서에 반응. 신제품·브랜드·청년·문화·행사. 채워 쓰는 원고는 <code>examples/spaces.yaml</code></sub><br><img src="docs/previews/spaces-spaces.jpg"></td></tr>
-<tr><td><b>smartfarm</b> 스마트팜 · 선명한 색 · 3D 공간 이동<br><sub>토마토 유리온실, 수경재배실, 불빛 가득한 수직농장, 수확물이 쏟아지는 선별장, 드론이 나는 과수원, 새싹이 자라는 관제실을 문으로 지나감. 잎은 바람에 흔들리고 커서가 지나가면 비켜남. 스마트농업·농식품 기술·기술이전·청년농. 채워 쓰는 원고는 <code>examples/smartfarm.yaml</code></sub><br><img src="docs/previews/smartfarm-smartfarm.jpg"></td></tr>
+<tr><td><b>smartfarm</b> 스마트팜 · 선명한 색 · 3D 공간 이동<br><sub>토마토 유리온실, 수경재배실, 불빛 가득한 수직농장, 수확물이 쏟아지는 선별장, 드론이 나는 과수원, 새싹이 자라는 관제실을 문으로 지나감. 잎은 바람에 흔들리고 커서가 지나가면 비켜남. 스마트농업·농식품 기술·기술이전·청년농. 채워 쓰는 원고는 <code>examples/smartfarm.yaml</code></sub><br><img src="docs/previews/smartfarm-smartfarm.jpg"></td>
+<td><b>paper</b> 종이 조형 · 밝음 · 3D<br><sub>파스텔 색종이를 겹겹이 오려 세운 풍경. 장을 넘기면 카메라가 들판에서 마을, 바다로 옆으로 따라가고 종이 사이의 부드러운 그늘이 깊이를 만듦(블렌더로 구운 빛). 교육·정책 안내·지역 사업</sub><br><img src="docs/previews/paper.jpg"></td></tr>
 </table>
 
 ### 모든 테마에 공통
@@ -168,12 +169,13 @@ $ python3 scripts/draft.py examples/draft-sample.md --outline
 | 여러 해 실적판 `stats` + `years` | 지표 2~6개를 칸마다 지금 값과 연도별 막대로. 초안의 `지표 × 연도` 표는 저절로 이 장이 됨 |
 | 글자 앞에 선 사람·제품 `front:` | 배경을 지운 PNG를 큰 제목 앞에 겹침 |
 | 오프닝·구분·마무리의 한 줄 | 오프닝은 선이 먼저 그어지고 표지 글이 뒤따름. 구분 장은 지나온 부가 점으로 남음. 마지막 장은 선이 끝까지 찬 뒤 제목 밑으로 모여 닫힘 |
-| 테마다운 오프닝과 장 바꿈 | 25개 테마 모두 저마다의 오프닝·장 바꿈·등장을 갖춤 (editorial은 종이 넘기기, stage는 조명과 카메라, tree는 나무 타고 오르기 …). 오프닝은 `intro: false`로 끔 |
+| 테마다운 오프닝과 장 바꿈 | 26개 테마 모두 저마다의 오프닝·장 바꿈·등장을 갖춤 (editorial은 종이 넘기기, stage는 조명과 카메라, tree는 나무 타고 오르기 …). 오프닝은 `intro: false`로 끔 |
 | 뜻이 있는 움직임 | 갈래길·단계·순환·해부도는 빛 한 점이 길을 따라 달리고, 계단은 솟아올라 깃발이 펼쳐지고, 화면의 번호는 내려꽂히며 물결을 남김 |
 | 앞 장과 이어지는 글 | 목차 항목 → 구분 장 제목, 숫자 → 다음 장 큰 숫자처럼 같은 글이 이어지면 사라지지 않고 새 자리로 옮겨 감. 자동 (`link: false`로 끔) |
 | 마우스 오버 `light` | 올린 항목이 떠오르고 나머지는 물러남 · `more:` 풀이 말풍선 · 표·목차·막대 줄 강조 · 차트 값 풀이 (classic · briefing · editorial · zoom) |
 | 마우스 오버 `full` | light + 카드 3D 기울기·빛 반사 · 커서 조명 · 배경 시차 · 배경이 커서에 반응 (keynote · launch · glass · stage · tree · basic) |
 | 자동 커서 | 마우스 없이도 장의 연출이 끝나면 선의 머리 점 모양 커서가 핵심 항목을 짚음 (`cursor: off`로 끔). 사람이 마우스를 움직이면 바로 양보 |
+| 장면 흐름 | 일반 PPT식 넘김(밀어내기·닦아내기·검은 화면 페이드)을 쓰지 않음. 배경은 끊기지 않고, 앞뒤 장의 같은 글·숫자·카드가 자리를 옮겨 이어짐 — `references/FLOW.md` |
 | 기준 | 새 테마도 같은 원고·한 장 한 누름·같은 조작·오프라인 한 파일 — `references/THEMES.md` |
 
 여러 해 실적판과 문장 속 사진 — 예시 원고 `examples/results.yaml`
@@ -281,7 +283,7 @@ slides:
 | Anime.js | SVG 선 그리기 |
 | Lottie | 움직이는 그림 |
 | ECharts · D3 | 차트 · 관계도 |
-| Three.js | stage·tree·field·terrain·spaces·smartfarm 3D 배경, 기관 소개 3D 건물 |
+| Three.js | stage·tree·field·terrain·spaces·smartfarm·paper 3D 배경, 기관 소개 3D 건물 |
 | Tailwind + DaisyUI | 스타일 원본 |
 
 발표자료 HTML에는 그 발표에 실제로 쓰인 것만 들어갑니다. 버전과 라이선스는 [NOTICE.md](NOTICE.md)에 있습니다.
