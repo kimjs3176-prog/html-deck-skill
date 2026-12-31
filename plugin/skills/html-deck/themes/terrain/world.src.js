@@ -327,16 +327,25 @@ import { unzlibSync } from 'three/examples/jsm/libs/fflate.module.js';
 
   /* ---------- 카메라 길 ---------- */
   const KEY = [[-10, 5.2, 88, -8, 31, -150], [-34, 8, 46, 34, 27, -110], [2, 12, 14, 36, 27, -96], [53, 51, -102, 42, 62, -172], [-46, 146, 40, 34, 84, -250], [-4, 66, 150, -14, 34, -130]];
-  const S = { p: 0, rise: 1 }; let drift = 20;
+  const S = { p: 0, rise: 1 };
   let NS = 16, off = .12, px = .5, py = .5, mx = .5, my = .5, yaw = 0, pit = 0, yawT = 0, pitT = 0, gust = 0;
-  const pos = new Vector3(), tgt = new Vector3(), want = new Vector3(), wantT = new Vector3(), v1 = new Vector3(), v2 = new Vector3(), v3 = new Vector3();
+  const pos = new Vector3(), tgt = new Vector3(), v1 = new Vector3(), v2 = new Vector3(), v3 = new Vector3();
   const cr = (a, b, c, d, t) => .5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
-  function aim() {
-    const f = clamp(S.p) * (KEY.length - 1), k = Math.min(KEY.length - 2, Math.floor(f)), t = f - k, q = i => KEY[clamp(i, 0, KEY.length - 1)], g = i => cr(q(k - 1)[i], q(k)[i], q(k + 1)[i], q(k + 2)[i], t);
-    /* 가만히 있어도 천천히 미끄러지는 촬영용 크레인 같은 움직임 */
-    const a = RM ? 0 : 1, T = drift, y = g(1), e = 1 + y * .035;
-    want.set(g(0) + a * Math.sin(T * .085) * 4.6 * e, y + a * Math.sin(T * .061 + 1) * .7 * e + 46 * (1 - S.rise), g(2) - a * Math.sin(T * .049) * 5 * e + 40 * (1 - S.rise)); wantT.set(g(3), g(4) + 18 * (1 - S.rise), g(5));
-    want.y = Math.max(want.y, ht(want.x, want.z) + 4.2);
+  /* 카메라가 다닐 길을 미리 고르게 다듬어 둔다. 땅에 걸리는 곳에서 그때그때 밀어 올리면 덜컥거리므로, 둘레 땅보다 넉넉히 높은 매끄러운 높이를 먼저 구한다 */
+  const LN = 720, LINE = (() => {
+    const A = [], n = KEY.length - 1, blur = (X, w) => { const G = []; let t = 0; for (let k = -3 * w; k <= 3 * w; k++) { const g = Math.exp(-k * k / (2 * w * w)); G.push(g); t += g; } return X.map((_, i) => { let v = 0; for (let k = 0; k < G.length; k++) v += G[k] * X[clamp(i + k - 3 * w, 0, X.length - 1)]; return v / t; }); };
+    for (let i = 0; i <= LN; i++) { const f = i / LN * n, k = Math.min(n - 1, Math.floor(f)), t = f - k, q = m => KEY[clamp(m, 0, n)]; A.push([0, 1, 2, 3, 4, 5].map(g => cr(q(k - 1)[g], q(k)[g], q(k + 1)[g], q(k + 2)[g], t))); }
+    [0, 2, 3, 4, 5].forEach(g => { const x = blur(A.map(v => v[g]), 14); A.forEach((v, i) => { v[g] = x[i]; }); });
+    const need = A.map(v => { let h = 0; for (let d = 0; d <= 8; d += 4) for (let a = 0; a < 8; a++) h = Math.max(h, ht(v[0] + d * Math.cos(a * .785), v[2] + d * Math.sin(a * .785))); return h + 4.6; }), y = A.map((v, i) => Math.max(v[1], need[i])); let o = y;
+    for (let r = 0; r < 30; r++) { o = blur(y, 16); let bad = 0; o.forEach((v, i) => { const d = need[i] - v; if (d > 0) { bad = Math.max(bad, d); for (let k = -20; k <= 20; k++) { const m = clamp(i + k, 0, LN); y[m] = Math.max(y[m], o[m] + d * 1.1); } } }); if (bad < .05) break; }
+    A.forEach((v, i) => { v[1] = o[i]; }); return A;
+  })();
+  /* 카메라는 늘 그 길 위에만 있다: 커서를 따라 밀리지 않고, 장에 닿으면 완전히 멈춘다 */
+  let at1 = 0, at2 = 0, up1 = 1, up2 = 1;
+  function aim(k = 1) {
+    at1 += (S.p - at1) * k; at2 += (at1 - at2) * k; up1 += (S.rise - up1) * k; up2 += (up1 - up2) * k;
+    const f = clamp(at2) * LN, m = Math.floor(f), t = f - m, q = n => LINE[clamp(n, 0, LN)], g = n => cr(q(m - 1)[n], q(m)[n], q(m + 1)[n], q(m + 2)[n], t), u = 1 - up2;
+    pos.set(g(0), g(1) + 46 * u, g(2) + 40 * u); tgt.set(g(3), g(4) + 18 * u, g(5));
   }
   const pcam = new PerspectiveCamera(42, W / H, .6, 3000), bias = new Matrix4().set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1);
   function mirror() {
@@ -378,19 +387,16 @@ import { unzlibSync } from 'three/examples/jsm/libs/fflate.module.js';
     }
     mg.attributes.position.needsUpdate = true;
   }
-  let last = performance.now(), T = 20, glide = 1, raf = 0, paused = false, live = false, moved = 0;
+  let last = performance.now(), T = 20, raf = 0, paused = false, live = false, moved = 0;
   function render(now) {
     const dt = clamp((now - last) / 1000, 0, .05); last = now; T += RM ? dt * .2 : dt; U.uT.value = T; if (!window.deckLayer) U.uTs.value = T;      /* 층 그림끼리는 구름 그림자를 멈춰 물만 달라지게 */
    
-    glide += ((window.deckLoop ? 0 : 1) - glide) * Math.min(1, dt * 2.5); drift += (RM ? 0 : dt) * glide;      /* deckLoop: 층 그림을 찍는 동안 카메라는 멈추고 물과 구름만 흐름 */
-    mx += (px - mx) * Math.min(1, dt * 3.2) * glide; my += (py - my) * Math.min(1, dt * 3.2) * glide; yaw += (yawT - yaw) * Math.min(1, dt * 6); pit += (pitT - pit) * Math.min(1, dt * 6);
-    light(S.p); aim();
+    mx += (px - mx) * Math.min(1, dt * 3.2); my += (py - my) * Math.min(1, dt * 3.2); yaw += (yawT - yaw) * Math.min(1, dt * 6); pit += (pitT - pit) * Math.min(1, dt * 6);
+    light(S.p);
     if (!window.deckLayer) {      /* 층 그림끼리는 카메라가 조금도 움직이지 않게 */
-    const k = 1 - Math.pow(.965, dt * 60); pos.lerp(want, k); tgt.lerp(wantT, k);
-    pos.y = Math.max(pos.y, ht(pos.x, pos.z) + 3.4);
-    /* 커서 시차 + 끌어서 둘러보기 */
-    v1.copy(tgt).sub(pos); const L = v1.length(), az = Math.atan2(v1.x, -v1.z) + yaw + (mx - .5) * .13, el = clamp(Math.asin(v1.y / L) + pit - (my - .5) * .07, -.9, .9);
-    v3.set(Math.cos(az), 0, Math.sin(az)); cam.position.copy(pos).addScaledVector(v3, (mx - .5) * (4 + pos.y * .09)); cam.position.y += (.5 - my) * 1.8;
+    aim(1 - Math.exp(-dt * 6));      /* 도착하면 스스로 멈추므로 층 그림을 찍을 때(deckLoop)도 물과 구름만 흐른다 */
+    /* 빈 곳을 끌 때만 고개를 돌린다 */
+    v1.copy(tgt).sub(pos); const L = v1.length(), az = Math.atan2(v1.x, -v1.z) + yaw, el = clamp(Math.asin(v1.y / L) + pit, -.9, .9); cam.position.copy(pos);
     cam.lookAt(v2.set(cam.position.x + Math.sin(az) * Math.cos(el), cam.position.y + Math.sin(el), cam.position.z - Math.cos(az) * Math.cos(el)));
     cam.setViewOffset(W, H, -W * off, 0, W, H); cam.updateMatrixWorld();
     }
@@ -419,7 +425,7 @@ import { unzlibSync } from 'three/examples/jsm/libs/fflate.module.js';
   let tick_ = 0; window.deckDraw = paint;
   function again() { last = performance.now(); render(last); }
   function loop(now) { raf = requestAnimationFrame(loop); if (document.hidden || paused || window.deckHold) { last = now; return; } render(now); }
-  function snap() { aim(); pos.copy(want); tgt.copy(wantT); }
+  function snap() { at1 = at2 = S.p; up1 = up2 = S.rise; aim(); }
   let tw = null;
 
   window.terrainWorld = {
@@ -428,15 +434,16 @@ import { unzlibSync } from 'three/examples/jsm/libs/fflate.module.js';
       NS = n || NS; yawT = pitT = 0;
       if (tw) tw.kill();
       if (instant || !window.gsap || window.deckHold) { S.p = p; off = wide_ ? 0 : .1; if (S.rise < 1) S.rise = 1; yaw = pit = 0; snap(); if (window.deckHold) again(); return; }
-      tw = gsap.to(S, { p, duration: 3.2, ease: 'power2.inOut', overwrite: true }); const o = { v: off }; gsap.to(o, { v: wide_ ? 0 : .1, duration: 2.4, ease: 'power2.inOut', onUpdate() { off = o.v; } });
+      tw = gsap.to(S, { p, duration: 4.6, ease: 'sine.inOut', overwrite: true }); const o = { v: off }; gsap.to(o, { v: wide_ ? 0 : .1, duration: 4.4, ease: 'sine.inOut', onUpdate() { off = o.v; } });
     },
     pause(on) { paused = !!on; },
     /* 처음 열 때: 구름 위에서 물가로 내려앉음 */
     intro(dur) { S.rise = 0; snap(); return gsap.to(S, { rise: 1, duration: dur, ease: 'power2.out' }); },
     pointer(x, y) { moved += Math.hypot(x - px, y - py); px = x; py = y; live = true; },
     rest() { live = false; px = py = .5; },
+    step(d) { last = 0; render(d * 1000); },      /* 점검용: d초만큼 흘림 */
     look(dx, dy) { yawT = clamp(yawT - dx * 1.5, -1.1, 1.1); pitT = clamp(pitT + dy * .8, -.32, .4); },
-    get at() { return { p: S.p, yaw: yawT, pitch: pitT, live, rip: ri, ptr: U.uPtr.value.toArray(), cam: cam.position.toArray(), trees: trees.length, blades: blades.length, ready: !left, S }; },
+    get at() { return { p: S.p, dir: cam.getWorldDirection(new Vector3()).toArray(), floor: ht(cam.position.x, cam.position.z), yaw: yawT, pitch: pitT, live, rip: ri, ptr: U.uPtr.value.toArray(), cam: cam.position.toArray(), trees: trees.length, blades: blades.length, ready: !left, S }; },
   };
   snap(); raf = requestAnimationFrame(loop);
 })();
