@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>물주기 앱</title>
+<style>
+*{box-sizing:border-box;margin:0}
+body{height:100vh;background:#fff;color:#17251d;font:18px/1.5 Pretendard,"맑은 고딕",sans-serif}
+main{display:none;height:100%;padding:56px 24px 32px;flex-direction:column;gap:18px} main.on{display:flex}
+h1{font-size:28px;line-height:1.3} .card{background:#eef5f0;border-radius:18px;padding:20px} .card b{display:block;font-size:44px;color:#1d6b43;line-height:1.2}
+button{margin-top:auto;font:700 20px Pretendard,"맑은 고딕",sans-serif;border:0;border-radius:16px;padding:18px;background:#1d6b43;color:#fff;cursor:pointer}
+li{list-style:none;padding:16px 0;border-bottom:1px solid #dfe8e2;display:flex;justify-content:space-between} ul{padding:0}
+#done{background:#1d6b43;color:#fff;justify-content:center;text-align:center} #done svg{width:120px;margin:0 auto}
+</style></head><body>
+<main id="home" class="on"><h1>3번 밭이<br>말라 있습니다</h1><div class="card">토양 수분<b>18%</b>기준 25%</div><ul><li>1번 밭<span>28%</span></li><li>2번 밭<span>31%</span></li></ul><button id="go">물주기 시작</button></main>
+<main id="done"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m7.5 12.5 3 3 6-6.5"/></svg><h1>물을 주고 있습니다</h1><p>20분 뒤 저절로 멈춥니다</p></main>
+<script>go.onclick=()=>{home.className='';done.className='on'}</script></body></html>

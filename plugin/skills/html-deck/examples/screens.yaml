@@ -1,0 +1,28 @@
+# HTML 화면을 넣은 파워포인트 예시 (화면 속 숫자는 모두 예시)
+#   python3 scripts/screens.py examples/screens.yaml -o out/screens.pptx
+title: 스마트 관수 서비스 화면 소개
+accent: "#1D6B43"
+# base: 기관양식.pptx        # 가지고 있는 PPT 의 양식을 쓰고 그 뒤에 더할 때
+slides:
+  - title: 스마트 관수 서비스
+    lead: 화면으로 보는 사용 방법
+  - title: 밭의 물 사정이 한 화면에 모입니다
+    html: screens/dashboard.html
+    frame: browser
+    points:
+      - {title: 숫자 세 개, text: "쓴 물, 토양 수분, 알림을 맨 위에 둡니다"}
+      - {title: 요일별 막대, text: 가장 많이 쓴 날만 진하게 보입니다}
+      - {title: 기간 바꾸기, text: 단추 한 번으로 지난주와 견줍니다}
+    notes: 화면을 누르면 진짜 현황판이 열립니다. 지난주 단추를 눌러 보여 줍니다.
+  - title: 단추 한 번이면 물주기가 시작됩니다
+    screens:
+      - {html: screens/app.html, view: phone, caption: 알림을 받고}
+      - {html: screens/app.html, view: phone, caption: 물주기를 누르면 끝, do: [{click: "#go"}]}
+    points:
+      - 마른 밭을 먼저 알려 줍니다
+      - 정한 시간이 지나면 저절로 멈춥니다
+    place: left
+  - title: 지난주에는 물을 더 썼습니다
+    lead: 같은 화면에서 기간만 바꾼 모습
+    html: screens/dashboard.html
+    do: [{click: "nav button:last-child"}]
