@@ -1,0 +1,16 @@
+:root{--body:#DCD8D0;--bg:#F2F3F0;--ink:#141A24;--ink2:#343840;--mute:#5A5F69;--line:rgba(21,23,29,.13);--line2:rgba(21,23,29,.3);--card:#FFFFFF;--card-line:rgba(21,23,29,.07);--card-shadow:0 1px 0 rgba(255,255,255,.9) inset,0 2px 3px rgba(40,36,28,.08),0 18px 28px -14px rgba(40,36,28,.26),0 40px 60px -40px rgba(40,36,28,.26);--chip:#E9E6DF;--on-ac:#fff;--dim-bg:none;--dim-op:0;--menu-bg:rgba(255,255,255,.97);--sbar:#FFFFFF;--photo-shadow:0 2px 3px rgba(40,36,28,.1),0 28px 44px -24px rgba(40,36,28,.4);--title-font:Pretendard;--title-weight:800;--radius:6px;--ac1:#B83A1A;--ac2:#1F4C9E;--ac3:#0F6B5E;--grad:linear-gradient(100deg,#B83A1A,#D2552E);--glow:rgba(184,58,26,.09);--glow2:rgba(184,58,26,.28);--ink-strong:#141A24;--hero-radius:6px;--hv-shadow:rgba(40,36,28,.3);--spot:rgba(184,58,26,.05);--glare:rgba(255,255,255,.55);--sig:#B83A1A;--sig-base:rgba(21,23,29,.16);--up:#0F6B5E;--down:#B83A1A}
+#ct{z-index:0;overflow:hidden;background:#F2F3F0}
+#ct canvas{position:absolute;inset:0;width:1920px;height:1080px;display:block}
+/* 글을 받치는 옅은 막: 내용 장에서는 도시가 뒤로 가라앉고, 넓은 장에서는 글이 놓이는 왼쪽만 가린다(건물은 오른쪽에 또렷이) */
+#ct .sheet{position:absolute;inset:0;background:#F4F5F2;opacity:0;transition:opacity .8s}
+html[data-theme=city]:not([data-layout=cover]):not([data-layout=ending]):not([data-layout=question]):not([data-layout=section]):not([data-layout=big]):not([data-layout=quote]):not([data-layout=statement]) #ct .sheet{opacity:.84}
+html[data-theme=city]:is([data-layout=cover],[data-layout=ending],[data-layout=question],[data-layout=section],[data-layout=big],[data-layout=quote],[data-layout=statement]) #ct .sheet{opacity:1;background:linear-gradient(90deg,rgba(244,245,242,.96) 0,rgba(244,245,242,.93) 44%,rgba(244,245,242,0) 70%)}
+html[data-theme=city] .card{border-radius:var(--radius)}
+/* 표지·마무리의 둥근 표식은 건물을 가리지 않게 오른쪽 위로 작게 */
+html[data-theme=city] :is(.L-cover[data-cover=side],.L-ending:not([data-end]),.L-ending[data-end=side]) .orb{right:130px;top:96px;margin-top:0;width:210px;height:210px}
+html[data-theme=city] :is(.L-cover[data-cover=side],.L-ending:not([data-end]),.L-ending[data-end=side]) .orb b{font-size:62px}
+html.ct-move[data-theme=city] #ct .sheet{opacity:.22!important;transition:opacity .45s}
+/* 둥근 표식 뒤에 흰 바탕: 붉은 지붕 위에서도 글자가 읽히게 */
+html[data-theme=city] :is(.L-cover[data-cover=side],.L-ending:not([data-end]),.L-ending[data-end=side]) .orb{background:rgba(255,255,255,.93);border-radius:50%}
+/* 글이 가운데 놓이는 장(구분·질문·한 문장)은 막을 더 넓게: 건물은 오른쪽 끝에만 남는다 */
+html[data-theme=city]:is([data-layout=question],[data-layout=section],[data-layout=big],[data-layout=quote],[data-layout=statement]) #ct .sheet{background:linear-gradient(90deg,rgba(244,245,242,.96) 0,rgba(244,245,242,.94) 60%,rgba(244,245,242,0) 86%)}

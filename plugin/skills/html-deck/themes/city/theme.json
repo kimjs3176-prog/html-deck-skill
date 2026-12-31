@@ -1,0 +1,12 @@
+{
+ "label": "미니어처 도시",
+ "dark": 0,
+ "cover": {"layout": "side", "motion": "lines", "fixed": true},
+ "hover": "light",
+ "motion": {"tempo": 1.0, "enter": "power3.out"},
+ "three": true,
+ "data": ["assets.js"],
+ "js": ["world.bundle.js"],
+ "canvas": "<div id=\"ct\" class=\"bg-layer\"><canvas id=\"ct3d\" width=\"1920\" height=\"1080\"></canvas><i class=\"sheet\"></i></div>",
+ "desc": "손바닥만 한 도시 모형을 위에서 내려다봅니다. 큰길 하나를 따라 주택가·공원·상가·학교·업무 지구·아파트·공장·항구가 이어지고, 장을 넘기면 전차가 큰길을 달려 다음 동네에 서고 카메라가 뒤따릅니다. 밝은 바탕에 짙은 글씨라 읽기 쉽습니다. 도시·지역 계획, 사업 로드맵, 조직·서비스 지도, 단계별 추진 발표에 맞습니다."
+}

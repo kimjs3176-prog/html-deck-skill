@@ -60,6 +60,10 @@ html[data-theme=showroom] {
   --cmp-panel: #fffdf8; --cmp-head: var(--chip); --cmp-base: #a39c92; --cmp-line: rgba(31,40,64,.14);
   --cmp-radius: 14px; --cmp-bar: 12px; --cmp-shadow: var(--card-shadow);
 }
+html[data-theme=city] {
+  --cmp-panel: #fffdf8; --cmp-head: var(--chip); --cmp-base: #a39c92; --cmp-line: rgba(31,40,64,.14);
+  --cmp-radius: 14px; --cmp-bar: 12px; --cmp-shadow: var(--card-shadow);
+}
 html[data-theme=breeze] {
   --cmp-panel: #fff; --cmp-head: var(--soft); --cmp-base: #a5b0bb;
   --cmp-radius: 32px; --cmp-bar: 12px; --cmp-shadow: var(--card-shadow);
