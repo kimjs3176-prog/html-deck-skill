@@ -124,7 +124,7 @@ $ python3 scripts/draft.py examples/draft-sample.md --outline
 - `screen`: 화면 그림 위에 누를 곳 번호, 옆에 순서(이용 방법 안내)
 - `callouts`: 시제품·장비 사진의 부분마다 번호, 같은 번호로 풀이
 
-## 3. 테마 22종
+## 3. 테마 23종
 
 같은 예시 원고(`examples/showcase.yaml`, `examples/sample.yaml`)를 테마만 바꿔 만들었습니다.
 
@@ -151,7 +151,8 @@ $ python3 scripts/draft.py examples/draft-sample.md --outline
 <td><b>route</b> 길 안내 지도 · 밝음<br><sub>크림색 종이 지도와 등고선, 굵은 제목. 초록 면 위 점선 길에서 구분 장이 정류장이 되고 표식이 걸어감. 목차는 노선도, 단계는 굽이치는 길. 업무 절차·이용 방법 안내, 실습 교육. 채워 쓰는 원고는 <code>examples/route.yaml</code></sub><br><img src="docs/previews/route-route.jpg"></td></tr>
 <tr><td><b>poster</b> 색면 포스터 · 밝음/색면<br><sub>코발트·주홍·분홍 세 잉크. 표지·구분·한 문장 장은 화면 전체가 한 색이 되고, 겹쳐 찍은 도형이 장마다 자리를 옮김. 카드도 색면으로. 포트폴리오·브랜드·전시·캠페인. 채워 쓰는 원고는 <code>examples/portfolio.yaml</code></sub><br><img src="docs/previews/portfolio-poster.jpg"></td>
 <td><b>minimal</b> 미니멀 럭셔리 · 밝음<br><sub>회색 벽, 아주 가는 글씨, 물건 하나. 전등이 켜지며 시작하고 장이 바뀔 때 불빛이 잠깐 낮아짐. 제품·시제품 소개. 예시 원고는 <code>examples/product.yaml</code></sub><br><img src="docs/previews/product-minimal.jpg"></td></tr>
-<tr><td><b>terrain</b> 산과 호수 · 어두움 · 3D<br><sub>실사 느낌의 폭포와 호수, 산허리를 감도는 구름. 장마다 카메라가 날아가고 하루가 새벽에서 밤으로 흐름. 커서에 물결·숲·새떼·판이 반응. 채워 쓰는 원고는 <code>examples/terrain.yaml</code></sub><br><img src="docs/previews/sample-terrain.jpg"></td><td></td></tr>
+<tr><td><b>terrain</b> 산과 호수 · 어두움 · 3D<br><sub>실사 느낌의 폭포와 호수, 산허리를 감도는 구름. 장마다 카메라가 날아가고 하루가 새벽에서 밤으로 흐름. 커서에 물결·숲·새떼·판이 반응. 채워 쓰는 원고는 <code>examples/terrain.yaml</code></sub><br><img src="docs/previews/sample-terrain.jpg"></td>
+<td><b>spaces</b> 색의 방 · 선명한 색 · 3D 공간 이동<br><sub>색이 다른 방 여섯 개가 아치문으로 이어진 집. 장을 넘기면 카메라가 문을 지나 옆방으로 날아가고, 표지는 하늘에서 천장으로 내려오며 시작. 물결치는 수영장, 쏟아져 쌓이는 공, 나선 계단이 커서에 반응. 신제품·브랜드·청년·문화·행사. 채워 쓰는 원고는 <code>examples/spaces.yaml</code></sub><br><img src="docs/previews/spaces-spaces.jpg"></td></tr>
 </table>
 
 ### 모든 테마에 공통
@@ -266,7 +267,7 @@ slides:
 | Anime.js | SVG 선 그리기 |
 | Lottie | 움직이는 그림 |
 | ECharts · D3 | 차트 · 관계도 |
-| Three.js | stage·tree·field·terrain 3D 배경, 기관 소개 3D 건물 |
+| Three.js | stage·tree·field·terrain·spaces 3D 배경, 기관 소개 3D 건물 |
 | Tailwind + DaisyUI | 스타일 원본 |
 
 발표자료 HTML에는 그 발표에 실제로 쓰인 것만 들어갑니다. 버전과 라이선스는 [NOTICE.md](NOTICE.md)에 있습니다.
