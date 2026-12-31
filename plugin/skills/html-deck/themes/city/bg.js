@@ -1,7 +1,7 @@
-/* 미니어처 도시: 손바닥만 한 도시를 위에서 내려다보며 큰길을 따라 동네를 하나씩 지난다.
-   - 오프닝: 높은 곳에서 도시로 내려옴
-   - 표지·구분·질문·마무리: 동네 가까이 내려가 건물을 화면 오른쪽에 크게. 내용 장: 높이 올라 도시를 넓게 보고, 옅은 막 한 장이 글을 받침
-   - 장 바꿈: 전차가 큰길을 달려 다음 동네로 가고 카메라가 뒤따름. 가는 동안 막이 잠깐 걷힘. 카드는 간판처럼 위 모서리를 축으로 내려옴 */
+/* 미니어처 도시: 해 질 녘의 작은 도시가 발표와 함께 자란다.
+   - 오프닝: 어두운 들 위로 다가오며 첫 동네가 솟음
+   - 장마다 다른 카메라 구도, 장이 나아갈수록 동네가 하나씩 솟고 불이 켜짐. 마지막 장은 불 켜진 도시 전체
+   - 장 바꿈: 가는 동안 어둠이 잠깐 걷혀 장면이 드러남. 글은 위로 솟아 들어오고, 카드는 건물처럼 아래를 축으로 일어섬 */
 (function () {
   const WIDE = { cover: 1, section: 1, ending: 1, question: 1, big: 1, quote: 1, statement: 1 };
   window.DeckBG = {
@@ -12,12 +12,12 @@
       return gsap.timeline().call(done, null, 1.1);
     },
     anims(A) {
-      A.flip = (tl, el, t) => tl.fromTo(el, { autoAlpha: 0, rotationX: -64, transformPerspective: 1400, transformOrigin: '50% 0%' }, { autoAlpha: 1, rotationX: 0, duration: MO.slow, ease: MO.settle }, t);
-      A.pop = (tl, el, t) => tl.fromTo(el, { autoAlpha: 0, y: 26, rotation: -1.5 }, { autoAlpha: 1, y: 0, rotation: 0, duration: MO.base, ease: MO.settle }, t);
+      A.flip = (tl, el, t) => tl.fromTo(el, { autoAlpha: 0, scaleY: .2, y: 30, transformOrigin: '50% 100%' }, { autoAlpha: 1, scaleY: 1, y: 0, duration: MO.slow, ease: MO.settle }, t);
+      A.pop = (tl, el, t) => tl.fromTo(el, { autoAlpha: 0, y: 26, scale: .8 }, { autoAlpha: 1, y: 0, scale: 1, duration: MO.base, ease: 'back.out(1.6)' }, t);
     },
     swap(T, out, inn, dir, tin) {
-      T.to(out, { autoAlpha: 0, x: -90 * dir, duration: MO.quick, ease: MO.exit }, 0);
-      T.fromTo(inn, { autoAlpha: 0, x: 90 * dir }, { autoAlpha: 1, x: 0, duration: MO.base, ease: MO.enter, clearProps: 'transform' }, tin);
+      T.to(out, { autoAlpha: 0, y: -60 * dir, duration: MO.quick, ease: MO.exit }, 0);
+      T.fromTo(inn, { autoAlpha: 0, y: 80 * dir }, { autoAlpha: 1, y: 0, duration: MO.base, ease: MO.enter, clearProps: 'transform' }, tin);
     },
     go(i, N, dir, instant) {
       const s = document.querySelectorAll('.slide')[i], lay = s ? s.dataset.layout : '';

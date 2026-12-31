@@ -38,26 +38,29 @@ def test_town_mesh_is_whole_and_small():
     assert q['l'].startswith('data:image/webp')
 
 
-def test_camera_and_tram_follow_the_blocks():
+def test_every_slide_gets_its_own_shot_and_the_town_grows():
     w = read(T, 'world.src.js'); g = lambda k: float(re.search(r'\b' + k + r' = ([\d.]+)', w).group(1))
-    q = assets()['town']; first, gap, count, side = g('FIRST'), g('GAP'), int(g('COUNT')), g('SIDE')
     src = read(TOP, 'tools', 'city', 'town.py'); m = re.search(r'N, BLOCK, ROAD = (\d+), ([\d.]+), ([\d.]+)', src)
-    assert (count, gap, first) == (int(m.group(1)), float(m.group(2)), float(m.group(2)) / 2)      # 블렌더와 three.js 가 같은 동네 자리를 쓴다
-    half = (g('FAR') ** 2 + g('HIGH') ** 2) ** .5 * 0.2679 * 16 / 9      # 가장 높이 올라간 자리에서 보이는 폭의 반
-    assert q['lo'][0] < first - side - half and first + gap * (count - 1) - side + half < q['hi'][0]      # 양 끝에서도 땅 밖이 보이지 않는다
+    assert (int(g('COUNT')), g('GAP'), g('FIRST')) == (int(m.group(1)), float(m.group(2)), float(m.group(2)) / 2)      # 블렌더와 three.js 가 같은 동네 자리를 쓴다
+    shots = re.findall(r'\{ a: (-?[\d.]+), r: ([\d.]+), y: ([\d.]+), ty', w[w.index('const SHOTS'):w.index('LAST =')])
+    assert len(shots) >= 8
+    for (a, r, y), (b, q, z) in zip(shots, shots[1:] + shots[:1]):      # 이웃한 장의 구도는 눈에 띄게 다르다: 도는 각이나 거리·높이가
+        assert abs(float(a) - float(b)) >= 20 or abs(float(r) - float(q)) >= 8 or abs(float(y) - float(z)) >= 8, (a, r, y, b, q, z)
+    assert len({float(a) < 0 for a, _, _ in shots}) == 2 and max(float(y) for _, _, y in shots) > 5 * min(float(y) for _, _, y in shots)      # 왼쪽·오른쪽, 낮게·높이
+    assert 'p.y *= vR' in w and 'g: k + 1' in w and 'discard' in w      # 동네가 차례로 솟고, 솟기 전에는 보이지 않는다
+    assert 'vLit' in w and 'AdditiveBlending' in w      # 창과 가로등에 불이 켜진다
     assert 0 < g('TZ') < float(m.group(3)) - .28      # 전차는 큰길 안, 앞쪽 차로를 달린다
-    assert g('LOW') < g('HIGH') and g('NEAR') < g('FAR')      # 넓은 장은 낮게 가까이, 내용 장은 높이 멀리
 
 
 def test_text_stays_readable_over_the_town():
     css = read(T, 'tokens.css'); tok = dict(re.findall(r'--([\w-]+):(#[0-9A-Fa-f]{6})', css))
     con = lambda a, b: (max(lum(a), lum(b)) + .05) / (min(lum(a), lum(b)) + .05)
-    for k in ('ink', 'ink2', 'mute', 'ac1', 'ac2', 'ac3'):
-        assert con(tok[k], tok['bg']) >= 4.5, (k, con(tok[k], tok['bg']))
-    assert '#ct .sheet' in css and 'data-layout=cover' in css      # 글 뒤에 옅은 막
-    assert float(re.search(r'#ct \.sheet\{opacity:(\.\d+)\}', css).group(1)) >= .8      # 내용 장에서는 색 지붕이 글씨와 겨루지 않게 깊이 가린다
-    src = read(TOP, 'tools', 'city', 'town.py'); ground = re.findall(r"'(#[0-9A-Fa-f]{6})'", src[src.index('LOT, ROADC'):src.index('ROOFS = ')])
-    assert len(ground) == 12 and all(lum(h) > .55 for h in ground)      # 땅·길·벽은 모두 옅은 색: 짙은 글씨와 같은 계열이 되지 않게
+    for k in ('ink', 'ac1', 'ac2', 'ac3'):
+        assert con(tok[k], tok['bg']) >= 7, (k, con(tok[k], tok['bg']))
+    assert float(re.search(r'--dim-op:(\.\d+)', css).group(1)) >= .8 and '--dim-bg:linear-gradient' in css      # 내용 장은 왼쪽부터 어둡게 받친다(막으로 덮지 않고)
+    assert '.sheet' not in css and json.loads(read(T, 'theme.json'))['dark'] == 1
+    w = read(T, 'world.src.js'); amb = [float(v) for v in re.search(r'vec3\((\.\d+), (\.\d+), (\.\d+)\) \+ l \* vec3\((\.\d+), (\.\d+), (\.\d+)\)', w).groups()]
+    assert max(amb[:3]) + max(amb[3:]) < .4      # 장면은 어둑하게: 밝은 글씨와 같은 밝기가 되지 않게
 
 
 def test_export_flags_and_fallbacks():

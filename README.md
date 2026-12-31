@@ -157,7 +157,7 @@ $ python3 scripts/draft.py examples/draft-sample.md --outline
 <tr><td><b>smartfarm</b> 스마트팜 · 선명한 색 · 3D 공간 이동<br><sub>토마토 유리온실, 수경재배실, 불빛 가득한 수직농장, 수확물이 쏟아지는 선별장, 드론이 나는 과수원, 새싹이 자라는 관제실을 문으로 지나감. 잎은 바람에 흔들리고 커서가 지나가면 비켜남. 스마트농업·농식품 기술·기술이전·청년농. 채워 쓰는 원고는 <code>examples/smartfarm.yaml</code></sub><br><img src="docs/previews/smartfarm-smartfarm.jpg"></td>
 <td><b>paper</b> 종이 조형 · 밝음 · 3D<br><sub>파스텔 색종이를 겹겹이 오려 세운 풍경. 장을 넘기면 카메라가 들판에서 마을, 바다로 옆으로 따라가고 종이 사이의 부드러운 그늘이 깊이를 만듦(블렌더로 구운 빛). 교육·정책 안내·지역 사업</sub><br><img src="docs/previews/paper.jpg"></td></tr>
 <tr><td><b>showroom</b> 쇼룸 · 밝음 · 3D<br><sub>밝은 전시실의 긴 벽을 따라 받침대 여덟 개와 색 조형물. 장을 넘기면 카메라가 옆으로 걸어가 다음 조형물 앞에 서고 밝은 빛이 따라옴(블렌더로 구운 빛). 제품·서비스 소개·포트폴리오·성과 전시</sub><br><img src="docs/previews/showroom.jpg"></td>
-<td><b>city</b> 미니어처 도시 · 밝음 · 3D<br><sub>손바닥만 한 도시 모형을 위에서 내려다봄. 큰길을 따라 주택가·공원·상가·학교·업무 지구·아파트·공장·항구가 이어지고, 장을 넘기면 전차가 달려 다음 동네에 서고 카메라가 뒤따름(블렌더로 구운 긴 그림자). 도시·지역 계획·로드맵·단계별 추진</sub><br><img src="docs/previews/city.jpg"></td></tr>
+<td><b>city</b> 미니어처 도시 · 어두움 · 3D<br><sub>해 질 녘의 작은 도시. 발표가 나아갈수록 동네 여덟 곳이 하나씩 땅에서 솟고 창과 가로등에 불이 켜지며, 마지막 장에 불 켜진 도시 전체가 보임. 장마다 카메라 구도가 다름(비스듬히·위에서·큰길을 따라·가까이). 로드맵·단계별 추진·성장 이야기</sub><br><img src="docs/previews/city.jpg"></td></tr>
 </table>
 
 ### 모든 테마에 공통
