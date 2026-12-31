@@ -134,7 +134,7 @@ $ python3 scripts/draft.py examples/draft-sample.md --outline
 <tr><td><b>classic</b> 기본 프레젠테이션 · 밝음 · 기본값<br><sub>흰 바탕, 남색 글씨. 표지·마무리는 비스듬히 잘린 남색 면 두 겹, 구분 장은 화면을 덮는 남색과 전체 부 목록, 내용 장 오른쪽 위에 지금 부. 손글씨 밑줄. 보고와 인쇄용</sub><br><img src="docs/previews/showcase-classic.jpg"></td>
 <td><b>glass</b> 인터랙티브 글래스 · 어두움<br><sub>커서를 따라 흐르는 빛 덩어리, 커서 주변에만 드러나는 격자, 마우스를 올리면 3D로 기울며 빛이 반사되는 유리 카드. 짚어 가며 설명·시연</sub><br><img src="docs/previews/showcase-glass.jpg"></td></tr>
 <tr><td><b>zoom</b> 줌 캔버스 · 밝음<br><sub>모든 장이 큰 캔버스 한 장 위에. 표지를 가운데 두고 묶음마다 색 원이 시계 방향으로 둘러서고, 카메라가 멀어졌다 다가가며 날아감. O 키 전체 보기, 장을 눌러 이동, 휠로 둘러보기</sub><br><img src="docs/previews/showcase-zoom.jpg"></td>
-<td><b>stage</b> 3D 무대 · 어두움<br><sub>은은한 3D 공간을 카메라가 장마다 옮겨 감. 면접·개인 발표</sub><br><img src="docs/previews/stage.jpg"></td></tr>
+<td><b>stage</b> 3D 무대 · 어두움<br><sub>세 가지 색 빛이 드는 전시 홀을 카메라가 장마다 걸어 들어감(블렌더로 구운 빛). 면접·개인 발표</sub><br><img src="docs/previews/stage.jpg"></td></tr>
 <tr><td><b>editorial</b> 라이트 에디토리얼 · 밝음<br><sub>종이 바탕과 명조 제목의 잡지형, 손글씨 밑줄. 가장 가볍고 인쇄에 잘 맞음</sub><br><img src="docs/previews/editorial.jpg"></td>
 <td><b>tree</b> 한 그루 · 어두움 · 3D<br><sub>씨앗 → 뿌리 → 새싹 → 줄기 → 수관 → 새벽. 장마다 나무가 자람. 느린 PC는 장면 그림으로 자동 전환</sub><br><img src="docs/previews/tree.jpg"></td></tr>
 <tr><td><b>briefing</b> 정책 브리핑 · 밝음<br><sub>아이보리 종이, 세이지 그린·골드. 색 띠를 두른 숫자 카드(증감·추이선·게이지), 상태 배지가 붙는 로드맵, 금색 모서리 장식. 정책·사업 브리핑, 기관 보고</sub><br><img src="docs/previews/sample-briefing.jpg"></td>
