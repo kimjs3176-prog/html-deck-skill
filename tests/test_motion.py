@@ -13,6 +13,8 @@ import build  # noqa: E402
 def sources(theme):
     d = os.path.join(ROOT, 'themes', theme)
     meta = json.load(open(os.path.join(d, 'theme.json'), encoding='utf-8'))
+    if 'base' in meta:      # 움직임은 바탕 테마의 것을 쓴다
+        return sources(meta['base'])
     fs = ['bg.js'] + [f for f in meta.get('js', []) if 'bundle' not in f]
     return '\n'.join(open(os.path.join(d, f), encoding='utf-8').read() for f in fs)
 
