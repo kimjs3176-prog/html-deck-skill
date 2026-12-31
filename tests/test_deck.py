@@ -144,7 +144,7 @@ def test_theme_meets_common_standard(theme):
     root = _re.search(r':root\{([^}]*)\}', tokens).group(1)
     missing = [t for t in TOKENS if t + ':' not in root]
     assert not missing, f'{theme}: 토큰 없음 {missing}'
-    js = open(os.path.join(d, 'bg.js'), encoding='utf-8').read()
+    js = open(os.path.join(ROOT, 'themes', meta.get('base', theme), 'bg.js'), encoding='utf-8').read()
     assert 'window.DeckBG' in js and 'go(' in js and 'init' in js
     # 바깥 주소 금지
     assert not _re.search(r'https?://(?!www\.w3\.org)', tokens + js + meta['canvas'])

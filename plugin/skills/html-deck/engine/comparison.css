@@ -80,6 +80,10 @@ html[data-theme=field] {
   --cmp-panel: #10271f; --cmp-head: #21382d; --cmp-base: #698676;
   --cmp-radius: 12px; --cmp-bar: 13px;
 }
+html[data-theme=smartfarm] {
+  --cmp-panel: #0d3a26; --cmp-head: #17553a; --cmp-base: #93bfa6;
+  --cmp-radius: 22px; --cmp-bar: 14px;
+}
 html[data-theme=spaces] {
   --cmp-panel: #1d1548; --cmp-head: #2f2470; --cmp-base: #a79fce;
   --cmp-radius: 22px; --cmp-bar: 14px;

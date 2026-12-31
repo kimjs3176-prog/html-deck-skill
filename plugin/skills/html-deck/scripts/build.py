@@ -34,7 +34,7 @@ except ImportError:  # pragma: no cover
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ENGINE, VENDOR, THEMES = (os.path.join(ROOT, d) for d in ('engine', 'vendor', 'themes'))
-THEME_NAMES = ['minimal', 'stage', 'keynote', 'launch', 'glass', 'zoom', 'classic', 'briefing', 'grid', 'data', 'editorial', 'tree', 'treelite', 'field', 'terrain', 'spaces', 'orbit', 'voyage', 'breeze', 'motion', 'maker', 'route', 'poster', 'basic']
+THEME_NAMES = ['minimal', 'stage', 'keynote', 'launch', 'glass', 'zoom', 'classic', 'briefing', 'grid', 'data', 'editorial', 'tree', 'treelite', 'field', 'terrain', 'spaces', 'smartfarm', 'orbit', 'voyage', 'breeze', 'motion', 'maker', 'route', 'poster', 'basic']
 HOVER = ('off', 'light', 'full')
 LAYOUTS = ['cover', 'section', 'question', 'big', 'agenda', 'cards', 'steps', 'compare', 'stats', 'chart', 'table',
            'infographic', 'statement', 'bento', 'works', 'case', 'roster', 'photos', 'screen', 'callouts', 'spotlight', 'search', 'network', 'plan', 'quote', 'ending', 'embed', 'org']
@@ -2051,6 +2051,8 @@ def build(deck_path, out_path=None, theme=None, warn=print, minimal_font=True, t
     font, did = subset_font(os.path.join(VENDOR, 'PretendardVariable.woff2'), visible) if minimal_font else (read(os.path.join(VENDOR, 'PretendardVariable.woff2'), 'rb'), False)
     css = read(os.path.join(ENGINE, 'deck.css'))
     css = css.replace('var(--font-pretendard)', 'url(data:font/woff2;base64,' + base64.b64encode(font).decode() + ')')
+    if T.get('base'):      # 같은 짜임을 나눠 쓰는 테마: 바탕 테마의 규칙을 제 이름으로 바꿔 먼저 싣고, 제 색으로 덮는다
+        css += '\n' + read(os.path.join(THEMES, T['base'], 'tokens.css')).replace(f'data-theme={T["base"]}', f'data-theme={theme}')
     css += '\n' + read(os.path.join(THEMES, theme, 'tokens.css'))
     css += '\n' + read(os.path.join(ENGINE, 'comparison.css'))
     for fnt in T.get('fonts', []):
@@ -2120,7 +2122,7 @@ def build(deck_path, out_path=None, theme=None, warn=print, minimal_font=True, t
         js += script(read(os.path.join(THEMES, theme, f)))
     for f in T.get('js', []):
         js += script(read(os.path.join(THEMES, theme, f)))
-    js += script(read(os.path.join(THEMES, theme, 'bg.js')))
+    js += script(read(os.path.join(THEMES, T.get('base', theme), 'bg.js')))
     if 'org3d' in c.need:
         js += script(read(os.path.join(ENGINE, 'org3d.bundle.js')))
     if c.need & {'echarts', 'd3'}:
