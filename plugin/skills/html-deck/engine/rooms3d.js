@@ -4,7 +4,7 @@
    좌표: 블렌더 (x, y, z위) → three (x, z, -y). 표는 블렌더 좌표로 적는다 */
 import {
   WebGLRenderer, Scene, PerspectiveCamera, Mesh, BufferGeometry, BufferAttribute, ShaderMaterial, Texture, WebGLRenderTarget, WebGLCubeRenderTarget, CubeCamera, HalfFloatType, LinearFilter, LinearMipmapLinearFilter,
-  ClampToEdgeWrapping, BackSide, SphereGeometry, TorusGeometry, PlaneGeometry, MeshStandardMaterial, InstancedMesh, Object3D, Color, Vector2, Vector3, Group, OrthographicCamera, Points, DynamicDrawUsage, QuadraticBezierCurve3, Raycaster, Matrix4,
+  ClampToEdgeWrapping, BackSide, SphereGeometry, TorusGeometry, PlaneGeometry, MeshStandardMaterial, InstancedMesh, Object3D, Color, Vector2, Vector3, Group, OrthographicCamera, Points, DynamicDrawUsage, QuadraticBezierCurve3, CubicBezierCurve3, Raycaster, Matrix4,
 } from 'three';
 import { unzlibSync } from 'three/examples/jsm/libs/fflate.module.js';
 
@@ -23,7 +23,7 @@ export function rooms3d(cfg) {
   const V = (x, y, z) => new Vector3(x, z, -y), un = s => unzlibSync(Uint8Array.from(atob(s), c => c.charCodeAt(0)));
   const CELL = [[0, 0], [16, 0], [32, 0], [32, 16], [16, 16], [0, 16]], DOOR = [[8, 0, 1, 0], [24, 0, 1, 0], [32, 8, 0, 1], [24, 16, -1, 0], [8, 16, -1, 0], [0, 8, 0, -1]];
   const HOLE = cfg.hole, EXPO = cfg.expo;
-  const AIR = [-15, -27, 33, 14, 6.5, 0];
+  const AIR = [-15, -27, 33, 14, 6.5, 0], LEAD = .13;
 
   /* ---------- 소재 ---------- */
   let left = 0; cv.style.opacity = 0; const slow = () => { cv.style.transition = 'filter .9s, scale .9s'; };      /* 처음 켜질 때만 CSS 로 떠오르고, 그 뒤 투명도는 GSAP 이 맡는다 */
@@ -100,17 +100,28 @@ export function rooms3d(cfg) {
   const S = { t: 1 }; let cur = 0, room = 0, off = 0, path = null, from = null, to = null, seatN = 0, px = .5, py = .5, yaw = 0, pit = 0, yawT = 0, pitT = 0, on = false, tw = null, expo = 1, high = 0;
   const seat = (i, air) => { const q = air ? AIR : SEAT[i % 6][Math.floor(i / 6) % 2], p = V(q[0], q[1], q[2]), t = V(q[3], q[4], q[5]).sub(p); return { p, az: Math.atan2(t.x, -t.z), el: Math.asin(t.y / t.length()), room: i % 6, air: !!air }; };
   const near = (a, b) => { while (b - a > Math.PI) b -= 2 * Math.PI; while (a - b > Math.PI) b += 2 * Math.PI; return b; };
-  /* 길은 중간 목표 없이 곡선 하나. 이웃 방은 그 곡선이 문 가운데를 지나도록 휘는 정도만 정하고, 하늘로 드나들 때는 천장 구멍 쪽으로 휜다 */
-  function route(a, b, i, j) {
-    const step = !a.air && !b.air && i !== j ? ((j - i + 6) % 6 === 1 ? 1 : (i - j + 6) % 6 === 1 ? -1 : 0) : 0, c = new Vector3().addVectors(a.p, b.p).multiplyScalar(.5); let late = 1, u = .5;
-    if (step) { const q = DOOR[step > 0 ? a.room : b.room], d = V(q[0], q[1], 2.5), da = a.p.distanceTo(d); u = clamp(da / (da + b.p.distanceTo(d)), .2, .8); c.copy(d).addScaledVector(a.p, -(1 - u) * (1 - u)).addScaledVector(b.p, -u * u).multiplyScalar(1 / (2 * u * (1 - u))); }
-    else if (a.air !== b.air) { const h = HOLE[a.air ? b.room : a.room], r = a.air ? b : a; c.set(mix(r.p.x, h[0], 1.7), 15, mix(r.p.z, -h[1], 1.7)); }
-    const q = new QuadraticBezierCurve3(a.p, c, b.p);
-    if (step) {      /* 고개는 한 번에 돌되, 문을 지날 때 가는 쪽을 보도록 도는 때만 늦추거나 당긴다. 뒤로 갈 때는 온 길을 그대로 되감는다 */
-      const g = q.getTangent(u), all = near(a.az, b.az) - a.az, part = near(a.az, Math.atan2(g.x * step, -g.z * step)) - a.az, L = q.getLengths(100), td = L[Math.round(u * 100)] / L[100];
-      if (Math.abs(all) > .5) { const f = clamp(part / all, .05, .95); late = clamp(step > 0 ? Math.log(f) / Math.log(td) : Math.log(1 - f) / Math.log(1 - td), .7, 2.4); }
+  /* 길은 멈추는 곳 없이 곡선 하나. 이웃 방으로 갈 때는 문 한가운데를 거의 똑바로 지나는 곡선 가운데 가장 덜 휘는 것을 고르고, 하늘로 드나들 때는 천장 구멍 쪽으로 휜다 */
+  const ease5 = (a, b, v) => { v = clamp((v - a) / (b - a)); return v * v * v * (v * (v * 6 - 15) + 10); };
+  function gate(a, b, q) {      /* a → 문 q → b */
+    const d = V(q[0], q[1], 2.45), az = Math.atan2(q[2], q[3]), A = new Vector3(), B = new Vector3(), g = new Vector3(), p = new Vector3(), p1 = new Vector3(), p2 = new Vector3(), len = a.p.distanceTo(d) + b.p.distanceTo(d); let best = null, low = 1e9;
+    for (let s = .3; s < .86; s += .05) for (let k = .7; k < 2.3; k += .2) for (let w = -.24; w < .25; w += .08) {
+      g.set(Math.sin(az + w), 0, -Math.cos(az + w)).multiplyScalar(k * len); const r = 1 - s;      /* B(s) = d, B'(s) = g 를 풀면 조절점 둘이 정해진다 */
+      A.copy(d).addScaledVector(a.p, -r * r * r).addScaledVector(b.p, -s * s * s).divideScalar(3 * r * s); B.copy(g).addScaledVector(a.p, 3 * r * r).addScaledVector(b.p, -3 * s * s).divideScalar(3);
+      /* A = r·p1 + s·p2,  B = (r² − 2rs)·p1 + (2rs − s²)·p2 */
+      const m = r * r - 2 * r * s, n = 2 * r * s - s * s, D = r * n - s * m; if (Math.abs(D) < 1e-4) continue;
+      p1.copy(A).multiplyScalar(n).addScaledVector(B, -s).divideScalar(D); p2.copy(B).multiplyScalar(r).addScaledVector(A, -m).divideScalar(D);
+      let e = w * w * 6, px0 = a.p.x, pz0 = a.p.z, ux = 0, uz = 0;
+      for (let i = 1; i <= 24; i++) { const t = i / 24, o = 1 - t; p.copy(a.p).multiplyScalar(o * o * o).addScaledVector(p1, 3 * o * o * t).addScaledVector(p2, 3 * o * t * t).addScaledVector(b.p, t * t * t); const x = p.x - px0, z = p.z - pz0, l = Math.hypot(x, z) + 1e-6; if (i > 1) { const c = Math.hypot(x / l - ux, z / l - uz); e += c * c / l; } e += l * .02; ux = x / l; uz = z / l; px0 = p.x; pz0 = p.z; }
+      if (e < low) { low = e; best = [p1.clone(), p2.clone(), s]; }
     }
-    return { c: q, step, late };
+    const c = new CubicBezierCurve3(a.p, best[0], best[1], b.p), L = c.getLengths(200); const td = L[Math.round(best[2] * 200)] / L[200], slow = clamp(Math.log(1 - td) / Math.log(.58), 1, 2.4), ud = 1 - Math.pow(1 - td, 1 / slow);      /* slow: 문을 지난 뒤에 시간을 더 써서 고개를 천천히 돌린다 */
+    return { c, slow, xd: Math.acos(1 - 2 * ud) / Math.PI, turn: Math.abs(near(az, b.az) - az), az, far: d.clone().add(new Vector3(q[2], 0, -q[3]).multiplyScalar(5)), a, b };
+  }
+  function route(a, b, i, j) {
+    let step = !a.air && !b.air && i !== j ? ((j - i + 6) % 6 === 1 ? 1 : (i - j + 6) % 6 === 1 ? -1 : 0) : 0;
+    if (step) { const q = DOOR[step > 0 ? a.room : b.room], back = r => (r.p.x - q[0]) * q[2] + (-r.p.z - q[1]) * q[3]; if (back(step > 0 ? a : b) > -.8 || back(step > 0 ? b : a) < .8) step = 0; else return { step, g: step > 0 ? gate(a, b, q) : gate(b, a, q) }; }      /* 뒤로 갈 때는 온 길을 그대로 되감는다 */
+    const c = new Vector3().addVectors(a.p, b.p).multiplyScalar(.5); if (a.air !== b.air) { const h = HOLE[a.air ? b.room : a.room], r = a.air ? b : a; c.set(mix(r.p.x, h[0], 1.7), 15, mix(r.p.z, -h[1], 1.7)); }
+    return { step: 0, c: new QuadraticBezierCurve3(a.p, c, b.p) };
   }
   /* 카메라는 길 위의 자리를 부드럽게 뒤따른다. 이동 중에 또 넘겨도 멈칫하거나 꺾이지 않는다 */
   const F1 = { p: new Vector3(), az: 0, el: 0 }, F2 = { p: new Vector3(), az: 0, el: 0 }; let snap = true, dtc = 0;
@@ -121,7 +132,10 @@ export function rooms3d(cfg) {
   function place() {
     const t = clamp(S.t); let az = to.az, el = to.el;
     if (path && t < 1) {
-      path.c.getPointAt(t, v1); az = mix(from.az, near(from.az, to.az), path.step < 0 ? 1 - Math.pow(1 - t, path.late) : Math.pow(t, path.late)); el = mix(from.el, to.el, t);      /* 고개는 가까운 쪽으로 한 번에, 고르게 */
+      if (path.g) {      /* 다가가며 문 너머 정면을 보고, 문을 지난 뒤에 다음 구도로 돈다 */
+        const g = path.g, u = path.step < 0 ? 1 - t : t, x = Math.acos(1 - 2 * u) / Math.PI; g.c.getPointAt(1 - Math.pow(1 - u, g.slow), v1); const i = ease5(0, g.xd * .92, x), o = ease5(g.xd - LEAD, 1, x), f = g.az + (near(g.az, Math.atan2(g.far.x - v1.x, v1.z - g.far.z)) - g.az) * (1 - ease5(g.xd * .3, g.xd, x));
+        const A = near(f, g.a.az), B = near(f, g.b.az); az = A + (f - A) * i + (B - f) * o; el = g.a.el * (1 - i) + g.b.el * o;
+      } else { path.c.getPointAt(t, v1); az = mix(from.az, near(from.az, to.az), t); el = mix(from.el, to.el, t); }
     } else { v1.copy(to.p); }
     follow(az, el); az = F2.az; el = F2.el; high = v1.y;
     if (S.t >= 1) room = to.room; else if (high < 9) { let k = 0, best = 1e9; CELL.forEach((c, q) => { const d = Math.max(Math.abs(v1.x - c[0]), Math.abs(-v1.z - c[1])); if (d < best) { best = d; k = q; } }); room = k; }
@@ -171,7 +185,7 @@ export function rooms3d(cfg) {
       if (cut) ; else if (window.gsap && !instant && !left && +cv.style.opacity < 1) gsap.to(cv, { opacity: 1, duration: .5 }); else cv.style.opacity = left ? 0 : 1;
       if (!to || instant || !window.gsap || RM) { to = b; land(); snap = true; cur = i; off = o; yaw = pit = 0; room = b.room; expo = air ? .40 : EXPO[room]; pour = BF - 1; if (window.deckHold) again(); return; }
       from = S.t < 1 ? { p: F2.p.clone(), az: F2.az, el: F2.el, room, air: high > 8 } : to; const lone = S.t < 1 && from.room !== cur % 6; to = b; path = route(from, b, lone ? from.room : cur, i); cur = i; S.t = 0; if (b.room === 3 && !air) pour = 0;
-      tw = gsap.to(S, { t: 1, duration: path.step ? 5 : 5.8, ease: 'sine.inOut', onComplete: land }); const w = { v: off }; gsap.to(w, { v: o, duration: 5, ease: 'sine.inOut', onUpdate() { off = w.v; } });
+      tw = gsap.to(S, { t: 1, duration: path.g ? (path.g.turn > .7 ? 7.6 : 6.4) : 5.8, ease: 'sine.inOut', onComplete: land }); const w = { v: off }; gsap.to(w, { v: o, duration: 5.8, ease: 'sine.inOut', onUpdate() { off = w.v; } });
     },
     pause(v) { paused = !!v; },
     /* 처음 열 때: 하늘에서 집을 내려다보다 천장으로 내려앉음 */
