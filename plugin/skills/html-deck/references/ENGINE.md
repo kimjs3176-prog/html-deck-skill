@@ -24,7 +24,7 @@ scripts/check.js        Playwright 점검   scripts/export.py  PNG·PDF·PPTX·�
 
 원고 `quality:`나 주소 `?quality=full|light|still`로 못 박으면 재지 않는다.
 3D·캔버스 배경을 새로 만들면: 그리는 크기를 `deck-quality`에서 다시 정하고(`window.deckQ ? .5 : 1`), 그리기 함수 첫머리에서 `if (window.deckHold) return;` 하거나 `deck-hold`를 듣고, `DeckBG.heavy: true`를 둔다.
-`--pptx-motion`(`motion.js`)은 `window.deckSkip`(움직임만 계산하고 그리지 않음), `window.deckDraw()`(찍기 직전 한 번 그리기), `window.deckLoop`(카메라는 멈추고 물·구름만 흐름), `window.deckLayer`(`'clear'` 구름을 뺀 풍경 · `'key'` 구름의 짙기)를 쓴다. 이 넷을 갖춘 3D 배경은 구름·물결 층이 따로 움직이고, 없는 배경은 그림 한 장이 천천히 다가온다. `window.deckRes`는 그리는 크기(0–1). terrain·spaces의 `assets.js`는 `tools/terrain/`·`tools/spaces/`에서 다시 만든다(방법은 `3D-ASSETS.md`).
+`--pptx-motion`(`motion.js`)은 `window.deckSkip`(움직임만 계산하고 그리지 않음), `window.deckDraw()`(찍기 직전 한 번 그리기), `window.deckLoop`(카메라는 멈추고 물·구름만 흐름), `window.deckLayer`(`'clear'` 구름을 뺀 풍경 · `'key'` 구름의 짙기)를 쓴다. 이 넷을 갖춘 3D 배경은 구름·물결 층이 따로 움직이고, 없는 배경은 그림 한 장이 천천히 다가온다. `window.deckRes`는 그리는 크기(0–1). terrain·spaces·stage의 `assets.js`는 `tools/terrain/`·`tools/spaces/`·`tools/stage/`에서 다시 만든다(방법은 `3D-ASSETS.md`).
 
 ## 3D(three.js)는 하나를 같이 쓴다
 stage·tree·field·terrain·spaces·smartfarm과 기관 소개(org)는 `vendor/three.bundle.js`(r170, `window.THREE3`) 하나를 부른다. theme.json에 `"three": true`가 있거나 org 3D 건물이 있으면 build.py가 한 번만 싣는다.

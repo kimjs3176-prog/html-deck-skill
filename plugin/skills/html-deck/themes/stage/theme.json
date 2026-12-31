@@ -3,10 +3,11 @@
  "dark": 1,
  "cover": {"layout": "cross", "motion": "cross"},
  "three": true,
+ "data": ["assets.js"],
  "js": [
   "world.bundle.js"
  ],
- "canvas": "<canvas id=\"bg3d\" class=\"bg-layer\" width=\"960\" height=\"540\"></canvas>",
- "desc": "어두운 무대 위 은은한 3D 공간. 장마다 카메라가 천천히 옮겨 갑니다. 정보가 한눈에 들어오고 비교적 가볍습니다.",
+ "canvas": "<canvas id=\"bg3d\" class=\"bg-layer\" width=\"1920\" height=\"1080\"></canvas>",
+ "desc": "세 가지 색 빛이 드는 어두운 전시 홀을 카메라가 장마다 천천히 걸어 들어갑니다. 연두 빛 창과 기둥 그늘, 청록 빛이 내리는 둥근 단, 보랏빛 계단으로 이어지고, 벽과 바닥에 번지는 빛은 블렌더로 미리 구워 가볍습니다. 면접·개인 발표, 기술·성과 발표에 맞습니다.",
  "hover": "full"
 }
