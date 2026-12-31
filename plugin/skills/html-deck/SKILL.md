@@ -52,6 +52,7 @@ python3 "$DECK/scripts/draft.py" 초안.hwpx -o deck.yaml --theme classic   # �
 
 ## 2. 원고 쓰기 (핵심)
 `references/WRITING.md`(형식·레이아웃별 칸)와 예시 `examples/sample.yaml`(16장), `examples/showcase.yaml`(새 레이아웃·인포그래픽 22장), `examples/results.yaml`(여러 해 실적판), `examples/motion.yaml`(모션그래픽 기본 템플릿 12장), `examples/maker.yaml`(작성 과정 연출 템플릿 11장), `examples/route.yaml`(길 안내 지도 템플릿 13장, 셋 다 글·숫자만 바꿔 씀)을 읽는다.
+- **장을 넘기지 않고 이어 간다.** 일반 PPT의 장면 전환(한 장이 통째로 사라지고 다음 장이 나타나는 넘김)을 피하고, 배경·글·숫자가 장과 장을 잇게 쓴다. 옆 장끼리 고리 하나씩(목차 항목 → 구분 장 제목, 카드 제목 → 다음 장 제목, 숫자 → `big`), 넓게 → 좁게 → 다시 넓게, 한 화면에서 끝날 말은 장을 나누지 않기. 기준은 `references/FLOW.md`.
 - **한 장에 메시지 하나.** 제목은 결론을 말하고, 강조할 말은 `==강조==`(그라디언트, classic·editorial은 손글씨 밑줄), 굵게는 `**굵게**`, 줄바꿈은 `\n`.
 - **흐름**: 표지 → (목차) → 문제 → 질문 → 선택·해결 → 결과(숫자·인포그래픽·차트·사진) → 확산 → 앞으로(plan) → 마무리. 흐름 틀은 `references/STRUCTURE.md`.
   성과가 여럿이면 성과마다 `section`으로 나눈다. 글만 있는 장이 이어지지 않게 숫자·인포그래픽·차트·사진 장을 섞는다.
@@ -150,6 +151,7 @@ python3 "$DECK/scripts/screens.py" a.html b.html -o 보고.pptx [--full]     # �
 - 자동 커서(기본 켜짐)는 장마다 `hot: true` 항목과 `more:` 항목을 짚는다. 원고를 쓸 때 장마다 가장 중요한 카드 하나에 `hot: true`를 단다. 끄려면 `cursor: off`.
 - 발표에서 가장 중요한 **두세 장에만** `peak: true`를 단다(`big · stats · cards · steps · agenda · photos`). 핵심 하나가 화면 가운데에 크게 떴다가 제자리에 앉는다. 원고를 쓸 때 결론 숫자나 결정적인 항목이 있는 장을 스스로 골라 단다(`WRITING.md` 'peak').
 - 맞춤 템플릿(`*.template.yaml`)은 원고 맨 위 `template: 파일` 로 부르고, 색·속도만 손볼 때는 그 파일을 고친다(`tokens`는 THEMES.md의 색·모양 토큰만 허용).
+- 장면 전환을 손볼 때는 `references/FLOW.md`(장면 흐름 기준: 무대는 하나, 무엇인가는 남는다, 방향이 있다, 일반 PPT 넘김을 쓰지 않는다)를 먼저 따른다.
 - 새 테마를 만들거나 고칠 때는 `references/THEMES.md`(모든 테마 공통 기준: 같은 원고·한 장 한 누름·시그니처 한 줄·오버 단계·점검)를 먼저 따른다.
 - 3D 공간이 있는 테마를 만들거나 소재를 바꿀 때는 `references/3D-ASSETS.md`: 블렌더(모양·번지는 빛 굽기) + C++(공·물빛·흐름 계산) + three.js(카메라·커서 반응)를 나눠 쓰는 차례와 크기·가벼움 기준. 덱을 만드는 데는 두 도구가 필요 없다.
 - 새 레이아웃·효과·테마를 엔진에 더할 때는 `references/ENGINE.md`를 따른다(애니메이션 `data-a`, 테마 훅 `DeckBG.go/swap/anims/mark/intro`, 스타일 원본 `engine/deck.src.css` → `scripts/build_css.sh`).
