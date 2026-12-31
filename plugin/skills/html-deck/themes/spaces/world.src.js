@@ -4,7 +4,7 @@
    좌표: 블렌더 (x, y, z위) → three (x, z, -y). 아래 표는 블렌더 좌표로 적는다 */
 import {
   WebGLRenderer, Scene, PerspectiveCamera, Mesh, BufferGeometry, BufferAttribute, ShaderMaterial, Texture, WebGLRenderTarget, WebGLCubeRenderTarget, CubeCamera, HalfFloatType, LinearFilter, LinearMipmapLinearFilter,
-  ClampToEdgeWrapping, BackSide, SphereGeometry, TorusGeometry, PlaneGeometry, MeshStandardMaterial, InstancedMesh, Object3D, Color, Vector2, Vector3, Group, OrthographicCamera, Points, DynamicDrawUsage, CatmullRomCurve3, Raycaster, Matrix4,
+  ClampToEdgeWrapping, BackSide, SphereGeometry, TorusGeometry, PlaneGeometry, MeshStandardMaterial, InstancedMesh, Object3D, Color, Vector2, Vector3, Group, OrthographicCamera, Points, DynamicDrawUsage, QuadraticBezierCurve3, Raycaster, Matrix4,
 } from 'three';
 import { unzlibSync } from 'three/examples/jsm/libs/fflate.module.js';
 
@@ -17,15 +17,15 @@ import { unzlibSync } from 'three/examples/jsm/libs/fflate.module.js';
   const V = (x, y, z) => new Vector3(x, z, -y), un = s => unzlibSync(Uint8Array.from(atob(s), c => c.charCodeAt(0)));
   const CELL = [[0, 0], [16, 0], [32, 0], [32, 16], [16, 16], [0, 16]], DOOR = [[8, 0, 1, 0], [24, 0, 1, 0], [32, 8, 0, 1], [24, 16, -1, 0], [8, 16, -1, 0], [0, 8, 0, -1]];
   const HOLE = [[.5, -.5], [16, 0], [31.4, .6], [33.6, 17.1], [16, 17], [-3.3, 19.3]], EXPO = [.76, .92, 1.12, .74, 1.0, 1.2];
-  /* 방마다 두 자리: 첫 바퀴와 둘째 바퀴의 시점이 다르다 [카메라 x y z, 보는 곳 x y z] */
+  /* 방마다 두 자리: 첫 바퀴와 둘째 바퀴의 시점이 다르다. 둘 다 나갈 문 쪽을 보아야 다음 방으로 갈 때 고개를 크게 돌리지 않는다 [카메라 x y z, 보는 곳 x y z] */
   const SEAT = [
-    [[-5, 5.4, 2.3, 4, -5, 2.6], [5.2, 5.4, 3.2, -5.4, -4.4, 2.2]], [[10.4, 5.2, 2.5, 20.6, -5.5, 2.3], [16, 6, 5.2, 16.6, -4.4, .9]], [[26.4, -5.2, 2.2, 35, 1.6, 3], [32, 5.7, 4.4, 35, -4, 3]],
-    [[38, 10.4, 2.6, 31.6, 18.6, 2.2], [27.4, 11, 4.4, 36.6, 20.4, .9]], [[22.3, 10.8, 2.2, 13.4, 19.6, 3], [16, 9.8, 1.7, 16, 22, 3.9]], [[6, 21.6, 2.4, -3, 13.6, 2.4], [4, 11, 1.7, -3.7, 19.6, 3.1]],
+    [[-5.4, 1.9, 2.3, 5, -2.2, 2.5], [-4.6, 3, 4, 5.5, -3.4, 1.6]], [[10.1, 1.7, 2.5, 20.6, -2.5, 2.2], [10, 1.4, 4.4, 22, -1.2, .8]], [[28.6, -5.2, 2.2, 34.6, 2.5, 3], [29.6, -6.3, 1.8, 35.4, 2, 3.6]],
+    [[38, 13, 2.6, 30.3, 17.4, 2.2], [38.3, 14, 4.4, 29, 19, 1.2]], [[22.3, 13.4, 2.2, 12.3, 18, 3], [22.4, 14.4, 2, 12, 18.6, 3.2]], [[3.6, 21.8, 2.4, -3, 13.6, 2.4], [5.8, 20.4, 4.2, -4.6, 14.6, 1.8]],
   ];
   const AIR = [-15, -27, 33, 14, 6.5, 0];
 
   /* ---------- 소재 ---------- */
-  let left = 0; cv.style.opacity = 0;
+  let left = 0; cv.style.opacity = 0; const slow = () => { cv.style.transition = 'filter .9s, scale .9s'; };      /* 처음 켜질 때만 CSS 로 떠오르고, 그 뒤 투명도는 GSAP 이 맡는다 */
   const pic = (src, o) => { const t = new Texture(), im = new Image(); left++; t.wrapS = t.wrapT = ClampToEdgeWrapping; t.flipY = false; t.minFilter = LinearFilter; t.generateMipmaps = false; Object.assign(t, o); im.onload = () => { t.image = im; t.needsUpdate = true; if (!--left) { probe(); cv.style.opacity = 1; if (window.deckHold) again(); } }; im.src = src; return t; };
   const U = { uT: { value: 0 }, uCau: { value: pic(AS.caustics) }, uRip: { value: Array.from({ length: 5 }, () => new Vector3(0, 0, -99)) } };
   const scene = new Scene(), cam = new PerspectiveCamera(50, W / H, .1, 400), v1 = new Vector3(), v2 = new Vector3(), v3 = new Vector3();
@@ -93,37 +93,44 @@ import { unzlibSync } from 'three/examples/jsm/libs/fflate.module.js';
   const pass = (fs, u) => new ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: u, vertexShader: 'varying vec2 vU; void main(){ vU = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: 'varying vec2 vU; ' + fs }), draw = (m, t) => { quad.material = m; R.setRenderTarget(t); R.render(qs, qc); };
   const mBlur = pass('uniform sampler2D uA; uniform vec2 uV; uniform float uCut; void main(){ vec3 c = vec3(0.); float s = 0.; for (int i = -5; i <= 5; i++) { float w = exp(-float(i * i) / 11.); vec3 q = min(texture2D(uA, vU + uV * float(i)).rgb, vec3(8.)); if (uCut > 0.) q = max(q - uCut, 0.); c += q * w; s += w; } gl_FragColor = vec4(c / s, 1.); }', { uA: { value: null }, uV: { value: new Vector2() }, uCut: { value: 0 } });
   const blur = (a, b, x, y, cut) => { mBlur.uniforms.uA.value = a.texture; mBlur.uniforms.uV.value.set(x / b.width, y / b.height); mBlur.uniforms.uCut.value = cut || 0; draw(mBlur, b); };
-  const mOut = pass(`uniform sampler2D uA, uB, uC; uniform float uExp, uZ, uT; uniform vec2 uO; void main(){ vec2 d = vU - uO; vec3 c = texture2D(uA, vU).rgb; if (uZ > .002) { float w = 1.; for (int i = 1; i < 10; i++) { c += texture2D(uA, vU - d * uZ * float(i) / 9.).rgb; w += 1.; } c /= w; }
+  const mOut = pass(`uniform sampler2D uA, uB, uC; uniform float uExp, uT; void main(){ vec3 c = texture2D(uA, vU).rgb;
       c += texture2D(uB, vU).rgb * .16 + texture2D(uC, vU).rgb * .20; c *= uExp; float m = max(c.r, max(c.g, c.b)) + 1e-5, t = m < .5 ? m : .5 + .5 * (1. - exp(-(m - .5) * 1.7)); c = mix(c * t / m, vec3(t), .02 + .30 * smoothstep(.6, 2.8, m)); vec2 e = vU - .5; c *= 1. - dot(e, e) * .28; c = pow(c, vec3(1. / 2.2)); c += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - .5) * .008; gl_FragColor = vec4(c, 1.); }`,
-    { uA: { value: main.texture }, uB: { value: b2.texture }, uC: { value: c2.texture }, uExp: { value: 1 }, uZ: { value: 0 }, uT: U.uT, uO: { value: new Vector2(.5, .5) } });
+    { uA: { value: main.texture }, uB: { value: b2.texture }, uC: { value: c2.texture }, uExp: { value: 1 }, uT: U.uT });
   let RW = 0; function size() { const k = (window.deckQ ? .5 : 1) * (window.deckRes || 1), w = Math.round(W * k), h = Math.round(H * k); if (w === RW) return; RW = w; R.setPixelRatio(1); R.setSize(w, h, false); main.samples = window.deckQ ? 0 : 4; main.setSize(w, h); [[b1, 4], [b2, 4], [c1, 12], [c2, 12]].forEach(([t, d]) => t.setSize(Math.max(8, Math.round(w / d)), Math.max(8, Math.round(h / d)))); dust.material.uniforms.uP.value = h / 1080; }
   size(); addEventListener('deck-quality', () => { RW = 0; size(); });
 
   /* ---------- 카메라 ---------- */
-  const S = { t: 1 }; let cur = 0, room = 0, off = 0, path = null, from = null, to = null, seatN = 0, px = .5, py = .5, mx = .5, my = .5, yaw = 0, pit = 0, yawT = 0, pitT = 0, drift = 0, glide = 1, on = false, tw = null, expo = 1, zoom = 0, high = 0;
+  const S = { t: 1 }; let cur = 0, room = 0, off = 0, path = null, from = null, to = null, seatN = 0, px = .5, py = .5, yaw = 0, pit = 0, yawT = 0, pitT = 0, on = false, tw = null, expo = 1, high = 0;
   const seat = (i, air) => { const q = air ? AIR : SEAT[i % 6][Math.floor(i / 6) % 2], p = V(q[0], q[1], q[2]), t = V(q[3], q[4], q[5]).sub(p); return { p, az: Math.atan2(t.x, -t.z), el: Math.asin(t.y / t.length()), room: i % 6, air: !!air }; };
   const near = (a, b) => { while (b - a > Math.PI) b -= 2 * Math.PI; while (a - b > Math.PI) b += 2 * Math.PI; return b; };
+  /* 길은 중간 목표 없이 곡선 하나. 이웃 방은 그 곡선이 문 가운데를 지나도록 휘는 정도만 정하고, 하늘로 드나들 때는 천장 구멍 쪽으로 휜다 */
   function route(a, b, i, j) {
-    const P = [a.p]; let step = 0; if (!a.air && !b.air && i !== j) step = (j - i + 6) % 6 === 1 ? 1 : (i - j + 6) % 6 === 1 ? -1 : 0;
-    if (step) { const d = DOOR[step > 0 ? a.room : b.room], s = step; P.push(V(d[0] - d[2] * 2.2 * s, d[1] - d[3] * 2.2 * s, 2.35), V(d[0] + d[2] * 2.2 * s, d[1] + d[3] * 2.2 * s, 2.35)); }
-    else if (a.room !== b.room || a.air !== b.air) { const h = HOLE[a.room], g = HOLE[b.room]; if (!a.air) P.push(V(h[0], h[1], 6), V(h[0], h[1], 10.5)); if (!b.air) P.push(V(g[0], g[1], 12.5), V(g[0], g[1], 6.4)); }
-    P.push(b.p); return { c: new CatmullRomCurve3(P, false, 'centripetal'), step, n: P.length };
+    const step = !a.air && !b.air && i !== j ? ((j - i + 6) % 6 === 1 ? 1 : (i - j + 6) % 6 === 1 ? -1 : 0) : 0, c = new Vector3().addVectors(a.p, b.p).multiplyScalar(.5); let late = 1, u = .5;
+    if (step) { const q = DOOR[step > 0 ? a.room : b.room], d = V(q[0], q[1], 2.5), da = a.p.distanceTo(d); u = clamp(da / (da + b.p.distanceTo(d)), .2, .8); c.copy(d).addScaledVector(a.p, -(1 - u) * (1 - u)).addScaledVector(b.p, -u * u).multiplyScalar(1 / (2 * u * (1 - u))); }
+    else if (a.air !== b.air) { const h = HOLE[a.air ? b.room : a.room], r = a.air ? b : a; c.set(mix(r.p.x, h[0], 1.7), 15, mix(r.p.z, -h[1], 1.7)); }
+    const q = new QuadraticBezierCurve3(a.p, c, b.p);
+    if (step) {      /* 고개는 한 번에 돌되, 문을 지날 때 가는 쪽을 보도록 도는 때만 늦추거나 당긴다. 뒤로 갈 때는 온 길을 그대로 되감는다 */
+      const g = q.getTangent(u), all = near(a.az, b.az) - a.az, part = near(a.az, Math.atan2(g.x * step, -g.z * step)) - a.az, L = q.getLengths(100), td = L[Math.round(u * 100)] / L[100];
+      if (Math.abs(all) > .5) { const f = clamp(part / all, .05, .95); late = clamp(step > 0 ? Math.log(f) / Math.log(td) : Math.log(1 - f) / Math.log(1 - td), .7, 2.4); }
+    }
+    return { c: q, step, late };
+  }
+  /* 카메라는 길 위의 자리를 부드럽게 뒤따른다. 이동 중에 또 넘겨도 멈칫하거나 꺾이지 않는다 */
+  const F1 = { p: new Vector3(), az: 0, el: 0 }, F2 = { p: new Vector3(), az: 0, el: 0 }; let snap = true, dtc = 0;
+  function follow(az, el) {
+    const k = snap ? 1 : 1 - Math.exp(-dtc * 8); snap = false; az = near(F2.az, az);
+    F1.p.lerp(v1, k); F1.az += (near(F1.az, az) - F1.az) * k; F1.el += (el - F1.el) * k; F2.p.lerp(F1.p, k); F2.az += (near(F2.az, F1.az) - F2.az) * k; F2.el += (F1.el - F2.el) * k; v1.copy(F2.p);
   }
   function place() {
     const t = clamp(S.t); let az = to.az, el = to.el;
     if (path && t < 1) {
-      path.c.getPointAt(t, v1); const h = .10; path.c.getPointAt(Math.min(1, t + h), v2); path.c.getPointAt(Math.max(0, Math.min(1, t + h) - h - .02), v3); v2.sub(v3); const L = v2.length() + 1e-6;
-      let pa = Math.atan2(v2.x, -v2.z), pe = Math.asin(clamp(v2.y / L, -1, 1)) * (path.step ? .4 : .8); const flat = Math.hypot(v2.x, v2.z) / L;
-      const A = near(from.az, to.az), B = from.az; pa = near(mix(B, A, t), pa); if (!path.step) { pa = mix(mix(B, A, sm(.1, .9, t)), pa, path.n > 4 ? 0 : flat * .0); pe = path.up ? mix(pe, -.75, .7) : -.8; }
-      const i = 1 - sm(0, path.step ? .42 : .3, t), o = sm(path.step ? .5 : .62, 1, t), m = Math.max(0, 1 - i - o), s = i + o + m; az = (B * i + pa * m + near(pa, to.az) * o) / s; el = (from.el * i + pe * m + to.el * o) / s;
-      high = v1.y; if (v1.y < 9) { let k = 0, best = 1e9; CELL.forEach((c, q) => { const d = Math.max(Math.abs(v1.x - c[0]), Math.abs(-v1.z - c[1])); if (d < best) { best = d; k = q; } }); room = k; }
-      zoom = Math.pow(Math.sin(Math.PI * t), 2);
-    } else { v1.copy(to.p); room = to.room; high = v1.y; zoom = 0; }
-    /* 쉬는 동안의 느린 크레인 움직임 + 커서 시차 + 끌어서 둘러보기 */
-    const big = to.air && S.t > .6 ? 1 : 0, a = RM ? 0 : 1, sway = 1 + big * 7; az += yaw + (mx - .5) * .16 + a * Math.sin(drift * .11) * .035; el = clamp(el + pit - (my - .5) * .08 + a * Math.sin(drift * .083 + 1) * .012, -1.35, 1.2); if (big) az += 0;
-    v3.set(Math.cos(az), 0, Math.sin(az)); cam.position.copy(v1).addScaledVector(v3, (mx - .5) * .7 * sway + a * Math.sin(drift * .09) * .28 * sway); cam.position.y += (.5 - my) * .35 * sway + a * Math.sin(drift * .13) * .06;
-    if (high < 8 && S.t >= 1) { const c = CELL[room]; cam.position.x = clamp(cam.position.x, c[0] - 6.6, c[0] + 6.6); cam.position.z = clamp(cam.position.z, -c[1] - 6.6, -c[1] + 6.6); }
-    cam.fov = (to.air ? mix(50, 40, sm(.5, 1, S.t)) : 50) + zoom * 16; cam.lookAt(v2.set(cam.position.x + Math.sin(az) * Math.cos(el), cam.position.y + Math.sin(el), cam.position.z - Math.cos(az) * Math.cos(el))); cam.setViewOffset(W, H, -W * off, 0, W, H); cam.updateMatrixWorld();
+      path.c.getPointAt(t, v1); az = mix(from.az, near(from.az, to.az), path.step < 0 ? 1 - Math.pow(1 - t, path.late) : Math.pow(t, path.late)); el = mix(from.el, to.el, t);      /* 고개는 가까운 쪽으로 한 번에, 고르게 */
+    } else { v1.copy(to.p); }
+    follow(az, el); az = F2.az; el = F2.el; high = v1.y;
+    if (S.t >= 1) room = to.room; else if (high < 9) { let k = 0, best = 1e9; CELL.forEach((c, q) => { const d = Math.max(Math.abs(v1.x - c[0]), Math.abs(-v1.z - c[1])); if (d < best) { best = d; k = q; } }); room = k; }
+    /* 도착하면 멈춰 있다. 커서를 따라 흔들리지 않고, 빈 곳을 끌 때만 고개를 돌린다 */
+    az += yaw; el = clamp(el + pit, -1.35, 1.2); cam.position.copy(v1);
+    cam.fov = (to.air ? mix(50, 40, sm(.5, 1, S.t)) : 50); cam.lookAt(v2.set(cam.position.x + Math.sin(az) * Math.cos(el), cam.position.y + Math.sin(el), cam.position.z - Math.cos(az) * Math.cos(el))); cam.setViewOffset(W, H, -W * off, 0, W, H); cam.updateMatrixWorld();
   }
   /* ---------- 장면 ---------- */
   let T = 6, TP = 6, ri = 0, lastR = 0; const ray = new Raycaster(), M4 = new Matrix4(), hitP = new Vector3();
@@ -135,8 +142,8 @@ import { unzlibSync } from 'three/examples/jsm/libs/fflate.module.js';
     climb.forEach((m, k) => { const u = (TP * .055 + k / 3) % 1, a = 2.6 + .2 + u * 23 * .33; m.position.copy(V(35.1 + 1.9 * Math.cos(a), -3.3 + 1.9 * Math.sin(a), .28 * (u * 23 + 1) + .3 + Math.abs(Math.sin(u * 23 * Math.PI)) * .22)); m.scale.setScalar(.3 * sm(0, .03, u) * sm(1, .96, u) + .001); });
     ring.forEach((m, k) => m.rotation.set(TP * (.35 + k * .13) + k, TP * (.28 - k * .17), k)); core.position.y = 2.75 + Math.sin(TP * .9) * .06;
     orb.position.y = 3.45 + Math.sin(TP * .7) * .10; moons.forEach((m, k) => { const a = TP * (.5 - k * .07) + k * 1.7, r = 1.7 + k * .42; m.position.copy(V(-2.8 + Math.cos(a) * r, 18.8 + Math.sin(a) * r, 3.45 + Math.sin(a * 1.3 + k) * .5)); });
-    if (pour < BF - 1) pour = Math.min(BF - 1, pour + dt * 20); const f = Math.floor(pour), g = Math.min(BF - 1, f + 1), w = pour - f;
-    for (let i = 0; i < BN; i++) { kick[i * 2 + 1] -= dt * 14; kick[i * 2] += kick[i * 2 + 1] * dt; if (kick[i * 2] < 0) { kick[i * 2] = 0; kick[i * 2 + 1] = kick[i * 2 + 1] < -1.4 ? -kick[i * 2 + 1] * .42 : 0; } const a = (f * BN + i) * 3, b = (g * BN + i) * 3; O.position.set(32 + mix(bq[a], bq[b], w), mix(bq[a + 2], bq[b + 2], w) + kick[i * 2], -16 - mix(bq[a + 1], bq[b + 1], w)); O.scale.setScalar(AS.balls.r[i] / 1000); O.updateMatrix(); pile.setMatrixAt(i, O.matrix); } pile.instanceMatrix.needsUpdate = true;
+    if (pour < BF - 1 && S.t > .3) pour = Math.min(BF - 1, pour + dt * 20); const f = Math.floor(pour), g = Math.min(BF - 1, f + 1), w = pour - f;
+    for (let i = 0; i < BN; i++) { kick[i * 2 + 1] -= dt * 14; kick[i * 2] += kick[i * 2 + 1] * dt; if (kick[i * 2] < 0) { kick[i * 2] = 0; kick[i * 2 + 1] = kick[i * 2 + 1] < -1.4 ? -kick[i * 2 + 1] * .42 : 0; } const a = (f * BN + i) * 3, b = (g * BN + i) * 3; O.position.set(32 + mix(bq[a], bq[b], w), mix(bq[a + 2], bq[b + 2], w) + kick[i * 2], -16 - mix(bq[a + 1], bq[b + 1], w)); O.scale.setScalar(AS.balls.r[i] / 1000); O.updateMatrix(); pile.setMatrixAt(i, O.matrix); } pile.visible = pour > 0; pile.instanceMatrix.needsUpdate = true;
     /* 커서: 물 위를 지나면 물결, 공 위를 지나면 튀어 오름 */
     if (on && S.t >= 1 && !to.air) { ray.setFromCamera({ x: px * 2 - 1, y: 1 - py * 2 }, cam); if (room === 1) { const o = ray.ray.origin, d = ray.ray.direction, k = (-.16 - o.y) / d.y; if (k > 0) { hitP.copy(o).addScaledVector(d, k); if (Math.abs(hitP.x - 16) < 6 && hitP.z > -2.2 && hitP.z < 6 && T - lastR > .28) splash(hitP.x, hitP.z); } }
       if (room === 3 && pour >= BF - 1) { for (let i = 0; i < BN; i++) { if (kick[i * 2] > 0) continue; pile.getMatrixAt(i, M4); hitP.setFromMatrixPosition(M4); if (ray.ray.distanceSqToPoint(hitP) < Math.pow(AS.balls.r[i] / 1000 * .8, 2) && hitP.y > .9) { kick[i * 2 + 1] = 3.4 + (i % 5) * .5; kick[i * 2] = .001; } } } }
@@ -144,9 +151,9 @@ import { unzlibSync } from 'three/examples/jsm/libs/fflate.module.js';
   }
   let last = performance.now(), paused = false;
   function render(now) {
-    const dt = clamp((now - last) / 1000, 0, .05); last = now; T += RM ? dt * .2 : dt; U.uT.value = T; glide += ((window.deckLoop ? 0 : 1) - glide) * Math.min(1, dt * 2.5); drift += (RM ? 0 : dt) * glide;
-    mx += (px - mx) * Math.min(1, dt * 3) * glide; my += (py - my) * Math.min(1, dt * 3) * glide; yaw += (yawT - yaw) * Math.min(1, dt * 6); pit += (pitT - pit) * Math.min(1, dt * 6);
-    if (!window.deckLayer) place();      /* 층 그림끼리는 카메라가 조금도 움직이지 않게 */
+    const dt = clamp((now - last) / 1000, 0, .05); last = now; T += RM ? dt * .2 : dt; U.uT.value = T;
+    yaw += (yawT - yaw) * Math.min(1, dt * 6); pit += (pitT - pit) * Math.min(1, dt * 6);
+    dtc = dt; if (!window.deckLayer) place();      /* 층 그림끼리는 카메라가 조금도 움직이지 않게 */
     const e = high > 8.5 ? .40 : EXPO[room]; expo += (e - expo) * (S.t >= 1 && window.deckHold ? 1 : Math.min(1, dt * 3.4)); props(dt);
     if (!window.deckSkip) paint();
   }
@@ -154,7 +161,7 @@ import { unzlibSync } from 'three/examples/jsm/libs/fflate.module.js';
     if (left || !probed) return; size(); if (window.deckLayer === 'key') { R.setRenderTarget(null); R.setClearColor(0, 1); R.clear(); return; }      /* 이 테마에는 구름 층이 없다 */
     const out = high > 7.5; live.forEach((g, i) => { g.visible = out || S.t < 1 || i === room || Math.hypot(CELL[i][0] - CELL[room][0], CELL[i][1] - CELL[room][1]) < 17; }); dust.visible = !out; sky.position.copy(cam.position);
     R.setRenderTarget(main); R.clear(); R.render(scene, cam); if (!window.deckQ || !b1.done) { blur(main, b1, 1, 0, .75); blur(b1, b2, 0, 1); blur(b2, c1, 1.2, 0); blur(c1, c2, 0, 1.2); }
-    mOut.uniforms.uExp.value = expo; mOut.uniforms.uZ.value = RM ? 0 : zoom * .085; mOut.uniforms.uO.value.set(.5 + off, .5); draw(mOut, null);
+    mOut.uniforms.uExp.value = expo; draw(mOut, null);
   }
   window.deckDraw = paint;
   function again() { last = performance.now(); render(last); }
@@ -162,20 +169,26 @@ import { unzlibSync } from 'three/examples/jsm/libs/fflate.module.js';
   const land = () => { S.t = 1; path = null; from = to; };
   window.spacesWorld = {
     /* 장 i 의 방으로. wide 글이 가운데인 장 · air 집 전체를 내려다봄 */
-    go(i, { wide, air, instant } = {}) {
-      const b = seat(i, air), o = wide || air ? 0 : .07; yawT = pitT = 0; if (tw) tw.kill();
-      if (!to || instant || !window.gsap || RM) { to = b; land(); cur = i; off = o; yaw = pit = 0; room = b.room; expo = air ? .40 : EXPO[room]; pour = BF - 1; if (window.deckHold) again(); return; }
-      from = S.t < 1 ? { p: v1.copy(cam.position).clone(), az: Math.atan2(cam.getWorldDirection(v2).x, -v2.z), el: Math.asin(v2.y), room, air: high > 8 } : to; const lone = S.t < 1 && from.room !== cur % 6; to = b; path = route(from, b, lone ? from.room : cur, i); path.up = b.air; cur = i; S.t = 0; if (b.room === 3 && !air) pour = 0;
-      tw = gsap.to(S, { t: 1, duration: path.step ? 2.5 : 3.1, ease: 'power2.inOut', onComplete: land }); const w = { v: off }; gsap.to(w, { v: o, duration: 2.2, ease: 'power2.inOut', onUpdate() { off = w.v; } });
+    go(i, { wide, air, instant, cut } = {}) {
+      const b = seat(i, air), o = wide || air ? 0 : .07; yawT = pitT = 0; if (!cut) { if (tw) tw.kill(); if (window.gsap) gsap.killTweensOf(cv); }
+      const near6 = !to || air || to.air || [0, 1, 5].includes(((i % 6) - room + 6) % 6);
+      if (to && !instant && !RM && window.gsap && !near6) {      /* 멀리 건너뛸 때: 날지 않고 부드럽게 바뀐다 */
+        slow(); tw = gsap.timeline().to(cv, { opacity: 0, duration: .55, ease: 'sine.inOut' }).add(() => this.go(i, { wide, air, instant: true, cut: true })).to(cv, { opacity: 1, duration: .9, ease: 'sine.inOut' }); return;
+      }
+      if (cut) ; else if (window.gsap && !instant && !left && +cv.style.opacity < 1) gsap.to(cv, { opacity: 1, duration: .5 }); else cv.style.opacity = left ? 0 : 1;
+      if (!to || instant || !window.gsap || RM) { to = b; land(); snap = true; cur = i; off = o; yaw = pit = 0; room = b.room; expo = air ? .40 : EXPO[room]; pour = BF - 1; if (window.deckHold) again(); return; }
+      from = S.t < 1 ? { p: F2.p.clone(), az: F2.az, el: F2.el, room, air: high > 8 } : to; const lone = S.t < 1 && from.room !== cur % 6; to = b; path = route(from, b, lone ? from.room : cur, i); cur = i; S.t = 0; if (b.room === 3 && !air) pour = 0;
+      tw = gsap.to(S, { t: 1, duration: path.step ? 5 : 5.8, ease: 'sine.inOut', onComplete: land }); const w = { v: off }; gsap.to(w, { v: o, duration: 5, ease: 'sine.inOut', onUpdate() { off = w.v; } });
     },
     pause(v) { paused = !!v; },
     /* 처음 열 때: 하늘에서 집을 내려다보다 천장으로 내려앉음 */
-    intro(dur) { const b = to || seat(0); from = seat(cur, true); from.room = b.room; to = b; path = route(from, b, 0, 0); S.t = 0; if (tw) tw.kill(); return (tw = gsap.to(S, { t: 1, duration: dur, ease: 'power2.inOut', onComplete: land })); },
+    intro(dur) { const b = to || seat(0); from = seat(cur, true); from.room = b.room; to = b; path = route(from, b, 0, 0); S.t = 0; snap = true; if (tw) tw.kill(); return (tw = gsap.to(S, { t: 1, duration: dur, ease: 'sine.inOut', onComplete: land })); },
     /* 넘기는 길의 k(0–1) 지점에 세움(점검·그림용) */
-    seek(k) { if (tw) tw.kill(); S.t = k; const h = window.deckHold; again(); expo = high > 8.5 ? .40 : EXPO[room]; window.deckHold = h; },
+    seek(k) { if (tw) tw.kill(); S.t = k; snap = true; const h = window.deckHold; again(); expo = high > 8.5 ? .40 : EXPO[room]; window.deckHold = h; },
+    step(d) { dtc = d; place(); },
     pointer(x, y) { px = x; py = y; on = true; }, rest() { on = false; px = py = .5; },
     look(dx, dy) { yawT = clamp(yawT - dx * 1.6, -1.3, 1.3); pitT = clamp(pitT + dy * .9, -.5, .5); },
-    get at() { return { cur, room, t: S.t, cam: cam.position.toArray(), yaw: yawT, pour, ready: !left && probed, air: !!(to && to.air), rip: ri }; },
+    get at() { return { cur, room, t: S.t, fov: cam.fov, dir: cam.getWorldDirection(v2).toArray(), cam: cam.position.toArray(), yaw: yawT, pour, ready: !left && probed, air: !!(to && to.air), rip: ri }; },
   };
   to = seat(0); land(); requestAnimationFrame(loop);
 })();

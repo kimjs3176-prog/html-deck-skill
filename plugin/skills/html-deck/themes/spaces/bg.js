@@ -1,6 +1,6 @@
-/* 색의 방(3D): 장마다 방 하나. 넘기면 카메라가 아치문을 지나 옆방으로, 멀리 건너뛰면 천장으로 떠올라 넘어간다.
+/* 색의 방(3D): 장마다 방 하나. 넘기면 카메라가 아치문을 지나 옆방으로, 멀리 건너뛰면 부드럽게 바뀐다.
    표지는 하늘에서 내려오며 시작하고, 마무리(ending) 장은 집 전체를 내려다본다.
-   마우스: 움직이면 시점이 따라오고 물결·공이 반응하며, 빈 곳을 끌면 둘러본다.
+   마우스: 물결과 공이 반응하고, 빈 곳을 끌면 둘러본다. 카메라는 도착하면 가만히 서 있는다.
    WebGL 이 없거나 ?flat 이면 방 색의 평면 배경만 남는다. */
 (function () {
   const WIDE = { cover: 1, ending: 1, section: 1, big: 1, question: 1, quote: 1, statement: 1, spotlight: 1 };
@@ -33,12 +33,12 @@
       const k = kinds[i], room = i % 6, h = document.documentElement;
       h.dataset.room = room; if (!F()) return 0;
       F().pause(k === 'org'); F().go(i, { wide: !!WIDE[k], air: k === 'ending', instant });
-      return instant ? 0 : 1.05;      /* 문을 지날 즈음 글이 나온다 */
+      return instant ? 0 : 1.2;      /* 문을 지날 즈음 글이 나온다 */
     },
     intro(done) {
       if (window.DECK && DECK.intro === false) { done(); return null; }
-      if (F()) F().intro(3.4);
-      return gsap.delayedCall(2.1, done);
+      if (F()) F().intro(4.6);
+      return gsap.delayedCall(2.2, done);
     },
     anims(A) {
       /* 카드·숫자: 앞에서 날아와 제자리에 섬 */
