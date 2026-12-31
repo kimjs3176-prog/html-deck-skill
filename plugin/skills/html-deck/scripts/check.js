@@ -16,16 +16,16 @@ const path = require('path'), fs = require('fs');
 const { pathToFileURL } = require('url');
 let chromium; try { ({ chromium } = require('playwright')); } catch (e) { console.error('Playwright가 필요합니다: npm i -D playwright && npx playwright install chromium'); process.exit(2); }
 const args = process.argv.slice(2);
-const si = args.indexOf('--shots'), ri = args.indexOf('--capture-report'), oi = args.indexOf('--only'), ti = args.indexOf('--texts'), bi = args.indexOf('--bare');
-const valuePositions = new Set([si, ri, oi, ti, bi, args.indexOf('--jobs')].filter(i => i >= 0).map(i => i + 1));
-const KNOWN = ['--shots', '--capture-report', '--only', '--texts', '--bare', '--jobs', '--motion', '--motion-only', '--print', '--print-only', '--press', '--no-contrast'];
+const si = args.indexOf('--shots'), ri = args.indexOf('--capture-report'), oi = args.indexOf('--only'), ti = args.indexOf('--texts'), bi = args.indexOf('--bare'), pi = args.indexOf('--parts');
+const valuePositions = new Set([si, ri, oi, ti, bi, pi, args.indexOf('--jobs')].filter(i => i >= 0).map(i => i + 1));
+const KNOWN = ['--shots', '--capture-report', '--only', '--texts', '--bare', '--parts', '--jobs', '--motion', '--motion-only', '--print', '--print-only', '--press', '--no-contrast'];
 const odd = args.find((a, j) => a.startsWith('--') && !valuePositions.has(j) && !KNOWN.includes(a));
 if (odd) { console.error(`모르는 옵션: ${odd} (쓸 수 있는 것: ${KNOWN.join(' ')})`); process.exit(2); }
 const file = path.resolve(args.find((a, j) => !a.startsWith('--') && !valuePositions.has(j)) || '');
 const shots = si >= 0 ? path.resolve(args[si + 1]) : null;
 const report = ri >= 0 ? path.resolve(args[ri + 1]) : null;
-/* 내보내기용: --texts 파일 → 장마다 글의 자리와 모양(JSON), --bare 폴더 → 그 글을 지운 그림 */
-const textsTo = ti >= 0 ? path.resolve(args[ti + 1]) : null, bare = bi >= 0 ? path.resolve(args[bi + 1]) : null, texts = [];
+/* 내보내기용: --texts 파일 → 장마다 글의 자리와 모양(JSON), --bare 폴더 → 그 글을 지운 그림, --parts 폴더 → 등장 요소마다 배경 없는 그림 */
+const textsTo = ti >= 0 ? path.resolve(args[ti + 1]) : null, bare = bi >= 0 ? path.resolve(args[bi + 1]) : null, parts = pi >= 0 ? path.resolve(args[pi + 1]) : null, texts = [];
 const textmap = textsTo ? require('./textmap.js') : null;
 /* --only 3,7-9 → 그 장만 */
 const only = oi >= 0 ? String(args[oi + 1] || '').split(',').map(x => x.trim().match(/^(\d+)(?:-(\d+))?$/)) : null;
@@ -206,6 +206,7 @@ const url = q => pathToFileURL(file).href + q;
   if (!Number.isSafeInteger(N) || N < 1) throw new Error('슬라이드를 찾지 못했습니다');
   if (shots) fs.mkdirSync(shots, { recursive: true });
   if (bare) fs.mkdirSync(bare, { recursive: true });
+  if (parts) fs.mkdirSync(parts, { recursive: true });
   const problems = [], still = [];
   /* 장마다 새로 열고 자리 잡기를 기다리는 일이라, 창 여럿으로 나눠 나란히 본다(결과는 장 순서대로) */
   const todo = motionOnly || printOnly ? [] : Array.from({ length: N }, (_, j) => j + 1).filter(wanted);
@@ -350,8 +351,17 @@ const url = q => pathToFileURL(file).href + q;
     if (textmap) {
       /* 문장 속 알약은 강조색 글자로 풀어 문장 하나로 읽는다(글상자끼리 겹치지 않고 이어서 고칠 수 있게) */
       await p.evaluate(() => document.documentElement.classList.add('flat-tok'));
+      const pts = parts ? await p.evaluate(textmap.mark) : 0;
       texts[i - 1] = await p.evaluate(textmap.read);
       if (bare) { await p.evaluate(textmap.hide); await p.waitForTimeout(80); await p.screenshot({ path: path.join(bare, String(i).padStart(2, '0') + '.png') }); }
+      if (parts) {                                   /* 배경 없이 등장 요소마다 한 장(투명 PNG) */
+        await p.evaluate(() => { window.deckSkip = true; });      /* 안 보이는 3D 배경은 그리지 않음 */
+        for (const n of ['rest', 'sig', ...Array.from({ length: pts }, (_, k) => k)]) {
+          await p.evaluate(textmap.only, n); await p.waitForTimeout(60);
+          await p.screenshot({ omitBackground: true, path: path.join(parts, `${String(i).padStart(2, '0')}-${n}.png`) });
+        }
+        await p.evaluate(textmap.only, null); await p.evaluate(() => { window.deckSkip = false; });
+      }
       await p.evaluate(() => document.documentElement.classList.remove('flat-tok'));
     }
   }
@@ -362,6 +372,7 @@ const url = q => pathToFileURL(file).href + q;
   }));
   still.forEach(x => problems.push(...x));
   let pressed = null;
+  if (press || motion) await p.addInitScript(() => { window.deckRes = .12; });      /* 누름·움직임은 그림을 보지 않으니 3D 배경을 작게 그림 */
   if (press) {
     await p.goto(url('?nomenu')); await p.waitForFunction(() => window.Deck, null, { timeout: 60000 }); await p.waitForTimeout(1500);
     pressed = 0;

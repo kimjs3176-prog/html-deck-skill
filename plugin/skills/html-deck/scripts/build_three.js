@@ -1,6 +1,6 @@
 /* build_three.sh 가 부르는 묶음 스크립트 */
 const fs = require('fs'), esbuild = require('esbuild'), path = require('path');
-const APPS = { 'themes/stage/world': 1, 'themes/tree/tree-world': 1, 'themes/field/world': 1, 'engine/org3d': 1 };
+const APPS = { 'themes/stage/world': 1, 'themes/tree/tree-world': 1, 'themes/field/world': 1, 'themes/terrain/world': 1, 'themes/spaces/world': 1, 'engine/org3d': 1 };
 const dir = path.resolve(path.dirname(require.resolve('three')), '..'), ver = JSON.parse(fs.readFileSync(path.join(dir, 'package.json'))).version;
 if (ver !== '0.170.0') { console.error(`three ${ver} — 0.170.0 이 필요합니다(판이 다르면 빛과 그림자가 달라짐)`); process.exit(1); }
 const names = new Set();
@@ -12,6 +12,7 @@ const list = [...names].sort(), opt = { bundle: true, minify: true, format: 'iif
 (async () => {
   await esbuild.build({ ...opt, stdin: { contents: `import {${list}} from 'three'; window.THREE3 = {${list}};`, resolveDir: path.dirname(dir) }, alias: { three: path.join(dir, 'build/three.module.js') }, legalComments: 'inline', outfile: 'vendor/three.bundle.js' });
   const shared = { name: 'shared', setup(b) {
+    b.onResolve({ filter: /^three\/examples\// }, q => ({ path: path.join(dir, q.path.slice(6)) }));
     b.onResolve({ filter: /^three$/ }, () => ({ path: 'three', namespace: 'shared' }));
     b.onLoad({ filter: /.*/, namespace: 'shared' }, () => ({ contents: `const T = window.THREE3;\n` + list.map(n => `export const ${n} = T.${n};`).join('\n') }));
   } };

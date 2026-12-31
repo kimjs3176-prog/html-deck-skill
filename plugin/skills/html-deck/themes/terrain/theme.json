@@ -1,0 +1,11 @@
+{
+ "label": "산과 호수 (3D)",
+ "dark": 1,
+ "cover": {"layout": "floor", "motion": "focus"},
+ "hover": "full",
+ "three": true,
+ "data": ["assets.js"],
+ "js": ["world.bundle.js"],
+ "canvas": "<div id=\"tr\" class=\"bg-layer\"><canvas id=\"tr3d\" width=\"1920\" height=\"1080\"></canvas><i class=\"veil\"></i></div>",
+ "desc": "폭포가 떨어지는 산속 호수를 실사 느낌의 3D로 그립니다. 물이 흐르고 구름이 산허리를 감돌며, 장이 넘어갈수록 카메라가 호수에서 폭포와 능선으로 날아가고 하루가 새벽에서 밤으로 흐릅니다. 커서가 지나가면 물결이 번지고 숲과 새떼와 판이 반응하며, 빈 곳을 끌면 둘러볼 수 있습니다. 환경·산림·관광·지역·비전 발표에 맞습니다."
+}
