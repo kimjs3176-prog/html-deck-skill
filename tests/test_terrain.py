@@ -1,5 +1,5 @@
 """terrain 테마(3D 풍경)와 움직이는 파워포인트(--pptx-motion). 파워포인트에 영상은 넣지 않는다."""
-import os, re, shutil, subprocess, sys
+import json, os, re, shutil, subprocess, sys
 import pytest
 
 ROOT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'plugin', 'skills', 'html-deck')
@@ -24,6 +24,20 @@ def test_world_supports_recording():
     src = open(os.path.join(ROOT, 'themes', 'terrain', 'world.src.js'), encoding='utf-8').read()
     for flag in ('deckSkip', 'deckDraw', 'deckRes', 'deckLoop', 'deckLayer', 'deckHold', 'deckQ'):
         assert flag in src, flag
+
+
+def test_camera_is_steady(tmp_path):
+    """카메라는 커서에 흔들리지 않고, 도착하면 멈추고, 땅에 걸려 덜컥거리지 않는다."""
+    if not shutil.which('node') or subprocess.run(['node', '-e', "require('fs').accessSync(require('playwright').chromium.executablePath())"], capture_output=True).returncode:
+        pytest.skip('node·Playwright 없음')
+    out = tmp_path / 't.html'
+    assert run('build.py', os.path.join(ROOT, 'examples', 'terrain.yaml'), '-o', out).returncode == 0
+    r = subprocess.run(['node', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'steady.js'), str(out)], capture_output=True, text=True, timeout=110)
+    assert r.returncode == 0, r.stderr
+    got = json.loads(r.stdout)
+    assert got['cursor'] < .001 and got['rest'] < .01, got      # 커서를 휘저을 때 · 도착한 뒤 (m, m/초)
+    assert got['accel'] < 45 and got['spin'] < 20, got          # 이동 중 가장 센 가속(m/초²)·회전(도/초)
+    assert got['floor'] > 3.5, got                              # 땅과의 거리(m)
 
 
 def test_motion_timing_is_valid():
