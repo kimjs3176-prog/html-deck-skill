@@ -1,12 +1,12 @@
-:root{--body:#DCD8D0;--bg:#F3F1EC;--ink:#15171D;--ink2:#343840;--mute:#5A5F69;--line:rgba(21,23,29,.13);--line2:rgba(21,23,29,.3);--card:#FFFFFF;--card-line:rgba(21,23,29,.07);--card-shadow:0 1px 0 rgba(255,255,255,.9) inset,0 2px 3px rgba(40,36,28,.08),0 18px 28px -14px rgba(40,36,28,.26),0 40px 60px -40px rgba(40,36,28,.26);--chip:#E9E6DF;--on-ac:#fff;--dim-bg:none;--dim-op:0;--menu-bg:rgba(255,255,255,.97);--sbar:#FFFFFF;--photo-shadow:0 2px 3px rgba(40,36,28,.1),0 28px 44px -24px rgba(40,36,28,.4);--title-font:Pretendard;--title-weight:800;--radius:6px;--ac1:#2B3FA8;--ac2:#136B66;--ac3:#B4411F;--grad:linear-gradient(100deg,#2B3FA8,#4257C4);--glow:rgba(43,63,168,.09);--glow2:rgba(43,63,168,.28);--ink-strong:#15171D;--hero-radius:6px;--hv-shadow:rgba(40,36,28,.3);--spot:rgba(43,63,168,.05);--glare:rgba(255,255,255,.55);--sig:#2B3FA8;--sig-base:rgba(21,23,29,.16);--up:#136B66;--down:#B4411F}
+:root{--body:#DCD8D0;--bg:#F3F1EC;--ink:#15171D;--ink2:#343840;--mute:#5A5F69;--line:rgba(21,23,29,.13);--line2:rgba(21,23,29,.3);--card:rgba(255,255,255,.84);--card-line:rgba(21,23,29,.07);--card-shadow:0 1px 0 rgba(255,255,255,.9) inset,0 2px 3px rgba(40,36,28,.08),0 18px 28px -14px rgba(40,36,28,.26),0 40px 60px -40px rgba(40,36,28,.26);--chip:#E9E6DF;--on-ac:#fff;--dim-bg:linear-gradient(90deg,rgba(246,244,239,.92),rgba(246,244,239,.84) 52%,rgba(246,244,239,.5));--dim-op:1;--menu-bg:rgba(255,255,255,.97);--sbar:#FFFFFF;--photo-shadow:0 2px 3px rgba(40,36,28,.1),0 28px 44px -24px rgba(40,36,28,.4);--title-font:Pretendard;--title-weight:800;--radius:6px;--ac1:#2B3FA8;--ac2:#136B66;--ac3:#B4411F;--grad:linear-gradient(100deg,#2B3FA8,#4257C4);--glow:rgba(43,63,168,.09);--glow2:rgba(43,63,168,.28);--ink-strong:#15171D;--hero-radius:6px;--hv-shadow:rgba(40,36,28,.3);--spot:rgba(43,63,168,.05);--glare:rgba(255,255,255,.55);--sig:#2B3FA8;--sig-base:rgba(21,23,29,.16);--up:#136B66;--down:#B4411F}
 #sr{z-index:0;overflow:hidden;background:#F3F1EC}
 #sr canvas{position:absolute;inset:0;width:1920px;height:1080px;display:block}
-/* 글을 받치는 옅은 막: 내용 장에서는 방이 뒤로 가라앉고, 넓은 장에서는 글이 놓이는 왼쪽만 가린다(조형물은 오른쪽에 또렷이) */
-#sr .sheet{position:absolute;inset:0;background:#F6F4EF;opacity:0;transition:opacity .8s}
-html[data-theme=showroom]:not([data-layout=cover]):not([data-layout=ending]):not([data-layout=question]):not([data-layout=section]):not([data-layout=big]):not([data-layout=quote]):not([data-layout=statement]) #sr .sheet{opacity:.84}
-html[data-theme=showroom]:is([data-layout=cover],[data-layout=ending],[data-layout=question],[data-layout=section],[data-layout=big],[data-layout=quote],[data-layout=statement]) #sr .sheet{opacity:1;background:linear-gradient(90deg,rgba(246,244,239,.94) 0,rgba(246,244,239,.86) 40%,rgba(246,244,239,0) 66%)}
+/* 표지·마무리: 글이 놓이는 왼쪽만 밝게 받친다(조형물은 오른쪽에 또렷이). 글이 가운데 놓이는 구분·질문 장은 고르게 */
+html[data-theme=showroom] :is(.L-cover,.L-ending){background:linear-gradient(90deg,rgba(246,244,239,.9),rgba(246,244,239,.74) 40%,rgba(246,244,239,0) 66%)}
+html[data-theme=showroom] :is(.L-section,.L-question){background:rgba(246,244,239,.72)}
 html[data-theme=showroom] .card{border-radius:var(--radius)}
 /* 표지·마무리의 둥근 표식은 조형물을 가리지 않게 오른쪽 위로 작게 */
-html[data-theme=showroom] :is(.L-cover[data-cover=side],.L-ending:not([data-end]),.L-ending[data-end=side]) .orb{right:130px;top:96px;margin-top:0;width:210px;height:210px}
+html[data-theme=showroom] :is(.L-cover[data-cover=side],.L-ending:not([data-end]),.L-ending[data-end=side]) .orb{right:130px;top:96px;margin-top:0;width:210px;height:210px;background:rgba(255,255,255,.9);border-radius:50%}
 html[data-theme=showroom] :is(.L-cover[data-cover=side],.L-ending:not([data-end]),.L-ending[data-end=side]) .orb b{font-size:62px}
-html.sr-move[data-theme=showroom] #sr .sheet{opacity:.22!important;transition:opacity .45s}
+/* 장을 넘기는 동안에는 받침이 잠깐 걷혀 굴러가는 공과 솟는 작품이 드러난다 */
+html.sr-move[data-theme=showroom] #dim{opacity:.2!important;transition:opacity .45s}

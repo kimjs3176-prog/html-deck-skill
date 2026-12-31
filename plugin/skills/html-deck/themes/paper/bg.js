@@ -1,7 +1,7 @@
-/* 종이 조형: 겹겹이 오린 색종이 풍경을 옆으로 따라간다.
+/* 종이 조형: 겹겹이 오린 색종이 풍경이 발표와 함께 펼쳐진다.
    - 오프닝: 종이 풍경이 아래에서 올라와 자리를 잡음
-   - 표지·구분·질문·마무리: 카메라가 내려와 언덕을 크게. 내용 장: 위로 올라가 빈 종이를 넓게 쓰고, 그 위에 옅은 종이 한 장을 덮어 글을 받침
-   - 장 바꿈: 풍경이 옆으로 가는 쪽으로 글도 밀려 나가고 들어옴. 카드는 접혀 있던 종이가 위 모서리를 축으로 펴짐 */
+   - 장마다 다른 카메라 구도(정면·비껴서·가까이·멀리). 장이 나아갈수록 앞쪽 풍경이 솟아오르고 빛이 아침에서 저녁으로
+   - 내용 장은 올려다봐 하늘(빈 종이)을 넓게 쓴다. 장 바꿈: 가는 동안 받침이 잠깐 걷힘. 카드는 접혀 있던 종이가 위 모서리를 축으로 펴짐 */
 (function () {
   const WIDE = { cover: 1, section: 1, ending: 1, question: 1, big: 1, quote: 1, statement: 1 };
   window.DeckBG = {
@@ -22,7 +22,9 @@
     go(i, N, dir, instant) {
       const s = document.querySelectorAll('.slide')[i], lay = s ? s.dataset.layout : '';
       if (window.paperWorld) paperWorld.go(i, N, { wide: !!WIDE[lay], instant });
-      return instant ? 0 : .9;
+      const h = document.documentElement; clearTimeout(this._t); if (instant) { h.classList.remove('pp-move'); return 0; }
+      h.classList.add('pp-move'); this._t = setTimeout(() => h.classList.remove('pp-move'), 1250);
+      return 1.1;
     },
   };
 })();

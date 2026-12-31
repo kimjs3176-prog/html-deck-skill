@@ -112,6 +112,10 @@ html[data-theme=stage] {
   --cmp-panel: #181c2a; --cmp-head: #262b3e; --cmp-base: #727b94;
   --cmp-radius: 16px; --cmp-bar: 10px;
 }
+html[data-theme=city] {
+  --cmp-panel: #181c2a; --cmp-head: #262b3e; --cmp-base: #727b94;
+  --cmp-radius: 16px; --cmp-bar: 10px;
+}
 html[data-theme=basic] {
   --cmp-panel: #181b2b; --cmp-head: #25283c; --cmp-base: #7e8eac;
   --cmp-radius: 14px; --cmp-bar: 11px;

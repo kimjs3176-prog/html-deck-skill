@@ -1,0 +1,12 @@
+:root{--tip:rgba(14,19,34,.88);--body:#000;--ink:#F4F6FB;--ink2:rgba(244,246,251,.86);--mute:rgba(244,246,251,.72);--line:rgba(255,255,255,.12);--line2:rgba(255,255,255,.22);--card:rgba(13,20,42,.7);--card-line:rgba(255,255,255,.12);--card-shadow:0 30px 60px -30px rgba(0,0,0,.8);--chip:rgba(255,255,255,.08);--on-ac:#141A2C;--dim-bg:linear-gradient(90deg,rgba(8,13,30,.9),rgba(8,13,30,.72) 55%,rgba(8,13,30,.3));--dim-op:.86;--menu-bg:rgba(8,11,20,.92);--sbar:#fff;--photo-shadow:0 40px 80px -30px rgba(0,0,0,.9);--title-font:Pretendard;--radius:14px;--bg:#0B1228;--ac1:#FFC65C;--ac2:#7FD6FF;--ac3:#FF9B7A;--grad:linear-gradient(100deg,#FFC65C,#FF9B7A);--glow:rgba(255,198,92,.12);--glow2:rgba(255,198,92,.5);--title-weight:800}
+#ct{z-index:0;overflow:hidden;background:#0B1228}
+#ct canvas{position:absolute;inset:0;width:1920px;height:1080px;display:block}
+/* 표지·구분·질문·마무리: 글이 놓이는 왼쪽만 어둡게 받친다(도시는 오른쪽에 또렷이) */
+html[data-theme=city] :is(.L-cover,.L-ending){background:linear-gradient(90deg,rgba(8,13,30,.78),rgba(8,13,30,.5) 42%,transparent 68%)}
+/* 글이 가운데 놓이는 구분·질문 장은 화면 전체를 고르게 어둡게 */
+html[data-theme=city] :is(.L-section,.L-question){background:rgba(8,13,30,.6)}
+/* 표지·마무리의 둥근 표식은 도시를 가리지 않게 오른쪽 위로 작게 */
+html[data-theme=city] :is(.L-cover[data-cover=side],.L-ending:not([data-end]),.L-ending[data-end=side]) .orb{right:130px;top:96px;margin-top:0;width:210px;height:210px}
+html[data-theme=city] :is(.L-cover[data-cover=side],.L-ending:not([data-end]),.L-ending[data-end=side]) .orb b{font-size:62px}
+/* 장을 넘기는 동안에는 어둠이 잠깐 걷혀 날아가는 카메라와 솟는 동네가 드러난다 */
+html.ct-move[data-theme=city] #dim{opacity:.25!important;transition:opacity .45s}

@@ -1,0 +1,23 @@
+{
+ "label": "미니어처 도시",
+ "dark": 1,
+ "cover": {
+  "layout": "side",
+  "motion": "lines",
+  "fixed": true
+ },
+ "motion": {
+  "tempo": 1.0,
+  "enter": "power3.out"
+ },
+ "three": true,
+ "data": [
+  "assets.js"
+ ],
+ "js": [
+  "world.bundle.js"
+ ],
+ "canvas": "<div id=\"ct\" class=\"bg-layer\"><canvas id=\"ct3d\" width=\"1920\" height=\"1080\"></canvas></div>",
+ "desc": "해 질 녘의 작은 도시입니다. 발표가 나아갈수록 주택가·공원·상가·학교·업무 지구·아파트·공장·항구가 하나씩 땅에서 솟고 창과 가로등에 불이 켜지며, 마지막 장에서 불 켜진 도시 전체가 보입니다. 장마다 카메라 구도가 달라(비스듬히, 위에서, 큰길을 따라, 가까이) 같은 움직임이 되풀이되지 않습니다. 사업 로드맵, 단계별 추진, 도시·지역 계획, 성장 이야기에 맞습니다.",
+ "hover": "full"
+}

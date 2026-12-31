@@ -1,12 +1,23 @@
 {
  "label": "쇼룸",
  "dark": 0,
- "cover": {"layout": "side", "motion": "lines", "fixed": true},
+ "cover": {
+  "layout": "side",
+  "motion": "lines",
+  "fixed": true
+ },
  "hover": "light",
- "motion": {"tempo": 1.0, "enter": "power3.out"},
+ "motion": {
+  "tempo": 1.0,
+  "enter": "power3.out"
+ },
  "three": true,
- "data": ["assets.js"],
- "js": ["world.bundle.js"],
- "canvas": "<div id=\"sr\" class=\"bg-layer\"><canvas id=\"sr3d\" width=\"1920\" height=\"1080\"></canvas><i class=\"sheet\"></i></div>",
- "desc": "밝은 전시실입니다. 긴 벽을 따라 받침대 여덟 개가 서 있고 그 위에 색 조형물이 하나씩 놓여 있어, 장을 넘기면 카메라가 옆으로 걸어가 다음 조형물 앞에 섭니다. 흰 벽에 검은 글씨라 읽기 쉽고 인쇄에도 맞습니다. 제품·서비스 소개, 포트폴리오, 성과 전시, 브랜드 발표에 맞습니다."
+ "data": [
+  "assets.js"
+ ],
+ "js": [
+  "world.bundle.js"
+ ],
+ "canvas": "<div id=\"sr\" class=\"bg-layer\"><canvas id=\"sr3d\" width=\"1920\" height=\"1080\"></canvas></div>",
+ "desc": "밝은 전시실입니다. 발표가 나아갈수록 받침대 여덟 개에 색 조형물이 하나씩 솟고 그 칸의 조명이 켜지며, 마지막 장에서 작품이 다 놓인 전시실이 끝에서 끝까지 보입니다. 장마다 카메라 구도가 다르고(왼쪽 앞, 높은 곳, 벽을 따라 낮게, 가까이) 공이 굴러 다음 받침대로 갑니다. 흰 벽에 검은 글씨라 읽기 쉽습니다. 제품·서비스 소개, 포트폴리오, 성과 전시, 브랜드 발표에 맞습니다."
 }
