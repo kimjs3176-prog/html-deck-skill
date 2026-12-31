@@ -4,7 +4,7 @@
 ## 1. 누가 무엇을 맡나
 | 도구 | 맡는 일 | 왜 | 본보기 |
 |---|---|---|---|
-| **블렌더**(`pip install bpy`, 화면 없이 파이썬으로) | 건물·소품의 모양, 모서리 깎기, 구멍 뚫기, 펼친 자리(UV), **벽끼리 번지는 빛을 그림으로 굽기**(Cycles) | 색이 옆 벽에 물드는 빛은 실시간으로 셈하기 어렵다 | `tools/spaces/rooms.py` |
+| **블렌더**(`pip install bpy`, 화면 없이 파이썬으로) | 건물·소품의 모양, 모서리 깎기, 구멍 뚫기, 펼친 자리(UV), **벽끼리 번지는 빛을 그림으로 굽기**(Cycles) | 색이 옆 벽에 물드는 빛은 실시간으로 셈하기 어렵다 | `tools/spaces/rooms.py` · `tools/smartfarm/farm.py` |
 | **C++**(`c++ -O3 -fopenmp`, 라이브러리 없이 파일 하나) | 수억 번 되풀이하는 셈: 공 쌓기·흐름·물빛·침식·그늘, 구운 그림의 잡티 지우기 | 파이썬으로는 몇 시간, C++로는 몇 초에서 1분 | `tools/spaces/sim.cpp` · `tools/voyage/planets.cpp` · `tools/terrain/light.cpp` |
 | **three.js**(`themes/<이름>/world.src.js`) | 카메라 이동, 반사, 물결, 커서 반응, 번짐 같은 화면 다듬기 | 장 넘김과 마우스에 맞춰 그때그때 바뀌어야 한다 | `themes/spaces` · `themes/terrain` |
 
@@ -17,7 +17,8 @@
 4. **C++**: 잡티 지우기(같은 면끼리만 섞음) → 움직임·물빛 계산. 되풀이할 것은 처음과 끝이 이어지게.
 5. **묶기**(`bake.py`): 꼭짓점은 상자 기준 16비트 정수 → 앞 값과의 차이 → zlib → base64. 빛은 제곱근으로 담아 webp. GLB와 그 읽개는 쓰지 않는다.
 6. **three.js**: `scripts/build_three.js`의 `APPS`에 `themes/<이름>/world`를 더하고 `bash scripts/build_three.sh`.
-7. `tools/<이름>/README.md`에 돌리는 차례와 받아 쓴 소재의 출처·이용 조건을 적는다. 남의 작품에서 모양·그림을 가져오지 않는다(CC0만).
+7. **방 여섯 개짜리를 하나 더 만들 때**: 연장(`tools/spaces/kit.py`)과 엔진(`engine/rooms3d.js`)을 그대로 쓰고 방의 모양·색·소품만 새로 짓는다. 본보기는 smartfarm. 식물처럼 많고 흔들리는 것은 모형 하나를 블렌더에서 만들어(`tools/smartfarm/plants.py`) 자리표만 싣고 화면에서 여러 번 심는다. 굽기 때는 같은 자리에 세워 그림자만 남긴다.
+8. `tools/<이름>/README.md`에 돌리는 차례와 받아 쓴 소재의 출처·이용 조건을 적는다. 남의 작품에서 모양·그림을 가져오지 않는다(CC0만).
 
 ## 3. 지킬 것
 - **크기**: 소재 3MB 안쪽, 덱 전체 6MB 안쪽. 넘으면 빛 그림의 크기부터 줄인다.

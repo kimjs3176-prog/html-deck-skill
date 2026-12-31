@@ -1,0 +1,12 @@
+{
+ "label": "스마트팜 (3D 공간 이동)",
+ "dark": 1,
+ "base": "spaces",
+ "cover": {"layout": "floor", "motion": "gather"},
+ "hover": "full",
+ "three": true,
+ "data": ["assets.js"],
+ "js": ["world.bundle.js"],
+ "canvas": "<div id=\"sp\" class=\"bg-layer\"><canvas id=\"sp3d\" width=\"1920\" height=\"1080\"></canvas><i class=\"veil\"></i></div>",
+ "desc": "방 여섯 개가 아치문으로 이어진 스마트팜입니다. 장을 넘기면 카메라가 문을 지나 토마토 유리온실, 수경재배실, 불빛 가득한 수직농장, 수확물이 쏟아지는 선별장, 드론이 나는 과수원, 새싹이 자라는 관제실로 천천히 들어갑니다. 표지는 하늘에서 온실 천장으로 내려오고 마무리는 밭에 둘러싸인 농장을 내려다봅니다. 잎은 바람에 흔들리고 커서가 지나가면 비켜납니다. 스마트농업·농식품 기술·기술이전·청년농·투자 발표에 맞습니다."
+}
