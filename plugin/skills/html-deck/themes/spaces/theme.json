@@ -1,0 +1,11 @@
+{
+ "label": "색의 방 (3D 공간 이동)",
+ "dark": 1,
+ "cover": {"layout": "floor", "motion": "gather"},
+ "hover": "full",
+ "three": true,
+ "data": ["assets.js"],
+ "js": ["world.bundle.js"],
+ "canvas": "<div id=\"sp\" class=\"bg-layer\"><canvas id=\"sp3d\" width=\"1920\" height=\"1080\"></canvas><i class=\"veil\"></i></div>",
+ "desc": "산호색·코발트·자홍·노랑·에메랄드·보라, 색이 선명한 방 여섯 개가 아치문으로 이어진 집입니다. 장을 넘길 때마다 카메라가 문을 지나 옆방으로 천천히 들어가고, 표지는 하늘에서 천장으로 내려오며 시작하고 마무리는 집 전체를 내려다봅니다. 물결치는 수영장, 쏟아져 쌓이는 공, 빛이 드는 계단이 방마다 다르고 커서에 반응합니다. 신제품·브랜드·청년·문화·행사 발표에 맞습니다."
+}

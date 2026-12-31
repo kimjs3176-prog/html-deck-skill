@@ -61,7 +61,7 @@ python3 $D/scripts/export.py deck.html --pdf deck.pdf --sheet 미리보기.jpg
 python3 $D/scripts/build.py deck.yaml -o deck.pptx                   # 파워포인트로 바로 받기(글을 고칠 수 있음, HTML도 함께 나옴)
 python3 $D/scripts/export.py deck.html --pptx deck.pptx               # 파워포인트(장마다 완성 화면 + 발표자 노트, pip install python-pptx)
 python3 $D/scripts/export.py deck.html --pptx-edit deck-고침용.pptx   # 글을 파워포인트에서 고칠 수 있는 파일(글은 글상자, 차트·표는 파워포인트 것, 카드는 배경 그림)
-python3 $D/scripts/export.py deck.html --pptx-video deck-영상.pptx  # 장마다 움직임을 영상으로 넣은 파워포인트(ffmpeg 필요)
+python3 $D/scripts/export.py deck.html --pptx-motion deck-움직임.pptx # 글도 고치고 파워포인트 애니메이션으로 움직이는 파일(영상 없음)
 python3 $D/scripts/screens.py 화면.yaml -o 보고.pptx --base 양식.pptx  # HTML 로 만든 화면을 일반 PPT·기관 양식 슬라이드 안에
 ```
 
@@ -125,7 +125,7 @@ $ python3 scripts/draft.py examples/draft-sample.md --outline
 - `screen`: 화면 그림 위에 누를 곳 번호, 옆에 순서(이용 방법 안내)
 - `callouts`: 시제품·장비 사진의 부분마다 번호, 같은 번호로 풀이
 
-## 3. 테마 22종
+## 3. 테마 25종
 
 같은 예시 원고(`examples/showcase.yaml`, `examples/sample.yaml`)를 테마만 바꿔 만들었습니다.
 
@@ -135,7 +135,7 @@ $ python3 scripts/draft.py examples/draft-sample.md --outline
 <tr><td><b>classic</b> 기본 프레젠테이션 · 밝음 · 기본값<br><sub>흰 바탕, 남색 글씨. 표지·마무리는 비스듬히 잘린 남색 면 두 겹, 구분 장은 화면을 덮는 남색과 전체 부 목록, 내용 장 오른쪽 위에 지금 부. 손글씨 밑줄. 보고와 인쇄용</sub><br><img src="docs/previews/showcase-classic.jpg"></td>
 <td><b>glass</b> 인터랙티브 글래스 · 어두움<br><sub>커서를 따라 흐르는 빛 덩어리, 커서 주변에만 드러나는 격자, 마우스를 올리면 3D로 기울며 빛이 반사되는 유리 카드. 짚어 가며 설명·시연</sub><br><img src="docs/previews/showcase-glass.jpg"></td></tr>
 <tr><td><b>zoom</b> 줌 캔버스 · 밝음<br><sub>모든 장이 큰 캔버스 한 장 위에. 표지를 가운데 두고 묶음마다 색 원이 시계 방향으로 둘러서고, 카메라가 멀어졌다 다가가며 날아감. O 키 전체 보기, 장을 눌러 이동, 휠로 둘러보기</sub><br><img src="docs/previews/showcase-zoom.jpg"></td>
-<td><b>stage</b> 3D 무대 · 어두움<br><sub>은은한 3D 공간을 카메라가 장마다 옮겨 감. 면접·개인 발표</sub><br><img src="docs/previews/stage.jpg"></td></tr>
+<td><b>stage</b> 3D 무대 · 어두움<br><sub>세 가지 색 빛이 드는 전시 홀을 카메라가 장마다 걸어 들어감(블렌더로 구운 빛). 면접·개인 발표</sub><br><img src="docs/previews/stage.jpg"></td></tr>
 <tr><td><b>editorial</b> 라이트 에디토리얼 · 밝음<br><sub>종이 바탕과 명조 제목의 잡지형, 손글씨 밑줄. 가장 가볍고 인쇄에 잘 맞음</sub><br><img src="docs/previews/editorial.jpg"></td>
 <td><b>tree</b> 한 그루 · 어두움 · 3D<br><sub>씨앗 → 뿌리 → 새싹 → 줄기 → 수관 → 새벽. 장마다 나무가 자람. 느린 PC는 장면 그림으로 자동 전환</sub><br><img src="docs/previews/tree.jpg"></td></tr>
 <tr><td><b>briefing</b> 정책 브리핑 · 밝음<br><sub>아이보리 종이, 세이지 그린·골드. 색 띠를 두른 숫자 카드(증감·추이선·게이지), 상태 배지가 붙는 로드맵, 금색 모서리 장식. 정책·사업 브리핑, 기관 보고</sub><br><img src="docs/previews/sample-briefing.jpg"></td>
@@ -152,6 +152,9 @@ $ python3 scripts/draft.py examples/draft-sample.md --outline
 <td><b>route</b> 길 안내 지도 · 밝음<br><sub>크림색 종이 지도와 등고선, 굵은 제목. 초록 면 위 점선 길에서 구분 장이 정류장이 되고 표식이 걸어감. 목차는 노선도, 단계는 굽이치는 길. 업무 절차·이용 방법 안내, 실습 교육. 채워 쓰는 원고는 <code>examples/route.yaml</code></sub><br><img src="docs/previews/route-route.jpg"></td></tr>
 <tr><td><b>poster</b> 색면 포스터 · 밝음/색면<br><sub>코발트·주홍·분홍 세 잉크. 표지·구분·한 문장 장은 화면 전체가 한 색이 되고, 겹쳐 찍은 도형이 장마다 자리를 옮김. 카드도 색면으로. 포트폴리오·브랜드·전시·캠페인. 채워 쓰는 원고는 <code>examples/portfolio.yaml</code></sub><br><img src="docs/previews/portfolio-poster.jpg"></td>
 <td><b>minimal</b> 미니멀 럭셔리 · 밝음<br><sub>회색 벽, 아주 가는 글씨, 물건 하나. 전등이 켜지며 시작하고 장이 바뀔 때 불빛이 잠깐 낮아짐. 제품·시제품 소개. 예시 원고는 <code>examples/product.yaml</code></sub><br><img src="docs/previews/product-minimal.jpg"></td></tr>
+<tr><td><b>terrain</b> 산과 호수 · 어두움 · 3D<br><sub>실사 느낌의 폭포와 호수, 산허리를 감도는 구름. 장마다 카메라가 날아가고 하루가 새벽에서 밤으로 흐름. 커서에 물결·숲·새떼·판이 반응. 채워 쓰는 원고는 <code>examples/terrain.yaml</code></sub><br><img src="docs/previews/sample-terrain.jpg"></td>
+<td><b>spaces</b> 색의 방 · 선명한 색 · 3D 공간 이동<br><sub>색이 다른 방 여섯 개가 아치문으로 이어진 집. 장을 넘기면 카메라가 문을 지나 옆방으로 천천히 들어가고, 표지는 하늘에서 천장으로 내려오며 시작. 물결치는 수영장, 쏟아져 쌓이는 공, 나선 계단이 커서에 반응. 신제품·브랜드·청년·문화·행사. 채워 쓰는 원고는 <code>examples/spaces.yaml</code></sub><br><img src="docs/previews/spaces-spaces.jpg"></td></tr>
+<tr><td><b>smartfarm</b> 스마트팜 · 선명한 색 · 3D 공간 이동<br><sub>토마토 유리온실, 수경재배실, 불빛 가득한 수직농장, 수확물이 쏟아지는 선별장, 드론이 나는 과수원, 새싹이 자라는 관제실을 문으로 지나감. 잎은 바람에 흔들리고 커서가 지나가면 비켜남. 스마트농업·농식품 기술·기술이전·청년농. 채워 쓰는 원고는 <code>examples/smartfarm.yaml</code></sub><br><img src="docs/previews/smartfarm-smartfarm.jpg"></td></tr>
 </table>
 
 ### 모든 테마에 공통
@@ -165,7 +168,7 @@ $ python3 scripts/draft.py examples/draft-sample.md --outline
 | 여러 해 실적판 `stats` + `years` | 지표 2~6개를 칸마다 지금 값과 연도별 막대로. 초안의 `지표 × 연도` 표는 저절로 이 장이 됨 |
 | 글자 앞에 선 사람·제품 `front:` | 배경을 지운 PNG를 큰 제목 앞에 겹침 |
 | 오프닝·구분·마무리의 한 줄 | 오프닝은 선이 먼저 그어지고 표지 글이 뒤따름. 구분 장은 지나온 부가 점으로 남음. 마지막 장은 선이 끝까지 찬 뒤 제목 밑으로 모여 닫힘 |
-| 테마다운 오프닝과 장 바꿈 | 22개 테마 모두 저마다의 오프닝·장 바꿈·등장을 갖춤 (editorial은 종이 넘기기, stage는 조명과 카메라, tree는 나무 타고 오르기 …). 오프닝은 `intro: false`로 끔 |
+| 테마다운 오프닝과 장 바꿈 | 25개 테마 모두 저마다의 오프닝·장 바꿈·등장을 갖춤 (editorial은 종이 넘기기, stage는 조명과 카메라, tree는 나무 타고 오르기 …). 오프닝은 `intro: false`로 끔 |
 | 뜻이 있는 움직임 | 갈래길·단계·순환·해부도는 빛 한 점이 길을 따라 달리고, 계단은 솟아올라 깃발이 펼쳐지고, 화면의 번호는 내려꽂히며 물결을 남김 |
 | 앞 장과 이어지는 글 | 목차 항목 → 구분 장 제목, 숫자 → 다음 장 큰 숫자처럼 같은 글이 이어지면 사라지지 않고 새 자리로 옮겨 감. 자동 (`link: false`로 끔) |
 | 마우스 오버 `light` | 올린 항목이 떠오르고 나머지는 물러남 · `more:` 풀이 말풍선 · 표·목차·막대 줄 강조 · 차트 값 풀이 (classic · briefing · editorial · zoom) |
@@ -278,7 +281,7 @@ slides:
 | Anime.js | SVG 선 그리기 |
 | Lottie | 움직이는 그림 |
 | ECharts · D3 | 차트 · 관계도 |
-| Three.js | stage·tree·field 3D 배경, 기관 소개 3D 건물 |
+| Three.js | stage·tree·field·terrain·spaces·smartfarm 3D 배경, 기관 소개 3D 건물 |
 | Tailwind + DaisyUI | 스타일 원본 |
 
 발표자료 HTML에는 그 발표에 실제로 쓰인 것만 들어갑니다. 버전과 라이선스는 [NOTICE.md](NOTICE.md)에 있습니다.

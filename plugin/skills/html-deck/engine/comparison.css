@@ -80,6 +80,18 @@ html[data-theme=field] {
   --cmp-panel: #10271f; --cmp-head: #21382d; --cmp-base: #698676;
   --cmp-radius: 12px; --cmp-bar: 13px;
 }
+html[data-theme=smartfarm] {
+  --cmp-panel: #0d3a26; --cmp-head: #17553a; --cmp-base: #93bfa6;
+  --cmp-radius: 22px; --cmp-bar: 14px;
+}
+html[data-theme=spaces] {
+  --cmp-panel: #1d1548; --cmp-head: #2f2470; --cmp-base: #a79fce;
+  --cmp-radius: 22px; --cmp-bar: 14px;
+}
+html[data-theme=terrain] {
+  --cmp-panel: #0f2033; --cmp-head: #1d3349; --cmp-base: #7d95aa;
+  --cmp-radius: 18px; --cmp-bar: 12px;
+}
 html[data-theme=tree] {
   --cmp-panel: #18251f; --cmp-head: #283b30; --cmp-base: #668f7a;
   --cmp-radius: 20px; --cmp-bar: 11px;

@@ -34,12 +34,20 @@
 #world .pz-bub b{position:absolute;left:50%;top:50%;translate:-50% calc(var(--D) * -.5 - 100%);font-size:220px;font-weight:900;line-height:1;letter-spacing:-.02em;color:color-mix(in srgb,var(--c) 60%,#fff);text-shadow:0 0 60px color-mix(in srgb,var(--c) 70%,transparent)}
 #world .pz-bub span{position:absolute;left:50%;top:50%;translate:-50% calc(var(--D) * .5 + 40px);font-size:90px;font-weight:800;white-space:nowrap;color:#fff;text-shadow:0 4px 30px rgba(0,0,0,.6)}
 #world .pz-bub.has-head b{font-size:150px}
+/* 계산한 행성·은하가 준비되면 CSS 행성을 대신함 */
+#world .pz-bub .ball{position:absolute;left:50%;top:50%;translate:-50% -50%;max-width:none}
+#world .pz-bub.real :is(.pl,.pring){display:none}
+#world .core.real{background:none;animation:none}
+#world .core.real i{position:absolute;inset:-18%;background:center/contain no-repeat;opacity:.42;transition:opacity 1.2s;transform:rotate(-18deg) scaleY(.62);animation:none}
+html.pz-over #world .core.real i{opacity:.9}
+/* 항적은 행성 뒤로 지나감(글자·행성 위를 가로지르지 않게) */
+#world #pzpath{z-index:-1}
 /* 장(정거장): 어두운 유리 판 */
 #world .pz-f{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:50% 50%}
-#world .pz-f::before{content:"";position:absolute;inset:-14px;border-radius:34px;border-top:10px solid var(--c,transparent);background:rgba(10,13,28,.9);box-shadow:0 60px 120px -40px rgba(0,0,0,.9),0 0 0 2px rgba(190,205,255,.1),0 0 80px -20px color-mix(in srgb,var(--c,#6CC4FF) 50%,transparent);transition:box-shadow .3s}
+#world .pz-f::before{content:"";position:absolute;inset:-14px;border-radius:34px;border-top:10px solid var(--c,transparent);background:rgba(10,13,28,.965);box-shadow:0 60px 120px -40px rgba(0,0,0,.9),0 0 0 2px rgba(190,205,255,.1),0 0 80px -20px color-mix(in srgb,var(--c,#6CC4FF) 50%,transparent);transition:box-shadow .3s}
 #world .pz-f.big::before{background:transparent;box-shadow:none;border:0}
 /* 단원 장은 행성 표면 위에 글자만 */
-#world .pz-f.head::before{background:radial-gradient(closest-side,rgba(5,6,14,.72),rgba(5,6,14,.35) 70%,transparent);box-shadow:none;border:0}
+#world .pz-f.head::before{inset:-40%;border-radius:0;background:radial-gradient(closest-side,rgba(5,6,14,.80),rgba(5,6,14,.60) 45%,rgba(5,6,14,.34) 72%,transparent);box-shadow:none;border:0}
 html[data-theme=voyage] .L-section .title,html[data-theme=voyage] .L-section .lead{text-shadow:0 4px 30px rgba(0,0,0,.7)}
 html[data-theme=voyage] #world .pz-f.pick{cursor:zoom-in}
 html[data-theme=voyage] #world .pz-f.pick:hover::before{box-shadow:0 60px 110px -40px rgba(0,0,0,.9),0 0 0 8px var(--ac1)}

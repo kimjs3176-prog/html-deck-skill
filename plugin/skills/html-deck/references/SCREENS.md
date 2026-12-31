@@ -7,7 +7,7 @@
 |---|---|
 | 기관 양식·기존 PPT에 화면 몇 장을 더함, 서비스·시스템 화면 소개 | **`screens.py`** |
 | 발표자료 전체를 이 스킬의 디자인으로, PPT 파일로 | `build.py deck.yaml -o deck.pptx` |
-| 움직임이 PPT 안에서 재생되어야 함 | `export.py --pptx-video` |
+| 움직임이 PPT 안에서 재생되어야 함 | `export.py --pptx-motion` |
 | 인터랙션이 발표의 중심 | HTML로 발표 |
 
 파워포인트는 슬라이드 안에서 HTML을 직접 돌리지 못한다(웹 뷰어 추가 기능은 https 주소와 인터넷이 있어야 한다). 그래서 그림을 넣고 누르면 브라우저로 연다.

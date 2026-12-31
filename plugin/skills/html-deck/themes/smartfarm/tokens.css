@@ -1,0 +1,17 @@
+:root{--body:#062014;--bg:#0E3A24;--ink:#FFFFFF;--ink2:rgba(255,255,255,.94);--mute:rgba(255,255,255,.88);--line:rgba(255,255,255,.26);--line2:rgba(255,255,255,.5);--card:color-mix(in srgb,var(--rd) 90%,#000);--card-line:rgba(255,255,255,.28);--card-shadow:0 34px 60px -30px rgba(2,24,14,.7);--chip:rgba(255,255,255,.16);--on-ac:#10261A;--dim-bg:none;--dim-op:0;--menu-bg:rgba(6,34,22,.96);--sbar:#12402A;--photo-shadow:0 40px 90px -30px rgba(2,24,14,.7);--title-font:Pretendard;--title-weight:900;--radius:28px;--ac1:#FFE27A;--ac2:#FFFFFF;--ac3:#C6F7A8;--grad:linear-gradient(90deg,#FFE27A,#FFE27A);--glow:rgba(255,255,255,.12);--glow2:rgba(255,255,255,.45);--ink-strong:#fff;--hv-shadow:rgba(2,24,14,.5);--spot:rgba(255,255,255,.06);--glare:rgba(255,255,255,.3);--sig:#FFE27A;--sig-base:rgba(255,255,255,.35);--up:#FFFFFF;--down:#FFD0D0;--rd:#8A1A0A;--ra:#FFE27A;--rc:#C62A12;--rh:#D9A21E}
+/* 색의 방(base: spaces)의 짜임을 그대로 쓰고, 방마다 색 한 벌만 농장의 것으로 바꾼다
+   0 토마토 온실 · 1 수경재배 · 2 수직농장 · 3 선별장 · 4 과수원 · 5 관제실 */
+:is(html,.slide)[data-room="0"]{--rd:#8A1A0A;--ra:#FFE27A;--rc:#C4280F;--rh:#D9A21E}
+:is(html,.slide)[data-room="1"]{--rd:#0A2A86;--ra:#B9F56B;--rc:#1148D6;--rh:#6FA82A}
+:is(html,.slide)[data-room="2"]{--rd:#7C0A55;--ra:#C9F76F;--rc:#B8127C;--rh:#7DAE2C}
+:is(html,.slide)[data-room="3"]{--rd:#FFD028;--ra:#8A1F08;--rc:#A83208;--rk:#FFA75E;--rh:#D96A1F}
+:is(html,.slide)[data-room="4"]{--rd:#07502B;--ra:#FFE45C;--rc:#0A7A3F;--rh:#CFA51E}
+:is(html,.slide)[data-room="5"]{--rd:#45189A;--ra:#A9F7C4;--rc:#6A2BD0;--rh:#4DB07C}
+html[data-layout=ending][data-layout=ending],.slide.L-ending.L-ending{--rk:#FFE27A;--rd:#0B4A2A;--ra:#FFE27A;--rc:#0A7A3F;--rh:#D9A21E}
+#sp{background:linear-gradient(160deg,color-mix(in srgb,var(--rd) 45%,#9BE070),var(--rd))}
+html[data-theme=smartfarm] :is(.card.deck,.tbl,.nums:not(.list,.yrs) .numi,.tline .st,.agenda:not(:has(.ag:nth-child(6))) .ag){--ink:#10261A;--ink2:#2C4437;--mute:#4A6155;--ink-strong:#10261A}
+/* 수직농장은 선반과 불빛이 밝아 글 뒤를 더 진하게 받친다 */
+html[data-theme=smartfarm][data-room="2"]:not([data-layout=ending]) #sp .veil{--a:color-mix(in srgb,var(--rd) 88%,transparent);--b:color-mix(in srgb,var(--rd) 56%,transparent)}
+html[data-theme=smartfarm][data-room="2"][data-layout=section] #sp .veil{background:radial-gradient(56% 50% at 50% 50%,var(--a),var(--b) 60%,transparent),linear-gradient(0deg,var(--a),transparent 24%)}
+/* 마무리: 밝은 밭 위에 글이 놓이므로 아래를 한 번 더 받친다 */
+html[data-theme=smartfarm][data-layout=ending] #sp .veil{--a:color-mix(in srgb,var(--rd) 86%,transparent);--b:color-mix(in srgb,var(--rd) 46%,transparent);background:linear-gradient(0deg,var(--a),color-mix(in srgb,var(--rd) 66%,transparent) 16%,transparent 34%),radial-gradient(74% 78% at 12% 84%,var(--a),var(--b) 66%,transparent),radial-gradient(34% 30% at 8% 10%,var(--a),transparent)}

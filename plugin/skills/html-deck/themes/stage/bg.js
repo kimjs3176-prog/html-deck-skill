@@ -1,4 +1,4 @@
-/* 3D 무대: 장마다 카메라 자리(0~15)로 옮김.
+/* 3D 무대: 세 가지 색 빛이 드는 전시 홀. 장마다 카메라 자리(0~15)로 옮김.
    처음에는 불 꺼진 무대에 조명이 둥글게 열리고, 장은 카메라가 지나가는 방향(앞뒤 깊이)으로 바뀐다 */
 window.DeckBG = {
   init() {
@@ -8,6 +8,7 @@ window.DeckBG = {
   },
   intro(done) {
     if (window.DECK && DECK.intro === false) { done(); return null; }
+    if (window.bg3d && bg3d.wake) bg3d.wake(MO.cam);
     return gsap.timeline()
       .set('#stv', { autoAlpha: 1, '--r': 0 }, 0)
       .to('#stv', { '--r': 14, duration: MO.fast, ease: MO.enter }, .15)
@@ -24,5 +25,5 @@ window.DeckBG = {
     T.to(out, { autoAlpha: 0, scale: dir > 0 ? 1.12 : .92, duration: MO.quick, ease: MO.exit }, 0);
     T.fromTo(inn, { autoAlpha: 0, scale: dir > 0 ? .9 : 1.1 }, { autoAlpha: 1, scale: 1, duration: MO.slow, ease: MO.settle, clearProps: 'transform' }, tin);
   },
-  go(i, N, dir, instant) { if (instant) gsap.set('#stv', { autoAlpha: 0 }); const k = N > 1 ? Math.round(i * 15 / (N - 1)) : 0; if (window.bg3d && bg3d.go) bg3d.go(k); return instant ? 0 : 1.2; },
+  go(i, N, dir, instant) { if (instant) gsap.set('#stv', { autoAlpha: 0 }); const k = N > 1 ? Math.round(i * 15 / (N - 1)) : 0; if (window.bg3d && bg3d.go) bg3d.go(k, instant ? 0 : undefined); return instant ? 0 : 1.2; },
 };

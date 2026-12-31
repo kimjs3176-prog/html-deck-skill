@@ -1,0 +1,96 @@
+:root{--body:#0C0A1E;--bg:#17123A;--ink:#FFFFFF;--ink2:rgba(255,255,255,.94);--mute:rgba(255,255,255,.88);--line:rgba(255,255,255,.26);--line2:rgba(255,255,255,.5);--card:color-mix(in srgb,var(--rd) 90%,#000);--card-line:rgba(255,255,255,.28);--card-shadow:0 34px 60px -30px rgba(10,4,30,.7);--chip:rgba(255,255,255,.16);--on-ac:#1B1130;--dim-bg:none;--dim-op:0;--menu-bg:rgba(20,14,46,.96);--sbar:#221A4A;--photo-shadow:0 40px 90px -30px rgba(10,4,30,.7);--title-font:Pretendard;--title-weight:900;--radius:28px;--ac1:#FFE08A;--ac2:#FFFFFF;--ac3:#FFB8D8;--grad:linear-gradient(90deg,#FFE08A,#FFE08A);--glow:rgba(255,255,255,.12);--glow2:rgba(255,255,255,.45);--ink-strong:#fff;--hv-shadow:rgba(10,4,30,.5);--spot:rgba(255,255,255,.06);--glare:rgba(255,255,255,.3);--sig:#FFE08A;--sig-base:rgba(255,255,255,.35);--up:#FFFFFF;--down:#FFD0D0;--rd:#8E1408;--ra:#FFE08A;--rc:#C62A12;--rh:#D9A21E}
+/* 방마다 색 한 벌: rd 글 뒤를 받치는 진한 색 · ra 밝은 강조 · rc 흰 카드 위의 강조 · rh 강조 판의 두께 */
+:is(html,.slide)[data-room="0"]{--rd:#8E1408;--ra:#FFE08A;--rc:#C62A12;--rh:#D9A21E}
+:is(html,.slide)[data-room="1"]{--rd:#0A1A8C;--ra:#8DF3FF;--rc:#1A3CF5;--rh:#22A9BE}
+:is(html,.slide)[data-room="2"]{--rd:#7A0647;--ra:#FFD966;--rc:#C40F76;--rh:#D79A1C}
+:is(html,.slide)[data-room="3"]{--rd:#FFD21F;--ra:#980A33;--rc:#B3123F;--rk:#FF8A66;--rh:#D9552F}
+html[data-room="3"]:not([data-layout=ending]){--sig-base:rgba(60,30,0,.35)}
+/* 노란 방만 짙은 글씨 */
+.slide[data-room="3"]:not(.L-ending){--ink:#2A1300;--ink-strong:#2A1300;--ink2:#3A1E04;--mute:#4A2A08;--line:rgba(60,30,0,.24);--line2:rgba(60,30,0,.5);--chip:rgba(60,30,0,.1);--on-ac:#fff;--card:#fff;color:var(--ink)}
+:is(html,.slide)[data-room="4"]{--rd:#045236;--ra:#FFE66B;--rc:#067A4C;--rh:#CFA51E}
+:is(html,.slide)[data-room="5"]{--rd:#5A0FA8;--ra:#FFD0EA;--rc:#7D1FD6;--rh:#D9649F}
+html[data-layout=ending][data-layout=ending],.slide.L-ending.L-ending{--rk:#FFE08A;--sig-base:rgba(255,255,255,.35);--rd:#2A1470;--ra:#FFE08A;--rc:#6420E0;--rh:#D9A21E}
+:is(html,.slide):is([data-room],.L-ending){--ac1:var(--ra);--sig:var(--ra);--grad:linear-gradient(90deg,var(--ra),var(--ra));--card:color-mix(in srgb,var(--rd) 90%,#000)}
+#sp{z-index:0;background:linear-gradient(160deg,color-mix(in srgb,var(--rd) 45%,#FF5A8A),var(--rd));transition:background .9s}
+#sp canvas{position:absolute;inset:0;width:100%;height:100%;display:block;transition:opacity .5s,filter .9s,scale .9s}
+/* 인쇄: 장마다 방의 진한 색 바탕 */
+html[data-theme=spaces][data-mode=print] #flow .slide{background:var(--rd)}
+/* 글 뒤만 방의 진한 색으로 받친다. 검게 덮지 않아 색이 탁해지지 않는다 */
+#sp .veil{position:absolute;inset:0;pointer-events:none;--a:color-mix(in srgb,var(--rd) 74%,transparent);--b:color-mix(in srgb,var(--rd) 30%,transparent);background:linear-gradient(180deg,var(--a),var(--b) 24%,transparent 56%),linear-gradient(0deg,var(--b),transparent 26%)}
+html[data-theme=spaces][data-layout=cover] #sp .veil{background:linear-gradient(0deg,var(--a),var(--b) 42%,transparent 72%),radial-gradient(50% 30% at 4% 6%,var(--b),transparent)}
+html[data-theme=spaces]:is([data-layout=section],[data-layout=question],[data-layout=ending],[data-layout=big],[data-layout=quote],[data-layout=statement]) #sp .veil{background:radial-gradient(56% 50% at 50% 50%,var(--a),var(--b) 60%,transparent)}
+html[data-theme=spaces]:is([data-layout=quote],[data-layout=statement]) #sp .veil{background:radial-gradient(62% 56% at 26% 50%,var(--a),var(--b) 62%,transparent)}
+html[data-theme=spaces][data-room="3"]:not([data-layout=ending]) #sp .veil{--a:color-mix(in srgb,var(--rd) 90%,transparent);--b:color-mix(in srgb,var(--rd) 56%,transparent)}
+html[data-theme=spaces][data-layout=ending] #sp .veil{background:radial-gradient(74% 78% at 12% 84%,var(--a),var(--b) 66%,transparent),radial-gradient(34% 30% at 8% 10%,var(--a),transparent)}
+/* 흰 판이 없는 장(인포그래픽·도표·흐름도): 초점을 글에 맞추고 방은 흐려진다 */
+html[data-theme=spaces]:not([data-layout=cover],[data-layout=section],[data-layout=question],[data-layout=ending],[data-layout=big],[data-layout=quote],[data-layout=statement],[data-layout=agenda],[data-layout=cards],[data-layout=steps],[data-layout=compare],[data-layout=stats],[data-layout=table],[data-layout=plan],[data-layout=org]) #sp canvas{filter:blur(9px);scale:1.03}
+html[data-theme=spaces]:not([data-layout=cover],[data-layout=section],[data-layout=question],[data-layout=ending],[data-layout=big],[data-layout=quote],[data-layout=statement],[data-layout=agenda],[data-layout=cards],[data-layout=steps],[data-layout=compare],[data-layout=stats],[data-layout=table],[data-layout=plan],[data-layout=org]) #sp .veil{background:linear-gradient(180deg,color-mix(in srgb,var(--rd) 84%,transparent),color-mix(in srgb,var(--rd) 64%,transparent) 40%,color-mix(in srgb,var(--rd) 70%,transparent))}
+html[data-theme=spaces][data-hover=full] #bgwrap{scale:none!important;translate:none!important}
+html[data-theme=spaces][data-mode=present] #stage{cursor:grab}
+html[data-theme=spaces].sp-drag #stage,html[data-theme=spaces].sp-drag #stage *{cursor:grabbing!important;user-select:none}
+html[data-theme=spaces] .kicker{font-weight:800;letter-spacing:.01em;color:var(--ra)}
+html[data-theme=spaces] .title{letter-spacing:-.045em}
+html[data-theme=spaces] .title.xl{letter-spacing:-.06em}
+html[data-theme=spaces] .hl{background:none;color:var(--ac1);-webkit-text-fill-color:var(--ac1)}
+html[data-theme=spaces] .L-section .no{background:none;color:var(--ra);-webkit-text-fill-color:var(--ra);font-size:190px;font-weight:900;letter-spacing:-.06em;line-height:.9}
+html[data-theme=spaces] .L-section .title{font-size:124px}
+html[data-theme=spaces] #bar{background:transparent}
+html[data-theme=spaces] .sbar{color:#fff}
+/* 방 색의 그림자로 글을 띄운다(어느 방에서나 읽히게) */
+html[data-theme=spaces]:is([data-layout=cover],[data-layout=section],[data-layout=ending],[data-layout=question],[data-layout=statement],[data-layout=quote],[data-layout=big]) .slide :is(.title,.lead,.kicker,.who,.no,blockquote,cite,.big){text-shadow:0 2px 3px color-mix(in srgb,var(--rd) 55%,transparent),0 1px 12px color-mix(in srgb,var(--rd) 45%,transparent)}
+/* 흰 판: 이 안의 글은 짙은 먹색, 강조는 방 색 */
+html[data-theme=spaces] :is(.card.deck,.tbl,.nums:not(.list,.yrs) .numi,.tline .st,.agenda:not(:has(.ag:nth-child(6))) .ag){--ink:#1B1130;--ink2:#3A3050;--mute:#5A5070;--ink-strong:#1B1130;--line:rgba(27,17,48,.14);--line2:rgba(27,17,48,.3);--card:#fff;--card-line:transparent;--chip:rgba(27,17,48,.07);--ac1:var(--rc);--ac2:var(--rc);--ac3:var(--rc);--grad:linear-gradient(90deg,var(--rc),var(--rc));--on-ac:#fff;--up:#067A4C;--down:#C62A12;color:var(--ink)}
+html[data-theme=spaces] .card.deck{background:#fff;border:0}
+html[data-theme=spaces] .card.deck.hot{background:var(--rk,var(--ra))}
+html[data-theme=spaces] :is(.card.deck,.tline .st).hot{--mute:#3A3050;--ac1:#1B1130;--ac2:#1B1130;--grad:linear-gradient(90deg,#1B1130,#1B1130);--on-ac:#fff}
+html[data-theme=spaces] .tbl .th .td{background:var(--rc);color:#fff}
+
+/* ---------- 입체 짜임: 판은 두께와 기울기를 갖고, 글은 똑바로 서서 그 앞에 뜬다 ----------
+   기울이는 것은 판(::before)뿐이라 글은 어디서나 반듯하고, 고칠 수 있는 PPTX 로도 같은 자리에 옮겨진다.
+   묶음 전체는 커서를 따라 조금 돌아 방의 시차와 한 공간처럼 보인다(커서가 없으면 0도). */
+html[data-theme=spaces]{--slab:#fff}
+html[data-theme=spaces] .slide{--edge:color-mix(in srgb,var(--rc) 24%,#fff);--deep:0 2px 0 var(--edge),0 4px 0 var(--edge),0 6px 0 var(--edge),0 8px 0 var(--edge),0 10px 0 var(--edge),0 12px 0 var(--edge),0 44px 54px -20px color-mix(in srgb,var(--rd) 80%,transparent)}
+html[data-theme=spaces][data-mode=present] .slide>.bd{perspective:1700px}
+html[data-theme=spaces][data-hover=full][data-mode=present] .slide.on>.bd>:is(.cards,.compare,.nums,.agenda,.tline){transform:rotateY(calc(var(--px,0)*-5deg)) rotateX(calc(var(--py,0)*3.4deg));transition:transform 1.1s cubic-bezier(.2,.8,.2,1)}
+html[data-theme=spaces] :is(.cards:not(.n6),.compare) .card.deck{background:none;border-color:transparent;box-shadow:none;overflow:visible;backdrop-filter:none;z-index:1}
+html[data-theme=spaces] :is(.cards:not(.n6),.compare) .card.deck::before,html[data-theme=spaces] .nums:not(.list,.yrs) .numi::before,html[data-theme=spaces] .tline .st::before{content:"";position:absolute;z-index:-1;left:-6px;right:-6px;top:-6px;bottom:-6px;width:auto;height:auto;margin:0;border-radius:26px;background:var(--slab);border:0;box-shadow:var(--deep);transform:perspective(1300px) rotateY(var(--ry,0deg));transition:border-color .35s}
+html[data-theme=spaces] .cards.n3 .card.deck:nth-child(1),html[data-theme=spaces] .nums:not(.list,.yrs):has(>:nth-child(3):last-child) .numi:nth-child(1){--ry:13deg}
+html[data-theme=spaces] .cards.n3 .card.deck:nth-child(3),html[data-theme=spaces] .nums:not(.list,.yrs):has(>:nth-child(3):last-child) .numi:nth-child(3){--ry:-13deg}
+html[data-theme=spaces] .cards.n2 .card.deck:nth-child(1),html[data-theme=spaces] .nums:not(.list,.yrs):has(>:nth-child(2):last-child) .numi:nth-child(1){--ry:9deg}
+html[data-theme=spaces] .cards.n2 .card.deck:nth-child(2),html[data-theme=spaces] .nums:not(.list,.yrs):has(>:nth-child(2):last-child) .numi:nth-child(2){--ry:-9deg}
+html[data-theme=spaces] .cards:is(.n4,.n5) .card.deck:nth-child(1),html[data-theme=spaces] .nums:not(.list,.yrs):has(>:nth-child(4):last-child) .numi:nth-child(1){--ry:12deg}
+html[data-theme=spaces] .cards:is(.n4,.n5) .card.deck:nth-child(2),html[data-theme=spaces] .nums:not(.list,.yrs):has(>:nth-child(4):last-child) .numi:nth-child(2){--ry:5deg}
+html[data-theme=spaces] .cards.n4 .card.deck:nth-child(3),html[data-theme=spaces] .cards.n5 .card.deck:nth-child(4),html[data-theme=spaces] .nums:not(.list,.yrs):has(>:nth-child(4):last-child) .numi:nth-child(3){--ry:-5deg}
+html[data-theme=spaces] .cards.n4 .card.deck:nth-child(4),html[data-theme=spaces] .cards.n5 .card.deck:nth-child(5),html[data-theme=spaces] .nums:not(.list,.yrs):has(>:nth-child(4):last-child) .numi:nth-child(4){--ry:-12deg}
+/* 가운데는 앞으로, 양 끝은 물러나 반원으로 둘러선다 */
+html[data-theme=spaces] :is(.cards.n3,.nums:not(.list,.yrs):has(>:nth-child(3):last-child))>:nth-child(2){top:-18px}
+html[data-theme=spaces] :is(.cards.n3,.nums:not(.list,.yrs):has(>:nth-child(3):last-child))>:is(:nth-child(1),:nth-child(3)){top:14px}
+html[data-theme=spaces] .nums:not(.list,.yrs) .numi{position:relative;z-index:1;text-align:center;border:0;padding:46px 24px 44px}
+html[data-theme=spaces] :is(.cards:not(.n6),.compare) .card.deck.hot::before,html[data-theme=spaces] .tline .st.hot::before{background:var(--rk,var(--ra));--edge:var(--rh)}
+html[data-theme=spaces] :is(.cards:not(.n6),.compare) .card.deck.hv-on::before,html[data-theme=spaces] .numi.hv-on::before,html[data-theme=spaces] .tline .st.hv-on::before{box-shadow:0 0 0 5px var(--ra),var(--deep)}
+html[data-theme=spaces] :is(.cards:not(.n6),.compare) .card.deck.hv-on{box-shadow:none;border-color:transparent}
+/* 숫자·단원 번호: 두께가 있는 글자 */
+html[data-theme=spaces] :is(.numi .v,.L-section .no,.L-big .big){text-shadow:none}
+/* 비교: 펼친 책처럼 마주 보고, 바뀐 쪽이 앞으로 나온다 */
+html[data-theme=spaces] .compare .before{--ry:15deg;scale:.95}
+html[data-theme=spaces] .compare .after{--ry:-15deg;scale:1.03}
+html[data-theme=spaces] .compare .card.deck.before{padding:48px 84px 52px 60px}
+html[data-theme=spaces] .compare .card.deck.after{padding:48px 60px 52px 92px}
+html[data-theme=spaces] .cards.n3 .card.deck:nth-child(3){padding-left:60px}
+/* 목차: 방으로 오르는 계단 */
+html[data-theme=spaces] .agenda:not(:has(.ag:nth-child(6))){display:flex;flex-direction:column;gap:30px;border:0}
+html[data-theme=spaces] .agenda:not(:has(.ag:nth-child(6))) .ag{border:0;border-radius:22px;background:var(--slab);box-shadow:var(--deep);padding:24px 40px;width:1180px;margin-left:calc((var(--i) - 1)*110px)}
+html[data-theme=spaces] .agenda .ag.hv-on{box-shadow:0 0 0 5px var(--ra),var(--deep)}
+.agenda>.ag:nth-child(1){--i:1}.agenda>.ag:nth-child(2){--i:2}.agenda>.ag:nth-child(3){--i:3}.agenda>.ag:nth-child(4){--i:4}.agenda>.ag:nth-child(5){--i:5}
+/* 단계: 오르는 계단. 선은 동그라미에서 동그라미까지만 이어지고, 판은 길 아래에 띄워 판을 가로지르지 않는다 */
+@supports (transform:skewY(atan2(1px,1px))){
+html[data-theme=spaces] .tline{--rise:52px;container-type:inline-size;margin-top:0;padding:calc((var(--n) - 1)*var(--rise)/2) 0 calc((var(--n) - 1)*var(--rise)/2)}
+html[data-theme=spaces] .tline svg.rail{top:calc((var(--n) - 1)*var(--rise)/2 + 23px);clip-path:inset(-30px calc(50%/var(--n)));transform:skewY(calc(-1*atan2(var(--rise),(100cqw + 30px)/var(--n))))}
+html[data-theme=spaces] .tline .st{top:calc(((var(--n) + 1)/2 - var(--i))*var(--rise));padding:122px 20px 0;z-index:1}
+html[data-theme=spaces] .tline .st::before{top:86px;bottom:calc((var(--i) - 1)*var(--rise)*-1 - 40px);left:0;right:0;border-radius:22px}
+html[data-theme=spaces] .tline .st:nth-child(2){--i:1}html[data-theme=spaces] .tline .st:nth-child(3){--i:2}html[data-theme=spaces] .tline .st:nth-child(4){--i:3}html[data-theme=spaces] .tline .st:nth-child(5){--i:4}html[data-theme=spaces] .tline .st:nth-child(6){--i:5}html[data-theme=spaces] .tline .st:nth-child(7){--i:6}html[data-theme=spaces] .tline .st:nth-child(8){--i:7}
+}
+/* 동그라미와 화살표: 방의 강조색 단추 */
+html[data-theme=spaces] .tline .dot{background:#fff;box-shadow:0 0 0 7px var(--rd),0 0 0 11px #fff,0 14px 22px color-mix(in srgb,var(--rd) 70%,transparent)}
+html[data-theme=spaces] .tline .st.hot .dot{background:var(--ra);box-shadow:0 0 0 7px var(--rd),0 0 0 12px var(--ra),0 14px 22px color-mix(in srgb,var(--rd) 70%,transparent)}
+html[data-theme=spaces] .L-compare .compare .arrow svg{border-radius:50%;background:var(--rd);border:4px solid var(--ra);color:var(--ra);stroke:var(--ra);box-shadow:0 16px 26px color-mix(in srgb,var(--rd) 70%,transparent)}
