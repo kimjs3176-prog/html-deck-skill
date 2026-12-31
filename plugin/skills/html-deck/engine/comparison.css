@@ -52,6 +52,10 @@ html[data-theme=route] {
   --cmp-panel: #fff; --cmp-head: var(--chip); --cmp-base: #8c988d; --cmp-line: rgba(20,38,26,.16);
   --cmp-radius: 22px; --cmp-bar: 14px; --cmp-border: 3px;
 }
+html[data-theme=paper] {
+  --cmp-panel: #fffdf8; --cmp-head: var(--chip); --cmp-base: #a39c92; --cmp-line: rgba(31,40,64,.14);
+  --cmp-radius: 14px; --cmp-bar: 12px; --cmp-shadow: var(--card-shadow);
+}
 html[data-theme=breeze] {
   --cmp-panel: #fff; --cmp-head: var(--soft); --cmp-base: #a5b0bb;
   --cmp-radius: 32px; --cmp-bar: 12px; --cmp-shadow: var(--card-shadow);

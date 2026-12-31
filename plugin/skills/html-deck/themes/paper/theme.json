@@ -1,0 +1,12 @@
+{
+ "label": "종이 조형",
+ "dark": 0,
+ "cover": {"layout": "side", "motion": "lines", "fixed": true},
+ "hover": "light",
+ "motion": {"tempo": 1.05, "enter": "power3.out"},
+ "three": true,
+ "data": ["assets.js"],
+ "js": ["world.bundle.js"],
+ "canvas": "<div id=\"pp\" class=\"bg-layer\"><canvas id=\"pp3d\" width=\"1920\" height=\"1080\"></canvas><i class=\"sheet\"></i></div>",
+ "desc": "파스텔 색종이를 겹겹이 오려 세운 풍경입니다. 장을 넘기면 카메라가 들판에서 마을, 바다로 옆으로 따라가고 종이 사이의 부드러운 그늘이 깊이를 만듭니다. 밝은 종이 바탕에 짙은 남색 글씨라 읽기 쉽고 인쇄에도 맞습니다. 교육·정책·공공 안내, 지역·마을 사업, 어린이·청소년 대상 발표에 맞습니다."
+}
