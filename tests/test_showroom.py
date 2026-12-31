@@ -38,16 +38,21 @@ def test_room_mesh_is_whole_and_small():
     assert q['l'].startswith('data:image/webp')
 
 
-def test_camera_and_ball_stay_inside_the_room():
+def test_every_slide_gets_its_own_shot_and_the_show_fills_up():
+    import math
     w = read(T, 'world.src.js'); g = lambda k: float(re.search(r'\b' + k + r' = ([\d.]+)', w).group(1))
-    q = assets()['room']; first, gap, count, side = g('FIRST'), g('GAP'), int(g('COUNT')), g('SIDE')
-    src = read(TOP, 'tools', 'showroom', 'room.py'); m = re.search(r'N, FIRST, GAP, PH, PW = (\d+), ([\d.]+), ([\d.]+), ([\d.]+), ([\d.]+)', src)
-    assert (count, first, gap) == (int(m.group(1)), float(m.group(2)), float(m.group(3)))      # 블렌더와 three.js 가 같은 받침대 자리를 쓴다
-    half = (g('BACK') + 4) * 0.2679 * 16 / 9      # 가장 물러선 자리에서 뒷벽에 보이는 폭의 반
-    assert q['lo'][0] < first - side - half and first + gap * (count - 1) - side + half < q['hi'][0]
+    q = assets()['room']; src = read(TOP, 'tools', 'showroom', 'room.py'); m = re.search(r'N, FIRST, GAP, PH, PW = (\d+), ([\d.]+), ([\d.]+), ([\d.]+), ([\d.]+)', src)
+    assert (int(g('COUNT')), g('FIRST'), g('GAP')) == (int(m.group(1)), float(m.group(2)), float(m.group(3)))      # 블렌더와 three.js 가 같은 받침대 자리를 쓴다
+    shots = re.findall(r'\{ a: (-?[\d.]+), r: ([\d.]+), y: ([\d.]+)', w[w.index('const SHOTS'):w.index('LAST =')])
+    assert len(shots) >= 8
+    for a, r, y in shots:      # 카메라는 방 안에 있다(내용 장은 1.1배 물러선다): 앞벽·천장·양 끝 벽 안쪽
+        a, r, y = float(a), float(r), float(y)
+        assert 1 < r * 1.1 * math.cos(math.radians(a)) < q['hi'][2] - .4 and .8 < y < q['hi'][1] - .8 and q['lo'][0] < g('FIRST') + r * math.sin(math.radians(a))
+    for (a, r, y), (b, p, z) in zip(shots, shots[1:] + shots[:1]):      # 이웃한 장의 구도는 눈에 띄게 다르다
+        assert abs(float(a) - float(b)) >= 20 or abs(float(r) - float(p)) >= 4 or abs(float(y) - float(z)) >= 2, (a, r, y, b, p, z)
+    assert 'vA' in w and 'discard' in w and 'g: k + 1' in w      # 작품이 차례로 솟고, 솟기 전에는 보이지 않는다
     assert g('BZ') - g('BR') > float(m.group(5)) / 2 + .2      # 공은 받침대 앞 바닥을 굴러간다(받침대에 닿지 않게)
-    assert g('EYE') < g('HIGH') and g('DIST') < g('BACK')      # 넓은 장은 가까이, 내용 장은 물러서서
-    assert len(re.findall(r"'#[0-9A-F]{6}'", w[w.index('ART = ['):w.index('].map', w.index('ART = ['))])) == count      # 공이 물드는 색도 조형물 수만큼
+    assert len(re.findall(r"'#[0-9A-F]{6}'", w[w.index('ART = ['):w.index('].map', w.index('ART = ['))])) == int(g('COUNT'))      # 공이 물드는 색도 조형물 수만큼
 
 
 def test_text_stays_readable_in_the_room():
@@ -55,7 +60,7 @@ def test_text_stays_readable_in_the_room():
     con = lambda a, b: (max(lum(a), lum(b)) + .05) / (min(lum(a), lum(b)) + .05)
     for k in ('ink', 'ink2', 'mute', 'ac1', 'ac2', 'ac3'):
         assert con(tok[k], tok['bg']) >= 4.5, (k, con(tok[k], tok['bg']))
-    assert '#sr .sheet' in css and 'data-layout=cover' in css      # 글 뒤에 옅은 막
+    assert '.sheet' not in css and '--dim-bg:linear-gradient' in css      # 화면을 덮는 막 대신 엔진의 옅은 받침
     src = read(TOP, 'tools', 'showroom', 'room.py'); room = re.findall(r"hexc\('(#[0-9A-Fa-f]{6})'\)", src[src.index('WALL, FLOOR'):src.index('ART = ')]); panel = re.findall(r"'(#[0-9A-Fa-f]{6})'", src[src.index('PANEL = '):src.index('bpy.ops.wm')])
     assert len(room) == 5 and len(panel) == 8 and all(lum(h) > .65 for h in room + panel)      # 벽·바닥·벽판은 모두 옅은 색: 짙은 글씨와 같은 계열이 되지 않게
 

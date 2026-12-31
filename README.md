@@ -155,8 +155,8 @@ $ python3 scripts/draft.py examples/draft-sample.md --outline
 <tr><td><b>terrain</b> 산과 호수 · 어두움 · 3D<br><sub>실사 느낌의 폭포와 호수, 산허리를 감도는 구름. 장마다 카메라가 날아가고 하루가 새벽에서 밤으로 흐름. 커서에 물결·숲·새떼·판이 반응. 채워 쓰는 원고는 <code>examples/terrain.yaml</code></sub><br><img src="docs/previews/sample-terrain.jpg"></td>
 <td><b>spaces</b> 색의 방 · 선명한 색 · 3D 공간 이동<br><sub>색이 다른 방 여섯 개가 아치문으로 이어진 집. 장을 넘기면 카메라가 문을 지나 옆방으로 천천히 들어가고, 표지는 하늘에서 천장으로 내려오며 시작. 물결치는 수영장, 쏟아져 쌓이는 공, 나선 계단이 커서에 반응. 신제품·브랜드·청년·문화·행사. 채워 쓰는 원고는 <code>examples/spaces.yaml</code></sub><br><img src="docs/previews/spaces-spaces.jpg"></td></tr>
 <tr><td><b>smartfarm</b> 스마트팜 · 선명한 색 · 3D 공간 이동<br><sub>토마토 유리온실, 수경재배실, 불빛 가득한 수직농장, 수확물이 쏟아지는 선별장, 드론이 나는 과수원, 새싹이 자라는 관제실을 문으로 지나감. 잎은 바람에 흔들리고 커서가 지나가면 비켜남. 스마트농업·농식품 기술·기술이전·청년농. 채워 쓰는 원고는 <code>examples/smartfarm.yaml</code></sub><br><img src="docs/previews/smartfarm-smartfarm.jpg"></td>
-<td><b>paper</b> 종이 조형 · 밝음 · 3D<br><sub>파스텔 색종이를 겹겹이 오려 세운 풍경. 장을 넘기면 카메라가 들판에서 마을, 바다로 옆으로 따라가고 종이 사이의 부드러운 그늘이 깊이를 만듦(블렌더로 구운 빛). 교육·정책 안내·지역 사업</sub><br><img src="docs/previews/paper.jpg"></td></tr>
-<tr><td><b>showroom</b> 쇼룸 · 밝음 · 3D<br><sub>밝은 전시실의 긴 벽을 따라 받침대 여덟 개와 색 조형물. 장을 넘기면 카메라가 옆으로 걸어가 다음 조형물 앞에 서고 밝은 빛이 따라옴(블렌더로 구운 빛). 제품·서비스 소개·포트폴리오·성과 전시</sub><br><img src="docs/previews/showroom.jpg"></td>
+<td><b>paper</b> 종이 조형 · 밝음 · 3D<br><sub>파스텔 색종이를 겹겹이 오려 세운 풍경(들판·마을·바다). 장마다 보는 각도와 거리가 달라 종이의 깊이가 드러나고, 장이 나아갈수록 앞쪽 풍경이 솟아오르며 빛이 아침에서 저녁으로 바뀜(블렌더로 구운 그늘). 교육·문화·지역·ESG·따뜻한 이야기</sub><br><img src="docs/previews/paper.jpg"></td></tr>
+<tr><td><b>showroom</b> 쇼룸 · 밝음 · 3D<br><sub>밝은 전시실에 작품이 하나씩 놓여 감. 장이 나아갈수록 받침대 여덟 개에 색 조형물이 솟고 조명이 켜지며, 마지막 장에 전시실 전체가 보임. 장마다 카메라 구도가 다르고 공이 굴러 다음 받침대로 감(블렌더로 구운 빛). 제품·서비스 소개·포트폴리오·성과 전시</sub><br><img src="docs/previews/showroom.jpg"></td>
 <td><b>city</b> 미니어처 도시 · 어두움 · 3D<br><sub>해 질 녘의 작은 도시. 발표가 나아갈수록 동네 여덟 곳이 하나씩 땅에서 솟고 창과 가로등에 불이 켜지며, 마지막 장에 불 켜진 도시 전체가 보임. 장마다 카메라 구도가 다름(비스듬히·위에서·큰길을 따라·가까이). 로드맵·단계별 추진·성장 이야기</sub><br><img src="docs/previews/city.jpg"></td></tr>
 </table>
 
