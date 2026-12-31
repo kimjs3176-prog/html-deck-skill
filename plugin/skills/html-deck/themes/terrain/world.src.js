@@ -39,7 +39,7 @@ import { unzlibSync } from 'three/examples/jsm/libs/fflate.module.js';
   const pic = (src, o) => { const t = new Texture(), im = new Image(); left++; t.wrapS = t.wrapT = RepeatWrapping; t.minFilter = LinearMipmapLinearFilter; t.anisotropy = 8; Object.assign(t, o);
     im.onload = () => { t.image = im; t.needsUpdate = true; if (!--left) { cv.style.opacity = 1; if (window.deckHold) again(); } }; im.src = src; return t; };
   cv.style.cssText += ';opacity:0;transition:opacity .5s';
-  const SKY = AS.sky.map(s => pic(s.img, { wrapT: ClampToEdgeWrapping })), nT = pic(AS.nor, { wrapS: ClampToEdgeWrapping, wrapT: ClampToEdgeWrapping, flipY: false }), rock = pic(AS.rock), turf = pic(AS.grass), snowT = pic(AS.snow), firA = pic(AS.fir_a, { wrapS: ClampToEdgeWrapping, wrapT: ClampToEdgeWrapping, premultiplyAlpha: false }), firN = pic(AS.fir_n, { wrapS: ClampToEdgeWrapping, wrapT: ClampToEdgeWrapping });
+  const SKY = AS.sky.map(s => pic(s.img, { wrapT: ClampToEdgeWrapping })), nT = pic(AS.nor, { wrapS: ClampToEdgeWrapping, wrapT: ClampToEdgeWrapping, flipY: false }), horT = pic(AS.hor, { wrapS: ClampToEdgeWrapping, wrapT: ClampToEdgeWrapping, flipY: false, minFilter: LinearFilter }), rock = pic(AS.rock), turf = pic(AS.grass), snowT = pic(AS.snow), firA = pic(AS.fir_a, { wrapS: ClampToEdgeWrapping, wrapT: ClampToEdgeWrapping, premultiplyAlpha: false }), firN = pic(AS.fir_n, { wrapS: ClampToEdgeWrapping, wrapT: ClampToEdgeWrapping });
   /* 구름 결: 이음매 없는 3D 잡음 (R 큰 뭉치, G 잔 뭉치) */
   const n3 = (() => {
     const n = 48, d = new Uint8Array(n * n * n * 4), cell = c => { const p = new Float32Array(c * c * c * 3).map(rnd); return (x, y, z) => { x *= c; y *= c; z *= c; const X = Math.floor(x), Y = Math.floor(y), Z = Math.floor(z); let m = 9;
@@ -74,7 +74,7 @@ import { unzlibSync } from 'three/examples/jsm/libs/fflate.module.js';
   const U = {
     uT: { value: 0 }, uTs: { value: 0 }, uZen: { value: C(0) }, uHor: { value: C(0) }, uSunC: { value: C(0) }, uSun: { value: new Vector3(0, 1, 0) }, uAmb: { value: C(0) }, uExp: { value: 1 },
     uMist: { value: 0 }, uStar: { value: 0 }, uCloud: { value: 0 }, uH: { value: hT }, uPtr: { value: new Vector3(0, -99, 0) }, uGust: { value: 0 }, uSoft: { value: 0 },
-    uSkA: { value: SKY[0] }, uSkB: { value: SKY[0] }, uSkM: { value: 0 }, uPA: { value: new Vector3() }, uPB: { value: new Vector3() }, uN3: { value: n3 },
+    uSkA: { value: SKY[0] }, uSkB: { value: SKY[0] }, uSkM: { value: 0 }, uPA: { value: new Vector3() }, uPB: { value: new Vector3() }, uN3: { value: n3 }, uHz: { value: horT }, uAz: { value: 0 },
   };
   function light(p) {
     let k = 0; while (k < DAY.length - 2 && p > DAY[k + 1][0]) k++;
@@ -82,6 +82,7 @@ import { unzlibSync } from 'three/examples/jsm/libs/fflate.module.js';
     U.uZen.value.copy(a[1]).lerp(b[1], f); U.uHor.value.copy(a[2]).lerp(b[2], f); U.uSunC.value.copy(a[3]).lerp(b[3], f).multiplyScalar(m(4)); U.uAmb.value.copy(a[7]).lerp(b[7], f);
     const az = m(5) * Math.PI / 180, el = m(6) * Math.PI / 180;
     U.uSun.value.set(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el));
+    U.uAz.value = clamp((m(5) + 90) / 14.4, 0, 15);
     U.uMist.value = m(8); U.uStar.value = m(9); U.uCloud.value = m(10); U.uExp.value = m(13);
     U.uSkA.value = SKY[a[11]]; U.uSkB.value = SKY[b[11]]; U.uSkM.value = f;
     U.uPA.value.set(AS.sky[a[11]].u, a[5] * Math.PI / 180, a[12]); U.uPB.value.set(AS.sky[b[11]].u, b[5] * Math.PI / 180, b[12]);
@@ -89,13 +90,14 @@ import { unzlibSync } from 'three/examples/jsm/libs/fflate.module.js';
 
   const COMMON = `
     precision highp float; precision highp sampler3D;
-    uniform float uT, uTs, uMist, uStar, uCloud, uGust, uSoft, uSkM; uniform vec3 uZen, uHor, uSunC, uSun, uAmb, uPtr, uPA, uPB; uniform sampler2D uH, uSkA, uSkB; uniform sampler3D uN3;
+    uniform float uT, uTs, uMist, uStar, uCloud, uGust, uSoft, uSkM; uniform vec3 uZen, uHor, uSunC, uSun, uAmb, uPtr, uPA, uPB; uniform float uAz; uniform sampler2D uH, uHz, uSkA, uSkB; uniform sampler3D uN3;
     float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
     float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(hash(i), hash(i+vec2(1,0)), f.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), f.x), f.y); }
     float fb(vec2 p){ float s = 0., a = .5; for(int i=0;i<4;i++){ s += a*vn(p); p = p*2.03 + 17.; a *= .5; } return s; }
     float hAt(vec2 w){ return textureLod(uH, ((w / ${SZ}. + .5) * ${SG}. + .5) / ${G}., 0.).r; }
-    /* 산그늘: 해 쪽으로 걸어가며 더 높은 땅이 있는지 */
-    float shade(vec3 w){ float s = 1., t = 3.; for(int i=0;i<18;i++){ vec3 q = w + uSun * t; float d = q.y + .8 - hAt(q.xz); s = min(s, .5 + d / (t * .13)); t *= 1.3; } return clamp(s, 0., 1.); }
+    /* 산그늘: 미리 잰 산마루 높이각(해가 지나는 방위 16곳, tools/terrain/light.cpp)과 해 높이를 견줌 */
+    float hz1(vec2 u, float k){ return textureLod(uHz, (vec2(mod(k, 4.), floor(k * .25 + .001)) + clamp(u, .002, .998)) * .25, 0.).r * 1.2; }
+    float shade(vec3 w){ vec2 u = w.xz / ${SZ}. + .5; float k = floor(uAz), e = mix(hz1(u, k), hz1(u, min(k + 1., 15.)), uAz - k) - max(w.y - hAt(w.xz) - .5, 0.) * .022, s = asin(uSun.y); return smoothstep(e - .012, e + .035, s); }
     /* 흘러가는 구름 그림자 */
     float cs(vec3 w){ vec2 p = w.xz + uSun.xz / max(uSun.y, .25) * (95. - w.y); return 1. - .62 * uCloud * 1.6 * smoothstep(.42, .62, texture(uN3, vec3(p * .0021 + vec2(uTs * .0035, 0.), .3)).r); }
     vec3 sk1(sampler2D t, vec3 d, vec3 P, float lod){ float az = atan(d.x, -d.z); vec2 uv = vec2(P.x + (az - P.y) / 6.28318, 1. - (90. - degrees(asin(clamp(d.y, -.02, 1.)))) / 91.4); vec3 c = pow(textureLod(t, uv, lod).rgb, vec3(2.2)); return -log(1. - min(c, .985)) * P.z; }
@@ -128,10 +130,10 @@ import { unzlibSync } from 'three/examples/jsm/libs/fflate.module.js';
   for (let k = 0; k < G * G; k++) lp.set([(k % G) * CELL - SZ / 2, hs[k], Math.floor(k / G) * CELL - SZ / 2], k * 3);
   const lpA = new BufferAttribute(lp, 3), geoOf = st => { const g = new BufferGeometry(); g.setAttribute('position', lpA); g.setIndex(grid(st)); return g; }, fine = geoOf(1), rough = geoOf(4);
   const land = new Mesh(fine, mat(
-    `varying vec3 vW; varying float vS; void main(){ vW = position; vS = shade(position); gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }`,
+    `varying vec3 vW; varying float vS; void main(){ vW = position; vS = 1.; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }`,
     `uniform float uClip; uniform sampler2D uNor, uRock, uTurf, uSnow; varying vec3 vW; varying float vS; ${TRI} void main(){
       if (uClip > .5 && vW.y < -.05) discard;
-      vec3 nm = texture2D(uNor, vW.xz / ${SZ}. + .5).xyz; vec2 nx = nm.xy * 2. - 1.; vec3 N0 = normalize(vec3(nx.x, sqrt(max(1. - dot(nx, nx), .02)), nx.y)); float ao = nm.z, up = N0.y, dist = length(vW - cameraPosition);
+      vec3 nm = texture2D(uNor, vW.xz / ${SZ}. + .5).xyz; vec2 nx = nm.xy * 2. - 1.; vec3 N0 = normalize(vec3(nx.x, sqrt(max(1. - dot(nx, nx), .02)), nx.y)); float ao = nm.z * 1.1, up = N0.y, dist = length(vW - cameraPosition);
       float n1 = fb(vW.xz * .035), n2 = vn(vW.xz * .5 + vW.y * .3), near = smoothstep(150., 20., dist);
       vec3 w = pow(abs(N0), vec3(5.)); w /= w.x + w.y + w.z;
       vec3 r1 = tri(uRock, vW * .026, w), r2 = tri(uRock, vW * .11 + .37, w), t1 = texture2D(uTurf, vW.xz * .05).xyz, t2 = texture2D(uTurf, vW.xz * .23).xyz, s1 = texture2D(uSnow, vW.xz * .04).xyz;
@@ -145,10 +147,10 @@ import { unzlibSync } from 'three/examples/jsm/libs/fflate.module.js';
       float sh = smoothstep(2.4, .3, vW.y + (n2 - .5) * 1.6); c = mix(c, mix(vec3(.20, .17, .13), vec3(.38, .34, .28), lR) * (.55 + .45 * smoothstep(.1, 1.2, vW.y)), sh);
       c = mix(c, vec3(.80, .85, .92) * (.86 + .18 * s1.z), kS); dn = mix(dn, dS, kS);
       vec3 N = normalize(N0 + vec3(dn.x, 0., dn.y) * (1. - w.y * .3) + vec3(0., (dn.x + dn.y) * .35 * (1. - w.y), 0.));
-      float dif = max(dot(N, uSun), 0.) * vS * cs(vW);
+      float sun = shade(vW), dif = max(dot(N, uSun), 0.) * sun * cs(vW);
       vec3 V = normalize(cameraPosition - vW), Hf = normalize(V + uSun);
-      vec3 col = c * (uSunC * dif * .62 + uAmb * ao * (.32 + .34 * N.y) + uSunC * .035 * ao * (1. - N.y * .5));
-      col += uSunC * kS * pow(max(dot(N, Hf), 0.), 40.) * .10 * vS + c * uSunC * kS * .05 * vS;
+      vec3 col = c * (uSunC * dif * .62 + uAmb * ao * (.50 + .40 * N.y) + uSunC * .075 * ao * (1. - N.y * .5));
+      col += uSunC * kS * pow(max(dot(N, Hf), 0.), 40.) * .10 * sun + c * uSunC * kS * .05 * sun;
       gl_FragColor = vec4(fogged(col, vW), 1.); }`, { u: { uClip: { value: 0 }, uNor: { value: nT }, uRock: { value: rock }, uTurf: { value: turf }, uSnow: { value: snowT } } }));
   land.frustumCulled = false; scene.add(land);
   const uClip = land.material.uniforms.uClip;

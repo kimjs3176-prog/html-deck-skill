@@ -1,7 +1,7 @@
 """산과 호수(3D)의 소재를 굽는다 → themes/terrain/assets.js (모두 데이터 URI, 인터넷 불필요)
    python3 bake.py 작업폴더      작업폴더: h.f32(erode.c) · ph/src(CC0 소재) · fir_a.png fir_n.png(fir.html)
    소재는 모두 Poly Haven(CC0). 목록은 README.md"""
-import base64, io, json, sys, zlib
+import base64, io, json, subprocess, sys, zlib
 import numpy as np
 from PIL import Image
 from scipy.ndimage import gaussian_filter, map_coordinates, zoom
@@ -50,9 +50,11 @@ q = np.round((low + 20) * 100).astype('u2'); dl = np.diff(q, axis=1, prepend=0).
 hz = base64.b64encode(zlib.compress(np.r_[(dl & 255).astype('u1').ravel(), (dl >> 8).astype('u1').ravel()].tobytes(), 9)).decode(); print('높이', len(hz) // 1024, 'KB', low.max())
 # 결(법선 xz) + 가려짐(움푹한 곳)
 H2 = zoom(h, 2, order=3); H2 += (gaussian_filter(rng.standard_normal(H2.shape), 1.3) * 1.1) * zoom(smooth(.4, 1.1, slope) * smooth(20, 60, h), 2, order=1); gy, gx = np.gradient(H2, SZ / N / 2); n = np.dstack([-gx, np.ones_like(gx), -gy]); n /= np.linalg.norm(n, axis=2, keepdims=True)
-ao = np.clip(1 - sum(np.clip(gaussian_filter(H2, r) - H2, 0, None) / (r * .55) for r in (4, 10, 26, 60)) * .55, .15, 1)
+H2.astype('f4').tofile(S + '/h2.f32'); subprocess.run([S + '/light', S], check=True)      # 하늘빛·산그늘은 C++ 로 계산(light.cpp)
+ao = np.clip(zoom(np.fromfile(S + '/sky.f32', 'f4').reshape(1024, 1024), 2, order=1), 0, 1.05) ** 1.2
+ao = np.clip(ao * np.clip(1 - sum(np.clip(gaussian_filter(H2, r) - H2, 0, None) / (r * .55) for r in (4, 10, 26)) * .55, .2, 1) / 1.1, 0, 1)      # 바위 틈의 잔 그늘
 nm = Image.fromarray((np.dstack([n[..., 0] * .5 + .5, n[..., 2] * .5 + .5, ao]) * 255).clip(0, 255).astype('u1')).resize((1536, 1536), Image.LANCZOS)
-A = {'h': hz, 'river': np.round(wat, 2).tolist(), 'falls': [round(F1, 2), round(F2, 2)], 'nor': uri(nm, quality=80)}
+A = {'h': hz, 'river': np.round(wat, 2).tolist(), 'falls': [round(F1, 2), round(F2, 2)], 'nor': uri(nm, quality=80), 'hor': uri(Image.fromarray(np.fromfile(S + '/hor.u8', 'u1').reshape(2048, 2048)), quality=55)}
 def hdr(p):
     f = open(p, 'rb').read(); i = f.index(b'\n\n') + 2; j = f.index(b'\n', i); H, W = int(f[i:j].split()[1]), int(f[i:j].split()[3]); b = np.frombuffer(f, 'u1')[j + 1:]; o = np.zeros((H, 4, W), 'u1'); k = 0
     for y in range(H):
