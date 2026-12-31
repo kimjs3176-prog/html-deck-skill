@@ -1,0 +1,12 @@
+{
+ "label": "쇼룸",
+ "dark": 0,
+ "cover": {"layout": "side", "motion": "lines", "fixed": true},
+ "hover": "light",
+ "motion": {"tempo": 1.0, "enter": "power3.out"},
+ "three": true,
+ "data": ["assets.js"],
+ "js": ["world.bundle.js"],
+ "canvas": "<div id=\"sr\" class=\"bg-layer\"><canvas id=\"sr3d\" width=\"1920\" height=\"1080\"></canvas><i class=\"sheet\"></i></div>",
+ "desc": "밝은 전시실입니다. 긴 벽을 따라 받침대 여덟 개가 서 있고 그 위에 색 조형물이 하나씩 놓여 있어, 장을 넘기면 카메라가 옆으로 걸어가 다음 조형물 앞에 섭니다. 흰 벽에 검은 글씨라 읽기 쉽고 인쇄에도 맞습니다. 제품·서비스 소개, 포트폴리오, 성과 전시, 브랜드 발표에 맞습니다."
+}
