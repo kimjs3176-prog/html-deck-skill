@@ -19,7 +19,7 @@
 6. **three.js**: `scripts/build_three.js`의 `APPS`에 `themes/<이름>/world`를 더하고 `bash scripts/build_three.sh`.
 7. **방 여섯 개짜리를 하나 더 만들 때**: 연장(`tools/spaces/kit.py`)과 엔진(`engine/rooms3d.js`)을 그대로 쓰고 방의 모양·색·소품만 새로 짓는다. 본보기는 smartfarm. 식물처럼 많고 흔들리는 것은 모형 하나를 블렌더에서 만들어(`tools/smartfarm/plants.py`) 자리표만 싣고 화면에서 여러 번 심는다. 굽기 때는 같은 자리에 세워 그림자만 남긴다.
 8. `tools/<이름>/README.md`에 돌리는 차례와 받아 쓴 소재의 출처·이용 조건을 적는다. 남의 작품에서 모양·그림을 가져오지 않는다(CC0만).
-9. **구운 소재를 푸는 코드는 나눠 쓴다**: 16비트 꼭짓점과 빛 그림을 푸는 일은 `engine/baked3d.js`(`bakedGeometry` · `picture`)가 한다. stage와 paper가 함께 쓴다.
+9. **구운 소재를 푸는 코드는 나눠 쓴다**: 16비트 꼭짓점과 빛 그림을 푸는 일은 `engine/baked3d.js`(`bakedGeometry` · `picture`)가 한다. stage·paper·showroom이 함께 쓴다.
 
 ### 납작한 종이를 겹칠 때(paper)
 얇은 판을 겹쳐 세운 장면은 실시간 그림자 없이 구운 그늘만으로 깊이가 난다(`tools/paper/relief.py`). 두 가지를 지킨다. ① 두께를 준 뒤 **옆면·뒷면의 펼친 자리를 구석 한 점으로 모은다**. 앞면과 같은 자리에 구워지면 앞면이 얼룩진다. ② 판이 모두 한 평면이라 위치·방향으로는 경계를 못 가리니 **잡티는 좁게만 고른다**(넓게 고르면 가려진 어두운 자리가 번져 나온다). 밝은 테마에서는 그늘 없이 빛을 받는 면이 1이 되게 맞춰 담아 종이 색이 탁해지지 않게 한다.

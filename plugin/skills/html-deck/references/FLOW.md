@@ -29,7 +29,7 @@
 - **한 화면에서 끝날 말은 장을 나누지 않는다.** 같은 그림 위에 한 줄씩 더해지는 이야기는 한 장의 단계 등장으로 쓴다(`steps: auto`가 차례로 보여 준다). 장을 나누는 것은 보는 자리가 달라질 때뿐이다.
 - **구분 장을 정류장으로 쓴다.** 부가 둘 이상이면 `section`으로 나눈다. 테마가 구분 장마다 공간의 새 구역으로 옮겨 간다.
 - **처음과 끝을 잇는다.** `ending`은 표지의 짜임을 이어받는다. 표지에서 연 질문을 마무리에서 닫는다.
-- **테마는 이어지는 공간이 있는 것을 먼저 고른다.** 화면 발표라면 카메라가 한 공간을 지나가는 테마(stage · paper · spaces · smartfarm · terrain · tree · field · zoom · voyage · route)를 먼저 본다. 인쇄·문서 공유가 목적이면 `classic`·`briefing`처럼 차분한 테마를 쓰되, 위의 고리는 그대로 둔다.
+- **테마는 이어지는 공간이 있는 것을 먼저 고른다.** 화면 발표라면 카메라가 한 공간을 지나가는 테마(stage · paper · showroom · spaces · smartfarm · terrain · tree · field · zoom · voyage · route)를 먼저 본다. 인쇄·문서 공유가 목적이면 `classic`·`briefing`처럼 차분한 테마를 쓰되, 위의 고리는 그대로 둔다.
 - **끄지 않는다.** `link: false`·`intro: false`·`cursor: off`는 사용자가 달라고 할 때만 쓴다.
 
 ## 4. 테마를 만들 때
