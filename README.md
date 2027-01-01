@@ -125,7 +125,7 @@ $ python3 scripts/draft.py examples/draft-sample.md --outline
 - `screen`: 화면 그림 위에 누를 곳 번호, 옆에 순서(이용 방법 안내)
 - `callouts`: 시제품·장비 사진의 부분마다 번호, 같은 번호로 풀이
 
-## 3. 테마 28종
+## 3. 테마 29종
 
 같은 예시 원고(`examples/showcase.yaml`, `examples/sample.yaml`)를 테마만 바꿔 만들었습니다.
 
@@ -158,6 +158,8 @@ $ python3 scripts/draft.py examples/draft-sample.md --outline
 <td><b>paper</b> 종이 조형 · 밝음 · 3D<br><sub>파스텔 색종이를 겹겹이 오려 세운 풍경(들판·마을·바다). 장마다 보는 각도와 거리가 달라 종이의 깊이가 드러나고, 장이 나아갈수록 앞쪽 풍경이 솟아오르며 빛이 아침에서 저녁으로 바뀜(블렌더로 구운 그늘). 교육·문화·지역·ESG·따뜻한 이야기</sub><br><img src="docs/previews/paper.jpg"></td></tr>
 <tr><td><b>showroom</b> 쇼룸 · 밝음 · 3D<br><sub>밝은 전시실에 작품이 하나씩 놓여 감. 장이 나아갈수록 받침대 여덟 개에 색 조형물이 솟고 조명이 켜지며, 마지막 장에 전시실 전체가 보임. 장마다 카메라 구도가 다르고 공이 굴러 다음 받침대로 감(블렌더로 구운 빛). 제품·서비스 소개·포트폴리오·성과 전시</sub><br><img src="docs/previews/showroom.jpg"></td>
 <td><b>city</b> 미니어처 도시 · 어두움 · 3D<br><sub>해 질 녘의 작은 도시. 발표가 나아갈수록 동네 여덟 곳이 하나씩 땅에서 솟고 창과 가로등에 불이 켜지며, 마지막 장에 불 켜진 도시 전체가 보임. 장마다 카메라 구도가 다름(비스듬히·위에서·큰길을 따라·가까이). 로드맵·단계별 추진·성장 이야기</sub><br><img src="docs/previews/city.jpg"></td></tr>
+<tr><td><b>ink</b> 먹과 물 · 밝음 · 3D<br><sub>한지 위의 수묵 산수. 발표가 나아갈수록 먼 산부터 한 겹씩 먹이 번져 그려지고 나룻배와 새가 나타나며, 마지막 장에 붉은 해가 뜸. 장마다 카메라 구도가 다르고 내용 장은 여백을 넓게 씀(C++로 만든 종이·먹 결). 전통·문화·인문·기관 연혁·비전 선포</sub><br><img src="docs/previews/ink.jpg"></td>
+<td></td></tr>
 </table>
 
 ### 모든 테마에 공통
@@ -171,7 +173,7 @@ $ python3 scripts/draft.py examples/draft-sample.md --outline
 | 여러 해 실적판 `stats` + `years` | 지표 2~6개를 칸마다 지금 값과 연도별 막대로. 초안의 `지표 × 연도` 표는 저절로 이 장이 됨 |
 | 글자 앞에 선 사람·제품 `front:` | 배경을 지운 PNG를 큰 제목 앞에 겹침 |
 | 오프닝·구분·마무리의 한 줄 | 오프닝은 선이 먼저 그어지고 표지 글이 뒤따름. 구분 장은 지나온 부가 점으로 남음. 마지막 장은 선이 끝까지 찬 뒤 제목 밑으로 모여 닫힘 |
-| 테마다운 오프닝과 장 바꿈 | 28개 테마 모두 저마다의 오프닝·장 바꿈·등장을 갖춤 (editorial은 종이 넘기기, stage는 조명과 카메라, tree는 나무 타고 오르기 …). 오프닝은 `intro: false`로 끔 |
+| 테마다운 오프닝과 장 바꿈 | 29개 테마 모두 저마다의 오프닝·장 바꿈·등장을 갖춤 (editorial은 종이 넘기기, stage는 조명과 카메라, tree는 나무 타고 오르기 …). 오프닝은 `intro: false`로 끔 |
 | 뜻이 있는 움직임 | 갈래길·단계·순환·해부도는 빛 한 점이 길을 따라 달리고, 계단은 솟아올라 깃발이 펼쳐지고, 화면의 번호는 내려꽂히며 물결을 남김 |
 | 앞 장과 이어지는 글 | 목차 항목 → 구분 장 제목, 숫자 → 다음 장 큰 숫자처럼 같은 글이 이어지면 사라지지 않고 새 자리로 옮겨 감. 자동 (`link: false`로 끔) |
 | 마우스 오버 `light` | 올린 항목이 떠오르고 나머지는 물러남 · `more:` 풀이 말풍선 · 표·목차·막대 줄 강조 · 차트 값 풀이 (classic · briefing · editorial · zoom) |
@@ -285,7 +287,7 @@ slides:
 | Anime.js | SVG 선 그리기 |
 | Lottie | 움직이는 그림 |
 | ECharts · D3 | 차트 · 관계도 |
-| Three.js | stage·tree·field·terrain·spaces·smartfarm·paper·showroom·city 3D 배경, 기관 소개 3D 건물 |
+| Three.js | stage·tree·field·terrain·spaces·smartfarm·paper·showroom·city·ink 3D 배경, 기관 소개 3D 건물 |
 | Tailwind + DaisyUI | 스타일 원본 |
 
 발표자료 HTML에는 그 발표에 실제로 쓰인 것만 들어갑니다. 버전과 라이선스는 [NOTICE.md](NOTICE.md)에 있습니다.

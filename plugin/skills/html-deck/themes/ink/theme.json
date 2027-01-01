@@ -1,0 +1,23 @@
+{
+ "label": "먹과 물",
+ "dark": 0,
+ "cover": {
+  "layout": "side",
+  "motion": "lines",
+  "fixed": true
+ },
+ "hover": "light",
+ "motion": {
+  "tempo": 1.05,
+  "enter": "power3.out"
+ },
+ "data": [
+  "assets.js"
+ ],
+ "js": [
+  "world.bundle.js"
+ ],
+ "canvas": "<div id=\"ik\" class=\"bg-layer\"><canvas id=\"ik3d\" width=\"1920\" height=\"1080\"></canvas></div>",
+ "desc": "한지 위의 수묵 산수입니다. 발표가 나아갈수록 먼 산부터 한 겹씩 먹이 번져 그려지고 나룻배와 새가 나타나며, 마지막 장에 붉은 해가 떠 그림이 완성됩니다. 장마다 보는 각도·거리가 달라 겹친 산이 어긋나 보이고, 내용 장에서는 올려다봐 여백을 넓히고 먹을 옅게 합니다. 종이빛 바탕에 먹빛 글씨, 인주빛 강조. 전통·문화·인문·기관 연혁·비전 선포·차분한 보고에 맞습니다.",
+ "three": true
+}

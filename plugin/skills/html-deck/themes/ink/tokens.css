@@ -1,0 +1,10 @@
+:root{--body:#DDD6C6;--bg:#F1ECE0;--ink:#17181C;--ink2:#33353C;--mute:#555860;--line:rgba(23,24,28,.14);--line2:rgba(23,24,28,.34);--card:rgba(250,247,240,.86);--card-line:rgba(23,24,28,.16);--card-shadow:0 1px 0 rgba(255,255,255,.8) inset,0 10px 24px -14px rgba(40,36,28,.3);--chip:#E7E0D0;--on-ac:#fff;--dim-bg:none;--dim-op:0;--menu-bg:rgba(250,247,240,.97);--sbar:#FAF7F0;--photo-shadow:0 2px 2px rgba(74,58,30,.12),0 26px 40px -22px rgba(74,58,30,.45);--title-font:Pretendard;--title-weight:800;--radius:4px;--ac1:#A8261C;--ac2:#2B3F73;--ac3:#2F5D4E;--grad:linear-gradient(100deg,#A8261C,#C2402C);--glow:rgba(168,38,28,.09);--glow2:rgba(168,38,28,.28);--ink-strong:#17181C;--hero-radius:4px;--hv-shadow:rgba(74,58,30,.32);--spot:rgba(168,38,28,.05);--glare:rgba(255,255,255,.5);--sig:#A8261C;--sig-base:rgba(23,24,28,.18);--up:#2F5D4E;--down:#A8261C}
+#ik{z-index:0;overflow:hidden;background:#F1ECE0}
+#ik canvas{position:absolute;inset:0;width:1920px;height:1080px;display:block}
+/* 표지·마무리: 글이 놓이는 왼쪽만 종이빛으로 받친다(산은 오른쪽에 짙게). 글이 가운데 놓이는 구분·질문 장은 가운데를 둥글게 */
+html[data-theme=ink] :is(.L-cover,.L-ending){background:linear-gradient(90deg,rgba(241,236,224,.9),rgba(241,236,224,.78) 40%,rgba(241,236,224,0) 68%)}
+html[data-theme=ink] :is(.L-section,.L-question){background:radial-gradient(60% 46% at 50% 54%,rgba(241,236,224,.9),rgba(241,236,224,.72) 60%,rgba(241,236,224,0))}
+html[data-theme=ink] .card{border-radius:var(--radius)}
+/* 표지·마무리의 둥근 표식은 낙관처럼 오른쪽 위에 작게 */
+html[data-theme=ink] :is(.L-cover[data-cover=side],.L-ending:not([data-end]),.L-ending[data-end=side]) .orb{right:130px;top:96px;margin-top:0;width:190px;height:190px;background:rgba(241,236,224,.9);border-radius:50%}
+html[data-theme=ink] :is(.L-cover[data-cover=side],.L-ending:not([data-end]),.L-ending[data-end=side]) .orb b{font-size:56px}
