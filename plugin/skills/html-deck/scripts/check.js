@@ -196,6 +196,7 @@ const url = q => pathToFileURL(file).href + q;
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const errs = [], newPage = async () => {
     const q = await b.newPage({ viewport: { width: 1920, height: 1080 } });
+    q.setDefaultNavigationTimeout(240000); q.setDefaultTimeout(120000);      /* 그래픽카드가 없는 PC 에서는 3D 테마 한 장을 여는 데 30초가 넘기도 한다 */
     q.on('pageerror', e => errs.push(e.message)); q.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
     return q;
   };
