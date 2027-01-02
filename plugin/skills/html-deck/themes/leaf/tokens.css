@@ -1,0 +1,17 @@
+:root{--tip:rgba(4,30,20,.92);--body:#021009;--bg:#052015;--ink:#F5FFF3;--ink2:#D3EBD3;--mute:#A3C8AC;--line:rgba(200,255,205,.16);--line2:rgba(200,255,205,.32);--card:rgba(8,48,32,.62);--card-line:rgba(190,255,200,.24);--card-shadow:0 34px 70px -34px rgba(1,14,8,.9),inset 0 1px 0 rgba(255,255,255,.1);--chip:rgba(190,255,200,.1);--on-ac:#052015;--dim-bg:linear-gradient(90deg,rgba(3,24,15,.84),rgba(3,24,15,.6) 52%,rgba(3,24,15,.16));--dim-op:.9;--menu-bg:rgba(9,7,22,.93);--sbar:#fff;--photo-shadow:0 40px 80px -30px rgba(1,14,8,.9);--title-font:Pretendard;--title-weight:800;--radius:26px;--ac1:#A8F060;--ac2:#6FE8E0;--ac3:#FFD66B;--grad:linear-gradient(100deg,#A8F060,#6FE8C8);--glow:rgba(168,240,96,.12);--glow2:rgba(168,240,96,.45)}
+#lf{z-index:0;overflow:hidden;background:radial-gradient(80% 70% at 70% 55%,#2E8A4E 0%,#0A3A24 50%,#021009 100%)}
+#lf canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+/* 글이 놓이는 왼쪽만 어둡게 받친다 */
+#lf .veil{position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(3,24,15,.62),rgba(3,24,15,.3) 40%,transparent 62%);opacity:0;transition:opacity .9s}
+html[data-theme=leaf]:is([data-layout=cover],[data-layout=ending]) #lf .veil{opacity:1}
+html[data-theme=leaf]:is([data-layout=section],[data-layout=question]) #lf .veil{opacity:1;background:linear-gradient(0deg,rgba(3,24,15,.86),rgba(3,24,15,.5) 16%,transparent 34%),radial-gradient(70% 60% at 50% 50%,rgba(3,24,15,.62),rgba(3,24,15,.3) 60%,transparent)}
+html[data-theme=leaf]:is([data-layout=big],[data-layout=quote],[data-layout=statement]){--dim-bg:radial-gradient(85% 75% at 42% 50%,rgba(3,24,15,.66),rgba(3,24,15,.3))}
+/* 카메라가 스스로 움직이므로 CSS 시차는 끈다 */
+html[data-theme=leaf][data-hover=full] #bgwrap{scale:none!important;translate:none!important}
+html.lf-move[data-theme=leaf] #dim{opacity:.2!important;transition:opacity .45s}
+html[data-theme=leaf]:is([data-layout=cover],[data-layout=section],[data-layout=ending],[data-layout=question]) :is(.title,.lead,.kicker,.who){text-shadow:0 2px 28px rgba(1,16,9,.6)}
+html[data-theme=leaf] .hl{background:none;color:var(--ac1);-webkit-text-fill-color:var(--ac1)}
+html[data-theme=leaf] .card.deck{backdrop-filter:blur(14px) saturate(1.2)}
+html[data-theme=leaf].lite .card.deck{background:rgba(8,48,32,.86);backdrop-filter:none}
+html[data-theme=leaf] .L-section .no{background:none;color:var(--ac1);-webkit-text-fill-color:var(--ac1)}
+html[data-theme=leaf] #bar{background:transparent}

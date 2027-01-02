@@ -1,6 +1,6 @@
 /* build_three.sh 가 부르는 묶음 스크립트 */
 const fs = require('fs'), esbuild = require('esbuild'), path = require('path');
-const APPS = { 'themes/stage/world': 1, 'themes/tree/tree-world': 1, 'themes/field/world': 1, 'themes/terrain/world': 1, 'themes/spaces/world': 1, 'themes/smartfarm/world': 1, 'themes/paper/world': 1, 'themes/showroom/world': 1, 'themes/city/world': 1, 'themes/ink/world': 1, 'engine/org3d': 1 };
+const APPS = { 'themes/stage/world': 1, 'themes/tree/tree-world': 1, 'themes/field/world': 1, 'themes/terrain/world': 1, 'themes/spaces/world': 1, 'themes/smartfarm/world': 1, 'themes/paper/world': 1, 'themes/showroom/world': 1, 'themes/city/world': 1, 'themes/ink/world': 1, 'themes/deep/world': 1, 'themes/cave/world': 1, 'themes/clockwork/world': 1, 'themes/leaf/world': 1, 'themes/meadow/world': 1, 'themes/voyage/world': 1, 'engine/org3d': 1 };
 const dir = path.resolve(path.dirname(require.resolve('three')), '..'), ver = JSON.parse(fs.readFileSync(path.join(dir, 'package.json'))).version;
 if (ver !== '0.170.0') { console.error(`three ${ver} — 0.170.0 이 필요합니다(판이 다르면 빛과 그림자가 달라짐)`); process.exit(1); }
 const names = new Set();

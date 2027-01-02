@@ -1,0 +1,15 @@
+{
+ "label": "수정 동굴 (3D)",
+ "dark": 1,
+ "cover": {
+  "layout": "side",
+  "motion": "focus"
+ },
+ "hover": "full",
+ "three": true,
+ "js": [
+  "world.bundle.js"
+ ],
+ "canvas": "<div id=\"cv\" class=\"bg-layer\"><canvas id=\"cv3d\" width=\"1920\" height=\"1080\"></canvas><i class=\"veil\"></i></div>",
+ "desc": "등불 단 작은 배를 따라 지하의 강을 나아갑니다. 지나는 곳마다 자수정·에메랄드·호박·장미·사파이어 빛 수정이 차례로 켜져 물에 비치고, 마지막 장의 큰 방에서 모두 함께 빛납니다. 커서가 닿은 수정과 빛 알갱이가 밝아집니다. 신기술 공개, 비전 선포, 잠재력과 발굴을 말하는 발표에 맞습니다."
+}

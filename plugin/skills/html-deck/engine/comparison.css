@@ -64,6 +64,10 @@ html[data-theme=showroom] {
   --cmp-panel: #fffdf8; --cmp-head: var(--chip); --cmp-base: #a39c92; --cmp-line: rgba(31,40,64,.14);
   --cmp-radius: 14px; --cmp-bar: 12px; --cmp-shadow: var(--card-shadow);
 }
+html[data-theme=meadow] {
+  --cmp-panel: #fffdf8; --cmp-head: var(--chip); --cmp-base: #a39c92; --cmp-line: rgba(31,40,64,.14);
+  --cmp-radius: 14px; --cmp-bar: 12px; --cmp-shadow: var(--card-shadow);
+}
 html[data-theme=breeze] {
   --cmp-panel: #fff; --cmp-head: var(--soft); --cmp-base: #a5b0bb;
   --cmp-radius: 32px; --cmp-bar: 12px; --cmp-shadow: var(--card-shadow);
@@ -102,6 +106,22 @@ html[data-theme=spaces] {
 }
 html[data-theme=terrain] {
   --cmp-panel: #0f2033; --cmp-head: #1d3349; --cmp-base: #7d95aa;
+  --cmp-radius: 18px; --cmp-bar: 12px;
+}
+html[data-theme=deep] {
+  --cmp-panel: #0f2033; --cmp-head: #1d3349; --cmp-base: #7d95aa;
+  --cmp-radius: 18px; --cmp-bar: 12px;
+}
+html[data-theme=cave] {
+  --cmp-panel: #1a1533; --cmp-head: #2d2552; --cmp-base: #9a93b8;
+  --cmp-radius: 18px; --cmp-bar: 12px;
+}
+html[data-theme=clockwork] {
+  --cmp-panel: #24170e; --cmp-head: #3d2817; --cmp-base: #b09a80;
+  --cmp-radius: 10px; --cmp-bar: 12px;
+}
+html[data-theme=leaf] {
+  --cmp-panel: #0c2c1e; --cmp-head: #174632; --cmp-base: #8fb49d;
   --cmp-radius: 18px; --cmp-bar: 12px;
 }
 html[data-theme=tree] {

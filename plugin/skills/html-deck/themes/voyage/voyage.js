@@ -42,6 +42,7 @@
         float z = -(p.x * up.x + p.y * up.y) / up.z; vec3 w = vec3(p, z); float a = ring(length(w)) * .86; if (a > 0. && (r > 1. || z > 0.)) {
           float b = dot(w, l), m = length(w - l * b), sh = b < 0. ? smoothstep(.96, 1.03, m) : 1.; vec3 c = mix(uC, vec3(1., .96, .9), .55) * (.10 + .95 * sh) * (.75 + .4 * vn(vec2(length(w) * 60., 1.))); o = vec4(min(c, 1.) * a, a) + o * (1. - a); } }
       gl_FragColor = o; }`;
+  window.VOYAGE_FS = FS;      // 3D 장면(world.src.js)도 같은 행성을 그린다
   let G = null, spin = 0;
   function engine() {
     if (G) return G;
@@ -81,7 +82,7 @@
     requestAnimationFrame(turn);
     if (now - last < 48) return;
     const dt = Math.min(.1, (now - last) / 1000); last = now;
-    if (document.hidden || window.deckHold || window.deckSkip || window.deckQ || moving) return;
+    if (document.hidden || window.deckHold || window.deckSkip || window.deckQ || moving || (pz && pz.classList.contains('sky') && !document.documentElement.classList.contains('pz-over'))) return;
     spin += dt * .0022;
     for (const o of LIST) { const r = o.cv.getBoundingClientRect(); if (r.right < 0 || r.bottom < 0 || r.left > innerWidth || r.top > innerHeight || r.width < 60) continue;
       const t = performance.now(); draw(o); G.gl.readPixels(0, 0, 1, 1, G.gl.RGBA, G.gl.UNSIGNED_BYTE, new Uint8Array(4)); if (performance.now() - t > 30) slowN++; else slowN = Math.max(0, slowN - .2); if (slowN > 3) return; }
@@ -102,8 +103,10 @@
       const w = document.getElementById('world');
       const sun = document.createElement('i'); sun.className = 'core'; w.prepend(sun);
       if (AS) { const m = document.createElement('i'); m.style.backgroundImage = `url(${AS.galaxy})`; sun.append(m); sun.classList.add('real'); }
+      /* 3D 장면에 여정을 알려 준다: 단원(항성계) 수와, 장마다 몇 번째 항성계의 몇 번째 자리인지 */
+      if (window.voyageWorld) { const n = F.reduce((m, f) => Math.max(m, f.g ? f.g.no : 0), 0), seen = {}; const at = F.map((f, i) => { const q = f.s.dataset.layout === 'ending' ? n + 1 : f.g ? f.g.no : 0; seen[q] = (seen[q] === undefined ? -1 : seen[q]) + 1; return { q, j: seen[q] }; }); voyageWorld.plan(n, i => at[i] || at[0]); }
       if (!RM) requestAnimationFrame(turn);
-      pz = $('#pz'); ship = $('#ship'); layers = Array.from(document.querySelectorAll('#pz .stars'));
+      pz = $('#pz'); if (window.voyageWorld) pz.classList.add('sky'); ship = $('#ship'); layers = Array.from(document.querySelectorAll('#pz .stars'));
     },
     frame(cam) {
       if (!layers.length) return;

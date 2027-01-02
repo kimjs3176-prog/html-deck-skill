@@ -1,0 +1,18 @@
+{
+ "label": "잎 속의 세계 (3D)",
+ "dark": 1,
+ "cover": {
+  "layout": "side",
+  "motion": "focus"
+ },
+ "hover": "full",
+ "three": true,
+ "data": [
+  "assets.js"
+ ],
+ "js": [
+  "world.bundle.js"
+ ],
+ "canvas": "<div id=\"lf\" class=\"bg-layer\"><canvas id=\"lf3d\" width=\"1920\" height=\"1080\"></canvas><i class=\"veil\"></i></div>",
+ "desc": "햇빛 한 알을 따라 점점 더 작은 세계로 들어갑니다. 이슬 맺힌 잎 위에서 숨구멍을 지나 둥근 세포 사이로, 물이 흐르는 잎맥과 세포 속을 거쳐 마지막 장에서 빛이 에너지로 바뀌는 엽록체 안에 닿습니다. 커서가 닿은 곳이 밝아집니다. 농업, 바이오, 종자, 식품, 환경을 말하는 발표에 맞습니다."
+}

@@ -125,7 +125,7 @@ $ python3 scripts/draft.py examples/draft-sample.md --outline
 - `screen`: 화면 그림 위에 누를 곳 번호, 옆에 순서(이용 방법 안내)
 - `callouts`: 시제품·장비 사진의 부분마다 번호, 같은 번호로 풀이
 
-## 3. 테마 29종
+## 3. 테마 34종
 
 같은 예시 원고(`examples/showcase.yaml`, `examples/sample.yaml`)를 테마만 바꿔 만들었습니다.
 
@@ -144,7 +144,7 @@ $ python3 scripts/draft.py examples/draft-sample.md --outline
 <td><b>basic</b> 파티클 · 어두움<br><sub>PixiJS 빛 입자와 오로라. 입자가 커서를 피하고 별자리 선으로 이어짐. 3D 없이 가벼움</sub><br><img src="docs/previews/basic.jpg"></td></tr>
 <tr><td><b>field</b> 3D 데이터 들판 · 어두움<br><sub>숲빛 들판에 기둥이 물결치고 씨앗이 떠오름. 장마다 카메라가 들판 위를 돌고, 표지는 들판에서 떠오르며 시작. 기관 소개(org) 장의 3D 건물과 잘 어울림. AI·데이터·디지털 전환</sub><br><img src="docs/previews/showcase-field.jpg"></td>
 <td><b>orbit</b> 다크 그라디언트 · 어두움<br><sub>검정 위 보라·파랑 그라디언트, 도는 빛 고리로 열리는 표지, 위쪽 장 이동 막대, 큰 유령 번호의 구분 장. 기관·사업 소개, 행사 발표</sub><br><img src="docs/previews/sample-orbit.jpg"></td></tr>
-<tr><td><b>voyage</b> 행성 항해 · 어두움<br><sub>줌 캔버스의 우주판. 묶음마다 행성이 되고, 배가 항로를 따라 행성 사이를 항해, 먼 이동은 워프. O 키로 성계 전체 보기</sub><br><img src="docs/previews/sample-voyage.jpg"></td>
+<tr><td><b>voyage</b> 행성 항해 · 어두움 · 3D<br><sub>단원마다 항성계 하나. 우주선이 앞장서고, 단원이 바뀌면 별빛이 늘어난 통로로 항성간 이동. 항성계마다 구도가 다르고, 마지막 장의 밤하늘에 북두칠성이 크게 이어짐. O 키로 여정 전체 지도</sub><br><img src="docs/previews/voyage.jpg"></td>
 <td><b>treelite</b> 가벼운 한 그루 · 어두움<br><sub>tree의 가벼운 판(SVG). 장마다 가지와 잎이 늘어남. 그래픽카드 없는 노트북에서도 부드러움</sub><br><img src="docs/previews/sample-treelite.jpg"></td></tr>
 <tr><td><b>breeze</b> 맑은 유리 · 밝음<br><sub>흰 바탕에 번지는 연둣빛·하늘빛, 반투명한 단원 메뉴 막대, 둥근 흰 카드. 표지는 겹친 문서와 물방울, 마무리는 어두운 숲빛. 서비스·제도 소개, 신청 안내</sub><br><img src="docs/previews/showcase-breeze.jpg"></td>
 <td><b>motion</b> 카메라 워크 · 어두움<br><sub>먹빛 바탕의 모션그래픽형. 조리개가 열리는 표지, 장마다 다가가고 물러나는 카메라, 색 띠가 쓸고 가는 구분 장, 선이 터지는 큰 숫자. 행사 오프닝, 성과·홍보 발표. 채워 쓰는 원고는 <code>examples/motion.yaml</code></sub><br><img src="docs/previews/motion-motion.jpg"></td></tr>
@@ -158,8 +158,12 @@ $ python3 scripts/draft.py examples/draft-sample.md --outline
 <td><b>paper</b> 종이 조형 · 밝음 · 3D<br><sub>파스텔 색종이를 겹겹이 오려 세운 풍경(들판·마을·바다). 장마다 보는 각도와 거리가 달라 종이의 깊이가 드러나고, 장이 나아갈수록 앞쪽 풍경이 솟아오르며 빛이 아침에서 저녁으로 바뀜(블렌더로 구운 그늘). 교육·문화·지역·ESG·따뜻한 이야기</sub><br><img src="docs/previews/paper.jpg"></td></tr>
 <tr><td><b>showroom</b> 쇼룸 · 밝음 · 3D<br><sub>밝은 전시실에 작품이 하나씩 놓여 감. 장이 나아갈수록 받침대 여덟 개에 색 조형물이 솟고 조명이 켜지며, 마지막 장에 전시실 전체가 보임. 장마다 카메라 구도가 다르고 공이 굴러 다음 받침대로 감(블렌더로 구운 빛). 제품·서비스 소개·포트폴리오·성과 전시</sub><br><img src="docs/previews/showroom.jpg"></td>
 <td><b>city</b> 미니어처 도시 · 어두움 · 3D<br><sub>해 질 녘의 작은 도시. 발표가 나아갈수록 동네 여덟 곳이 하나씩 땅에서 솟고 창과 가로등에 불이 켜지며, 마지막 장에 불 켜진 도시 전체가 보임. 장마다 카메라 구도가 다름(비스듬히·위에서·큰길을 따라·가까이). 로드맵·단계별 추진·성장 이야기</sub><br><img src="docs/previews/city.jpg"></td></tr>
-<tr><td><b>ink</b> 먹과 물 · 밝음 · 3D<br><sub>한지 위의 수묵 산수. 발표가 나아갈수록 먼 산부터 한 겹씩 먹이 번져 그려지고 나룻배와 새가 나타나며, 마지막 장에 붉은 해가 뜸. 장마다 카메라 구도가 다르고 내용 장은 여백을 넓게 씀(C++로 만든 종이·먹 결). 전통·문화·인문·기관 연혁·비전 선포</sub><br><img src="docs/previews/ink.jpg"></td>
-<td></td></tr>
+<tr><td><b>ink</b> 먹과 물 · 밝음 · 3D<br><sub>한지 위의 수묵 산수. 먹 한 방울이 번지며 열림. 겹마다 다른 산줄기 사이로 구름이 흐르고 시냇가에 노송·정자·학. 나아갈수록 산이 한 겹씩 그려지고, 마지막 장에 붉은 해가 뜸. 장마다 카메라 구도가 다르고 내용 장은 여백을 넓게 씀(C++로 만든 종이·먹 결). 전통·문화·인문·기관 연혁·비전 선포</sub><br><img src="docs/previews/ink.jpg"></td>
+<td><b>deep</b> 심해 탐험 · 어두움 · 3D<br><sub>작은 잠수정과 함께 바닷속으로 내려감. 햇살 드는 산호초에서 고래가 지나는 어스름과 해파리 떼를 지나, 마지막 장에 스스로 빛나는 심해 정원에 닿음. 커서를 움직이면 물고기 떼가 비켜 감(C++로 만든 물빛·산호 결). 해양·수산·환경·탐사·연구</sub><br><img src="docs/previews/deep.jpg"></td></tr>
+<tr><td><b>cave</b> 수정 동굴 · 어두움 · 3D<br><sub>등불 단 작은 배를 따라 지하의 강을 나아감. 자수정·에메랄드·호박·장미·사파이어 빛 수정이 차례로 켜져 물에 비치고, 마지막 장의 큰 방에 물에서 솟은 수정 왕관이 빛남. 신기술 공개·비전 선포·잠재력과 발굴</sub><br><img src="docs/previews/cave.jpg"></td>
+<td><b>clockwork</b> 태엽 기계 · 어두움 · 3D<br><sub>황동 톱니와 증기로 움직이는 스팀펑크 기계 속. 빛나는 유리구슬이 레일을 타고 앞장서고, 닿는 곳마다 보일러·피스톤·구슬 나선·진공관·추가 깨어나 마지막 장에 커다란 시계가 켜짐. 기술사업화·제조·공정·혁신 과정</sub><br><img src="docs/previews/clockwork.jpg"></td></tr>
+<tr><td><b>leaf</b> 잎 속의 세계 · 어두움 · 3D<br><sub>이슬 맺힌 잎 위에서 기공을 지나 세포 숲, 물관, 세포 속, 엽록체까지 들어가는 접사 여행. 실제 잎 스캔과 얕은 초점, 물방울 굴절로 사진처럼 보임. 햇살 한 알이 앞장섬. 생명공학·바이오·종자·식물·탄소중립·연구개발</sub><br><img src="docs/previews/leaf.jpg"></td>
+<td><b>meadow</b> 바람의 들판 · 밝음 · 3D<br><sub>바람 한 줄기를 따라 걷는 파스텔빛 들길. 물결치는 풀밭에서 징검다리, 돌 아치 유적, 꽃나무 숲을 지나 마지막 장에서 구름바다 위에 뜬 섬이 보이는 벼랑에 닿음. 아침에서 노을로 바뀌고 커서가 지나는 자리의 풀이 누움. 지역·관광·환경·교육·청년·비전</sub><br><img src="docs/previews/meadow.jpg"></td></tr>
 </table>
 
 ### 모든 테마에 공통
@@ -287,7 +291,7 @@ slides:
 | Anime.js | SVG 선 그리기 |
 | Lottie | 움직이는 그림 |
 | ECharts · D3 | 차트 · 관계도 |
-| Three.js | stage·tree·field·terrain·spaces·smartfarm·paper·showroom·city·ink 3D 배경, 기관 소개 3D 건물 |
+| Three.js | stage·tree·field·terrain·spaces·smartfarm·paper·showroom·city·ink·deep·cave·clockwork·leaf·meadow·voyage 3D 배경, 기관 소개 3D 건물 |
 | Tailwind + DaisyUI | 스타일 원본 |
 
 발표자료 HTML에는 그 발표에 실제로 쓰인 것만 들어갑니다. 버전과 라이선스는 [NOTICE.md](NOTICE.md)에 있습니다.
