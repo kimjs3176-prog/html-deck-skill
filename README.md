@@ -125,7 +125,7 @@ $ python3 scripts/draft.py examples/draft-sample.md --outline
 - `screen`: 화면 그림 위에 누를 곳 번호, 옆에 순서(이용 방법 안내)
 - `callouts`: 시제품·장비 사진의 부분마다 번호, 같은 번호로 풀이
 
-## 3. 테마 32종
+## 3. 테마 34종
 
 같은 예시 원고(`examples/showcase.yaml`, `examples/sample.yaml`)를 테마만 바꿔 만들었습니다.
 
@@ -162,6 +162,8 @@ $ python3 scripts/draft.py examples/draft-sample.md --outline
 <td><b>deep</b> 심해 탐험 · 어두움 · 3D<br><sub>작은 잠수정과 함께 바닷속으로 내려감. 햇살 드는 산호초에서 고래가 지나는 어스름과 해파리 떼를 지나, 마지막 장에 스스로 빛나는 심해 정원에 닿음. 커서를 움직이면 물고기 떼가 비켜 감(C++로 만든 물빛·산호 결). 해양·수산·환경·탐사·연구</sub><br><img src="docs/previews/deep.jpg"></td></tr>
 <tr><td><b>cave</b> 수정 동굴 · 어두움 · 3D<br><sub>등불 단 작은 배를 따라 지하의 강을 나아감. 자수정·에메랄드·호박·장미·사파이어 빛 수정이 차례로 켜져 물에 비치고, 마지막 장의 큰 방에 물에서 솟은 수정 왕관이 빛남. 신기술 공개·비전 선포·잠재력과 발굴</sub><br><img src="docs/previews/cave.jpg"></td>
 <td><b>clockwork</b> 태엽 기계 · 어두움 · 3D<br><sub>황동 톱니와 증기로 움직이는 스팀펑크 기계 속. 빛나는 유리구슬이 레일을 타고 앞장서고, 닿는 곳마다 보일러·피스톤·구슬 나선·진공관·추가 깨어나 마지막 장에 커다란 시계가 켜짐. 기술사업화·제조·공정·혁신 과정</sub><br><img src="docs/previews/clockwork.jpg"></td></tr>
+<tr><td><b>leaf</b> 잎 속의 세계 · 어두움 · 3D<br><sub>이슬 맺힌 잎 위에서 기공을 지나 세포 숲, 물관, 세포 속, 엽록체까지 들어가는 접사 여행. 실제 잎 스캔과 얕은 초점, 물방울 굴절로 사진처럼 보임. 햇살 한 알이 앞장섬. 생명공학·바이오·종자·식물·탄소중립·연구개발</sub><br><img src="docs/previews/leaf.jpg"></td>
+<td><b>meadow</b> 바람의 들판 · 밝음 · 3D<br><sub>바람 한 줄기를 따라 걷는 파스텔빛 들길. 물결치는 풀밭에서 징검다리, 돌 아치 유적, 꽃나무 숲을 지나 마지막 장에서 구름바다 위에 뜬 섬이 보이는 벼랑에 닿음. 아침에서 노을로 바뀌고 커서가 지나는 자리의 풀이 누움. 지역·관광·환경·교육·청년·비전</sub><br><img src="docs/previews/meadow.jpg"></td></tr>
 </table>
 
 ### 모든 테마에 공통
@@ -289,7 +291,7 @@ slides:
 | Anime.js | SVG 선 그리기 |
 | Lottie | 움직이는 그림 |
 | ECharts · D3 | 차트 · 관계도 |
-| Three.js | stage·tree·field·terrain·spaces·smartfarm·paper·showroom·city·ink·deep·cave·clockwork·voyage 3D 배경, 기관 소개 3D 건물 |
+| Three.js | stage·tree·field·terrain·spaces·smartfarm·paper·showroom·city·ink·deep·cave·clockwork·leaf·meadow·voyage 3D 배경, 기관 소개 3D 건물 |
 | Tailwind + DaisyUI | 스타일 원본 |
 
 발표자료 HTML에는 그 발표에 실제로 쓰인 것만 들어갑니다. 버전과 라이선스는 [NOTICE.md](NOTICE.md)에 있습니다.

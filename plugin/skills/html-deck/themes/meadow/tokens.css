@@ -1,0 +1,12 @@
+:root{--body:#DCEBE6;--bg:#F6FAF4;--ink:#1D2B3A;--ink2:#33475A;--mute:#4F6273;--line:rgba(29,43,58,.13);--line2:rgba(29,43,58,.3);--card:rgba(255,255,255,.82);--card-line:rgba(29,43,58,.07);--card-shadow:0 1px 0 rgba(255,255,255,.9) inset,0 2px 3px rgba(40,60,70,.07),0 20px 34px -16px rgba(40,60,80,.28);--chip:#E4F1EA;--on-ac:#fff;--dim-bg:linear-gradient(90deg,rgba(250,253,248,.80),rgba(250,253,248,.62) 50%,rgba(250,253,248,.20));--dim-op:1;--menu-bg:rgba(255,255,255,.97);--sbar:#FFFFFF;--photo-shadow:0 2px 3px rgba(40,60,70,.1),0 28px 44px -24px rgba(40,60,80,.4);--title-font:Pretendard;--title-weight:800;--radius:26px;--ac1:#17695F;--ac2:#3E55A8;--ac3:#A8405E;--grad:linear-gradient(100deg,#17695F,#3E55A8);--glow:rgba(23,105,95,.09);--glow2:rgba(23,105,95,.28);--ink-strong:#1D2B3A;--hero-radius:26px;--hv-shadow:rgba(40,60,80,.3);--spot:rgba(23,105,95,.05);--glare:rgba(255,255,255,.6);--sig:#17695F;--sig-base:rgba(29,43,58,.18);--up:#17695F;--down:#A8405E}
+#md{z-index:0;overflow:hidden;background:linear-gradient(180deg,#8CCBEA,#FBEBDA 58%,#A8DBA8)}
+#md canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+/* 표지·마무리: 글이 놓이는 왼쪽만 밝게 받친다 */
+#md .veil{position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(250,253,249,.74),rgba(250,253,249,.52) 32%,transparent 58%);opacity:0;transition:opacity .9s}
+html[data-theme=meadow]:is([data-layout=cover],[data-layout=ending]) #md .veil{opacity:1}
+html[data-theme=meadow]:is([data-layout=section],[data-layout=question]) #md .veil{opacity:1;background:linear-gradient(0deg,rgba(250,253,249,.90),rgba(250,253,249,.55) 16%,transparent 34%),radial-gradient(60% 56% at 50% 48%,rgba(250,253,249,.88),rgba(250,253,249,.55) 55%,transparent)}
+/* 카메라가 스스로 움직이므로 CSS 시차는 끈다 */
+html[data-theme=meadow][data-hover] #bgwrap{scale:none!important;translate:none!important}
+html.md-move[data-theme=meadow] #dim{opacity:.2!important;transition:opacity .45s}
+html[data-theme=meadow] .hl{background:none;color:var(--ac1);-webkit-text-fill-color:var(--ac1)}
+html[data-theme=meadow] .L-section .no{background:none;color:var(--ac1);-webkit-text-fill-color:var(--ac1)}

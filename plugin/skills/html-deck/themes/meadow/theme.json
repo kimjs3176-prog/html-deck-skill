@@ -1,0 +1,19 @@
+{
+ "label": "바람의 들판 (3D)",
+ "dark": 0,
+ "cover": {
+  "layout": "side",
+  "motion": "focus"
+ },
+ "hover": "light",
+ "motion": {
+  "tempo": 1.0,
+  "enter": "power3.out"
+ },
+ "three": true,
+ "js": [
+  "world.bundle.js"
+ ],
+ "canvas": "<div id=\"md\" class=\"bg-layer\"><canvas id=\"md3d\" width=\"1920\" height=\"1080\"></canvas><i class=\"veil\"></i></div>",
+ "desc": "바람 한 줄기를 따라 파스텔빛 들길을 걷습니다. 풀이 물결치는 언덕에서 꽃 들판과 징검다리, 돌 아치 유적, 꽃나무 숲을 지나 마지막 장에서 구름바다 위에 뜬 섬이 보이는 벼랑에 닿습니다. 커서가 지나는 자리의 풀이 눕습니다. 지역·관광·환경·교육·청년·비전 이야기에 맞습니다."
+}
