@@ -6,7 +6,7 @@
 import { Mesh, InstancedMesh, InstancedBufferGeometry, InstancedBufferAttribute, Object3D, Group, ShaderMaterial, BufferGeometry, BufferAttribute, SphereGeometry, CylinderGeometry, LatheGeometry, BoxGeometry, PlaneGeometry, TubeGeometry, CatmullRomCurve3, Points, Vector2, Vector3, Color, DoubleSide, BackSide } from 'three';
 import { rig, clamp, mix, ss, seeded, fbm } from '../../engine/path3d.js';
 (function () {
-  const K = rig('md3d', { fov: 46, far: 900, exposure: 1, saturation: 1.04, soft: true }); if (!K) return;
+  const K = rig('md3d', { fov: 46, far: 900, exposure: 1, saturation: 1.12, soft: true }); if (!K) return;
   const { scene, cam, RM } = K, rnd = seeded(29), rr = (a, b) => a + rnd() * (b - a), TAU = Math.PI * 2, V = (x, y, z) => new Vector3(x, y, z), o3 = new Object3D();
   /* ---------- 땅 ---------- */
   const tx = z => 5 * Math.sin(z * .035) + 2.5 * Math.sin(z * .081 + 1.3), rv = z => tx(z) + mix(-13, 13, ss(-56, -86, z)) + 3 * Math.sin(z * .047 + .6) * (1 - ss(-52, -64, z) * ss(-92, -78, z));
@@ -23,7 +23,7 @@ import { rig, clamp, mix, ss, seeded, fbm } from '../../engine/path3d.js';
     vec3 sky(vec3 d){ float y = d.y, s = max(dot(d, uSun), 0.); vec3 c = mix(uHor, uTop, smoothstep(-.02, .62, y)); c = mix(c, uSC, .75 * pow(s, 9.) + .25 * pow(s, 2.5) * smoothstep(.5, 0., abs(y))); return c; }
     vec3 air(vec3 c, vec3 w){ vec3 d = w - cameraPosition; float l = length(d); return mix(c, sky(normalize(vec3(d.x, max(d.y, 0.) * .6, d.z))), 1. - exp(-pow(l * .0062, 1.35))); }
     /* 구름 그늘 + 나무 그늘 */
-    float shade(vec2 p){ float k = 1. - .75 * smoothstep(.52, .60, fb(p * .022 + vec2(uT * .012, uT * .006))); for (int i = 0; i < ${TR}; i++){ vec3 t = uTr[i]; vec2 q = (p - t.xy - vec2(-.9, 1.2) * t.z * .55) / (t.z * vec2(1.15, 1.)); float r = dot(q, q); if (r < 1.3) k *= 1. - .8 * smoothstep(1.1, .8, r + .25 * (vn(p * 1.7) - .5)); } return k; }
+    float shade(vec2 p){ float k = 1. - .55 * smoothstep(.52, .62, fb(p * .022 + vec2(uT * .012, uT * .006))); for (int i = 0; i < ${TR}; i++){ vec3 t = uTr[i]; vec2 q = (p - t.xy - vec2(-.9, 1.2) * t.z * .55) / (t.z * vec2(1.15, 1.)); float r = dot(q, q); if (r < 1.3) k *= 1. - .8 * smoothstep(1.1, .8, r + .25 * (vn(p * 1.7) - .5)); } return k; }
     vec3 tone(vec3 c, float t){ return c * mix(uSh, vec3(1.04, 1.01, .95) * mix(vec3(1.), uSC, .22), t); }
     vec3 ground(vec2 p, float h){ float a = vn(p * .045), b = vn(p * .16 + 9.), c = vn(p * 1.3), d = abs(p.x - tx(p.y)); vec3 k = mix(${L3('#8FD3A4')}, ${L3('#BFE08E')}, smoothstep(.25, .75, a)); k = mix(k, ${L3('#EBE59A')}, smoothstep(.55, .85, b) * .6); k = mix(k, ${L3('#7CCBB0')}, smoothstep(.45, .15, b) * .45); float tr = smoothstep(1.55, .85, d + .9 * (c - .5)); k = mix(k, ${L3('#F0DCBA')}, tr * .92); return mix(k, ${L3('#F5E5C8')}, smoothstep(.75, .25, h + .3 * (c - .5))); }\n`;
   const VS = 'varying vec3 vW, vN, vO, vC; varying vec2 vU; ATTR void main(){ vec3 p = position, n = normal; vO = position; vU = uv; mat4 m = modelMatrix; vC = vec3(1.);\n#ifdef USE_INSTANCING\nm = m * instanceMatrix;\n#endif\n#ifdef USE_INSTANCING_COLOR\nvC = instanceColor;\n#endif\nDEF vec4 w = m * vec4(p, 1.); vec3 s = vec3(dot(m[0].xyz, m[0].xyz), dot(m[1].xyz, m[1].xyz), dot(m[2].xyz, m[2].xyz)); vN = normalize(mat3(m) * (n / s)); POST vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }';
