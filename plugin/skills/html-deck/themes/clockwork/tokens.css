@@ -1,0 +1,17 @@
+:root{--tip:rgba(34,20,10,.92);--body:#0B0603;--bg:#1C1009;--ink:#FFF7EA;--ink2:#EFDCC2;--mute:#CDB594;--line:rgba(255,222,178,.16);--line2:rgba(255,222,178,.32);--card:rgba(46,27,14,.62);--card-line:rgba(255,214,160,.24);--card-shadow:0 34px 70px -34px rgba(10,5,2,.9),inset 0 1px 0 rgba(255,255,255,.1);--chip:rgba(255,214,160,.1);--on-ac:#1C1009;--dim-bg:linear-gradient(90deg,rgba(20,11,5,.84),rgba(20,11,5,.6) 52%,rgba(20,11,5,.16));--dim-op:.9;--menu-bg:rgba(24,14,7,.93);--sbar:#fff;--photo-shadow:0 40px 80px -30px rgba(10,5,2,.9);--title-font:Pretendard;--title-weight:800;--radius:26px;--ac1:#FFC065;--ac2:#7FD6C6;--ac3:#FF8E5A;--grad:linear-gradient(100deg,#FFC065,#FF9A4A);--glow:rgba(255,192,101,.12);--glow2:rgba(255,192,101,.45)}
+#ck{z-index:0;overflow:hidden;background:radial-gradient(80% 70% at 70% 55%,#6A3C1A 0%,#2A170B 50%,#0B0603 100%)}
+#ck canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+/* 글이 놓이는 왼쪽만 어둡게 받친다 */
+#ck .veil{position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(20,11,5,.62),rgba(20,11,5,.3) 40%,transparent 62%);opacity:0;transition:opacity .9s}
+html[data-theme=clockwork]:is([data-layout=cover],[data-layout=ending]) #ck .veil{opacity:1}
+html[data-theme=clockwork]:is([data-layout=section],[data-layout=question]) #ck .veil{opacity:1;background:linear-gradient(0deg,rgba(20,11,5,.86),rgba(20,11,5,.5) 16%,transparent 34%),radial-gradient(70% 60% at 50% 50%,rgba(20,11,5,.62),rgba(20,11,5,.3) 60%,transparent)}
+html[data-theme=clockwork]:is([data-layout=big],[data-layout=quote],[data-layout=statement]){--dim-bg:radial-gradient(85% 75% at 42% 50%,rgba(20,11,5,.66),rgba(20,11,5,.3))}
+/* 카메라가 스스로 움직이므로 CSS 시차는 끈다 */
+html[data-theme=clockwork][data-hover=full] #bgwrap{scale:none!important;translate:none!important}
+html.ck-move[data-theme=clockwork] #dim{opacity:.2!important;transition:opacity .45s}
+html[data-theme=clockwork]:is([data-layout=cover],[data-layout=section],[data-layout=ending],[data-layout=question]) :is(.title,.lead,.kicker,.who){text-shadow:0 2px 28px rgba(14,7,2,.6)}
+html[data-theme=clockwork] .hl{background:none;color:var(--ac1);-webkit-text-fill-color:var(--ac1)}
+html[data-theme=clockwork] .card.deck{backdrop-filter:blur(14px) saturate(1.2)}
+html[data-theme=clockwork].lite .card.deck{background:rgba(46,27,14,.86);backdrop-filter:none}
+html[data-theme=clockwork] .L-section .no{background:none;color:var(--ac1);-webkit-text-fill-color:var(--ac1)}
+html[data-theme=clockwork] #bar{background:transparent}

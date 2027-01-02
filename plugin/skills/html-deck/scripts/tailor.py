@@ -27,9 +27,9 @@ try:
 except ImportError:
     yaml = None
 
-THEMES = ['minimal', 'stage', 'keynote', 'launch', 'glass', 'zoom', 'classic', 'briefing', 'grid', 'data', 'editorial', 'tree', 'treelite', 'field', 'terrain', 'spaces', 'smartfarm', 'paper', 'showroom', 'city', 'ink', 'deep', 'orbit', 'voyage', 'breeze', 'motion', 'maker', 'route', 'poster', 'basic']
-DARK = {'stage', 'city', 'keynote', 'launch', 'glass', 'tree', 'treelite', 'field', 'terrain', 'deep', 'spaces', 'smartfarm', 'orbit', 'voyage', 'motion', 'basic', 'data'}
-BG = {'paper': '#F3EBDD', 'showroom': '#F3F1EC', 'ink': '#F1ECE0', 'city': '#0B1228', 'minimal': '#CDD0D2', 'classic': '#FFFFFF', 'briefing': '#F5F1E8', 'breeze': '#FBFCFD', 'motion': '#262C39', 'maker': '#FAFAF8', 'route': '#F3F1E7', 'grid': '#F2EEE6', 'poster': '#F5F5F3', 'data': '#0A1320', 'treelite': '#020409', 'field': '#04110C', 'terrain': '#0B1626', 'deep': '#04182A', 'spaces': '#17123A', 'smartfarm': '#0E3A24', 'orbit': '#000000', 'voyage': '#0A0D1C', 'editorial': '#F4F0E6', 'zoom': '#F6F2EA', 'keynote': '#000000', 'launch': '#000000',
+THEMES = ['minimal', 'stage', 'keynote', 'launch', 'glass', 'zoom', 'classic', 'briefing', 'grid', 'data', 'editorial', 'tree', 'treelite', 'field', 'terrain', 'spaces', 'smartfarm', 'paper', 'showroom', 'city', 'ink', 'deep', 'cave', 'clockwork', 'orbit', 'voyage', 'breeze', 'motion', 'maker', 'route', 'poster', 'basic']
+DARK = {'stage', 'city', 'keynote', 'launch', 'glass', 'tree', 'treelite', 'field', 'terrain', 'deep', 'cave', 'clockwork', 'spaces', 'smartfarm', 'orbit', 'voyage', 'motion', 'basic', 'data'}
+BG = {'paper': '#F3EBDD', 'showroom': '#F3F1EC', 'ink': '#F1ECE0', 'city': '#0B1228', 'minimal': '#CDD0D2', 'classic': '#FFFFFF', 'briefing': '#F5F1E8', 'breeze': '#FBFCFD', 'motion': '#262C39', 'maker': '#FAFAF8', 'route': '#F3F1E7', 'grid': '#F2EEE6', 'poster': '#F5F5F3', 'data': '#0A1320', 'treelite': '#020409', 'field': '#04110C', 'terrain': '#0B1626', 'deep': '#04182A', 'cave': '#0C0A1C', 'clockwork': '#1C1009', 'spaces': '#17123A', 'smartfarm': '#0E3A24', 'orbit': '#000000', 'voyage': '#0A0D1C', 'editorial': '#F4F0E6', 'zoom': '#F6F2EA', 'keynote': '#000000', 'launch': '#000000',
       'glass': '#070A16', 'stage': '#0A0E1A', 'tree': '#020409', 'basic': '#070A14'}
 HOVER = {'paper': 'light', 'showroom': 'light', 'ink': 'light', 'minimal': 'light', 'classic': 'light', 'editorial': 'light', 'zoom': 'light', 'briefing': 'light', 'voyage': 'light', 'maker': 'light', 'route': 'light'}   # 나머지는 full (theme.json 과 같게)
 

@@ -58,7 +58,7 @@
 | 단계 | 내용 | 쓰는 테마 |
 |---|---|---|
 | `light` | 올린 항목이 떠오르고 같은 줄 나머지는 물러남 · `more:` 풀이 말풍선 · 표·목차·막대 줄 강조 · 차트 풀이 | classic · briefing · editorial · zoom · voyage · maker · route · minimal |
-| `full` | light + 카드 3D 기울기와 빛 반사 · 커서 조명 · 배경 시차 · 큰 글씨 시차 · 배경이 커서에 반응(`pointer`) | keynote · launch · glass · grid · data · stage · tree · terrain · deep · spaces · smartfarm · treelite · field · orbit · breeze · motion · poster · basic |
+| `full` | light + 카드 3D 기울기와 빛 반사 · 커서 조명 · 배경 시차 · 큰 글씨 시차 · 배경이 커서에 반응(`pointer`) | keynote · launch · glass · grid · data · stage · tree · terrain · deep · cave · clockwork · spaces · smartfarm · treelite · field · orbit · breeze · motion · poster · basic |
 
 - 원고 맨 위 `hover: off | light | full` 로 덮어쓸 수 있다.
 - **자동 커서**(`cursor: auto`, 기본): 마우스 없이도 장마다 핵심 항목을 짚는 커서. 시그니처 선의 머리 점과 같은 모양·색(`--sig`)이라 테마가 따로 만들지 않는다. 테마의 `pointer()`·기울기·조명이 실제 마우스와 똑같이 반응해야 한다.

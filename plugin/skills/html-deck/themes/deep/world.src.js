@@ -301,6 +301,7 @@ import { picture } from '../../engine/baked3d.js';
     /* 처음 열 때: 수면 바로 아래에서 가라앉는다 */
     enter(dur) { if (!window.gsap || RM) return null; S.rise = 0; snap(); return gsap.to(S, { rise: 1, duration: dur, ease: 'sine.inOut' }); },
     pointer(x, y) { px = x; py = y; liveT = 1; }, rest() { liveT = 0; }, pause(on) { paused = !!on; },
+    put(p, rise = 1) { S.p = p; S.rise = rise; offT = off = .05; snap(); },      /* 녹화용: 길 위의 한 자리에 바로 세운다. rise 0 수면 바로 아래 ~ 1 제자리 */
     step(d) { last = 0; render(d * 1000); },      /* 점검용: d초만큼 흘림 */
     get at() { return { p: S.p, cam: cam.position.toArray(), dir: cam.getWorldDirection(new Vector3()).toArray(), floor: ht(cam.position.x, cam.position.z), sub: sub.position.toArray(), subFloor: ht(sub.position.x, sub.position.z), plants: kinds.reduce((s, k) => s + k.list.length, 0), glow: lights.length, whale: new Vector3().setFromMatrixPosition(whale.u.uM.value).toArray(), whaleAt: new Vector3().setFromMatrixPosition(whale.u.uM.value).project(cam).toArray(), ready: left <= 0 }; },
   };

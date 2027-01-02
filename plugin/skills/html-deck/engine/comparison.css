@@ -108,6 +108,14 @@ html[data-theme=deep] {
   --cmp-panel: #0f2033; --cmp-head: #1d3349; --cmp-base: #7d95aa;
   --cmp-radius: 18px; --cmp-bar: 12px;
 }
+html[data-theme=cave] {
+  --cmp-panel: #1a1533; --cmp-head: #2d2552; --cmp-base: #9a93b8;
+  --cmp-radius: 18px; --cmp-bar: 12px;
+}
+html[data-theme=clockwork] {
+  --cmp-panel: #24170e; --cmp-head: #3d2817; --cmp-base: #b09a80;
+  --cmp-radius: 10px; --cmp-bar: 12px;
+}
 html[data-theme=tree] {
   --cmp-panel: #18251f; --cmp-head: #283b30; --cmp-base: #668f7a;
   --cmp-radius: 20px; --cmp-bar: 11px;

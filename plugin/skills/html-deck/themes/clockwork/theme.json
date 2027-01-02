@@ -1,0 +1,15 @@
+{
+ "label": "태엽 기계 (3D)",
+ "dark": 1,
+ "cover": {
+  "layout": "side",
+  "motion": "focus"
+ },
+ "hover": "full",
+ "three": true,
+ "js": [
+  "world.bundle.js"
+ ],
+ "canvas": "<div id=\"ck\" class=\"bg-layer\"><canvas id=\"ck3d\" width=\"1920\" height=\"1080\"></canvas><i class=\"veil\"></i></div>",
+ "desc": "황동 톱니와 증기로 움직이는 거대한 기계 속을 지나갑니다. 빛나는 유리구슬이 레일을 따라 앞장서고, 닿는 곳마다 보일러·크랭크·진공관·추가 차례로 깨어나 마지막 장에서 커다란 시계와 함께 모두 돌아갑니다. 커서가 지나는 자리의 불티가 밝아집니다. 기술사업화·제조·공정·혁신 과정을 말하는 발표에 맞습니다."
+}

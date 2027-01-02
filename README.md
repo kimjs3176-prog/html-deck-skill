@@ -125,7 +125,7 @@ $ python3 scripts/draft.py examples/draft-sample.md --outline
 - `screen`: 화면 그림 위에 누를 곳 번호, 옆에 순서(이용 방법 안내)
 - `callouts`: 시제품·장비 사진의 부분마다 번호, 같은 번호로 풀이
 
-## 3. 테마 29종
+## 3. 테마 32종
 
 같은 예시 원고(`examples/showcase.yaml`, `examples/sample.yaml`)를 테마만 바꿔 만들었습니다.
 
@@ -160,6 +160,8 @@ $ python3 scripts/draft.py examples/draft-sample.md --outline
 <td><b>city</b> 미니어처 도시 · 어두움 · 3D<br><sub>해 질 녘의 작은 도시. 발표가 나아갈수록 동네 여덟 곳이 하나씩 땅에서 솟고 창과 가로등에 불이 켜지며, 마지막 장에 불 켜진 도시 전체가 보임. 장마다 카메라 구도가 다름(비스듬히·위에서·큰길을 따라·가까이). 로드맵·단계별 추진·성장 이야기</sub><br><img src="docs/previews/city.jpg"></td></tr>
 <tr><td><b>ink</b> 먹과 물 · 밝음 · 3D<br><sub>한지 위의 수묵 산수. 먹 한 방울이 번지며 열림. 겹마다 다른 산줄기 사이로 구름이 흐르고 시냇가에 노송·정자·학. 나아갈수록 산이 한 겹씩 그려지고, 마지막 장에 붉은 해가 뜸. 장마다 카메라 구도가 다르고 내용 장은 여백을 넓게 씀(C++로 만든 종이·먹 결). 전통·문화·인문·기관 연혁·비전 선포</sub><br><img src="docs/previews/ink.jpg"></td>
 <td><b>deep</b> 심해 탐험 · 어두움 · 3D<br><sub>작은 잠수정과 함께 바닷속으로 내려감. 햇살 드는 산호초에서 고래가 지나는 어스름과 해파리 떼를 지나, 마지막 장에 스스로 빛나는 심해 정원에 닿음. 커서를 움직이면 물고기 떼가 비켜 감(C++로 만든 물빛·산호 결). 해양·수산·환경·탐사·연구</sub><br><img src="docs/previews/deep.jpg"></td></tr>
+<tr><td><b>cave</b> 수정 동굴 · 어두움 · 3D<br><sub>등불 단 작은 배를 따라 지하의 강을 나아감. 자수정·에메랄드·호박·장미·사파이어 빛 수정이 차례로 켜져 물에 비치고, 마지막 장의 큰 방에 물에서 솟은 수정 왕관이 빛남. 신기술 공개·비전 선포·잠재력과 발굴</sub><br><img src="docs/previews/cave.jpg"></td>
+<td><b>clockwork</b> 태엽 기계 · 어두움 · 3D<br><sub>황동 톱니와 증기로 움직이는 스팀펑크 기계 속. 빛나는 유리구슬이 레일을 타고 앞장서고, 닿는 곳마다 보일러·피스톤·구슬 나선·진공관·추가 깨어나 마지막 장에 커다란 시계가 켜짐. 기술사업화·제조·공정·혁신 과정</sub><br><img src="docs/previews/clockwork.jpg"></td></tr>
 </table>
 
 ### 모든 테마에 공통
@@ -287,7 +289,7 @@ slides:
 | Anime.js | SVG 선 그리기 |
 | Lottie | 움직이는 그림 |
 | ECharts · D3 | 차트 · 관계도 |
-| Three.js | stage·tree·field·terrain·spaces·smartfarm·paper·showroom·city·ink·deep·voyage 3D 배경, 기관 소개 3D 건물 |
+| Three.js | stage·tree·field·terrain·spaces·smartfarm·paper·showroom·city·ink·deep·cave·clockwork·voyage 3D 배경, 기관 소개 3D 건물 |
 | Tailwind + DaisyUI | 스타일 원본 |
 
 발표자료 HTML에는 그 발표에 실제로 쓰인 것만 들어갑니다. 버전과 라이선스는 [NOTICE.md](NOTICE.md)에 있습니다.

@@ -34,7 +34,7 @@ except ImportError:  # pragma: no cover
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ENGINE, VENDOR, THEMES = (os.path.join(ROOT, d) for d in ('engine', 'vendor', 'themes'))
-THEME_NAMES = ['minimal', 'stage', 'keynote', 'launch', 'glass', 'zoom', 'classic', 'briefing', 'grid', 'data', 'editorial', 'tree', 'treelite', 'field', 'terrain', 'spaces', 'smartfarm', 'paper', 'showroom', 'city', 'ink', 'deep', 'orbit', 'voyage', 'breeze', 'motion', 'maker', 'route', 'poster', 'basic']
+THEME_NAMES = ['minimal', 'stage', 'keynote', 'launch', 'glass', 'zoom', 'classic', 'briefing', 'grid', 'data', 'editorial', 'tree', 'treelite', 'field', 'terrain', 'spaces', 'smartfarm', 'paper', 'showroom', 'city', 'ink', 'deep', 'cave', 'clockwork', 'orbit', 'voyage', 'breeze', 'motion', 'maker', 'route', 'poster', 'basic']
 HOVER = ('off', 'light', 'full')
 LAYOUTS = ['cover', 'section', 'question', 'big', 'agenda', 'cards', 'steps', 'compare', 'stats', 'chart', 'table',
            'infographic', 'statement', 'bento', 'works', 'case', 'roster', 'photos', 'screen', 'callouts', 'spotlight', 'search', 'network', 'plan', 'quote', 'ending', 'embed', 'org']
