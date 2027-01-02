@@ -1,0 +1,11 @@
+{
+ "label": "심해 탐험 (3D)",
+ "dark": 1,
+ "cover": {"layout": "side", "motion": "focus"},
+ "hover": "full",
+ "three": true,
+ "data": ["assets.js"],
+ "js": ["world.bundle.js"],
+ "canvas": "<div id=\"dp\" class=\"bg-layer\"><canvas id=\"dp3d\" width=\"1920\" height=\"1080\"></canvas><i class=\"veil\"></i></div>",
+ "desc": "작은 잠수정과 함께 바닷속으로 내려갑니다. 햇살이 부서지는 산호초에서 절벽을 따라 고래가 지나는 어스름과 해파리 떼를 지나, 마지막 장에서 스스로 빛나는 심해 정원에 닿습니다. 커서를 움직이면 물고기 떼가 비켜 가고 떠다니는 알갱이가 빛납니다. 해양·수산·환경·탐사·연구 발표, 깊이 파고드는 이야기에 맞습니다."
+}

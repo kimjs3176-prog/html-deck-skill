@@ -104,6 +104,10 @@ html[data-theme=terrain] {
   --cmp-panel: #0f2033; --cmp-head: #1d3349; --cmp-base: #7d95aa;
   --cmp-radius: 18px; --cmp-bar: 12px;
 }
+html[data-theme=deep] {
+  --cmp-panel: #0f2033; --cmp-head: #1d3349; --cmp-base: #7d95aa;
+  --cmp-radius: 18px; --cmp-bar: 12px;
+}
 html[data-theme=tree] {
   --cmp-panel: #18251f; --cmp-head: #283b30; --cmp-base: #668f7a;
   --cmp-radius: 20px; --cmp-bar: 11px;

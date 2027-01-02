@@ -44,7 +44,7 @@ def test_every_slide_gets_its_own_shot_and_the_painting_grows():
         assert abs(float(a) - float(b)) >= 12 or abs(float(r) - float(q)) >= 6, (a, r, b, q)
     assert len({float(a) < 0 for a, _, _ in shots if float(a)}) == 2 and max(abs(float(a)) for a, _, _ in shots) <= 22      # 양쪽에서 비껴 보되, 납작한 겹이 드러날 만큼 돌지는 않는다
     assert min(float(y) for _, _, y in shots) > .5      # 카메라는 물 위에
-    assert g('LAYERS') >= 6 and 'clamp(uG - uK, 0., 1.)' in w and '(LAYERS - 1) * u' in w      # 산이 먼 것부터 한 겹씩 그려진다
+    assert g('LAYERS') >= 6 and 'clamp(uG - uK, 0., 1.)' in w and '(LAYERS - 3.3) * u' in w      # 산이 먼 것부터 한 겹씩 그려진다
     assert 'sun: last' in w and 'm.scale.y = -' in w      # 마지막 장에 해가 뜨고, 물에 그림자가 비친다
     assert g('XA') > 0 and g('XB') < 100 and -35 + 170 > g('XB') + 40      # 넓은 구도에서도 산의 끝이 보이지 않는다
 
@@ -67,6 +67,16 @@ def test_export_flags_and_fallbacks():
         assert k in w, k
     b = read(T, 'bg.js')
     assert 'inkWorld.go' in b and 'instant' in b
+
+
+def test_layers_are_different_mountains_and_the_opening_is_a_drop_of_ink():
+    """겹마다 봉우리 간격·높이·뾰족함이 다르고(높이만 다른 같은 산이 겹치지 않게), 오프닝은 먹 한 방울이 번져 열린다."""
+    w = read(T, 'world.src.js'); rows = re.findall(r'\{ w: ([\d.]+), h: ([\d.]+), p: ([\d.]+), r: ([\d.]+), v: ([\d.]+) \}', w)
+    assert len(rows) == 7 and len({r[0] for r in rows}) == 7 and len({r[1] for r in rows}) == 7
+    assert all(abs(float(a[0]) - float(b[0])) >= 5 for a, b in zip(rows, rows[1:]))
+    assert 'drop.visible = false' in w and 'uI' in w and 'inkWorld.enter' in read(T, 'bg.js')
+    for k in ('pine', 'pavilion', 'standing', 'brook', 'wing'):
+        assert k in w, k
 
 
 def test_docs():

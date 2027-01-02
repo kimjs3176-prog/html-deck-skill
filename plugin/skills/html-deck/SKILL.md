@@ -153,5 +153,6 @@ python3 "$DECK/scripts/screens.py" a.html b.html -o 보고.pptx [--full]     # �
 - 맞춤 템플릿(`*.template.yaml`)은 원고 맨 위 `template: 파일` 로 부르고, 색·속도만 손볼 때는 그 파일을 고친다(`tokens`는 THEMES.md의 색·모양 토큰만 허용).
 - 장면 전환을 손볼 때는 `references/FLOW.md`(장면 흐름 기준: 무대는 하나, 무엇인가는 남는다, 방향이 있다, 일반 PPT 넘김을 쓰지 않는다)를 먼저 따른다.
 - 새 테마를 만들거나 고칠 때는 `references/THEMES.md`(모든 테마 공통 기준: 같은 원고·한 장 한 누름·시그니처 한 줄·오버 단계·점검)를 먼저 따른다.
+- 연출에 쓸 라이브러리나 모션 스킬(GSAP·three.js·PixiJS·Lottie 등)을 고를 때는 `references/MOTION-TOOLS.md`: 실린 것부터 쓰고, 세션에 있는 스킬만 함께 쓴다.
 - 3D 공간이 있는 테마를 만들거나 소재를 바꿀 때는 `references/3D-ASSETS.md`: 블렌더(모양·번지는 빛 굽기) + C++(공·물빛·흐름 계산) + three.js(카메라·커서 반응)를 나눠 쓰는 차례와 크기·가벼움 기준. 덱을 만드는 데는 두 도구가 필요 없다.
 - 새 레이아웃·효과·테마를 엔진에 더할 때는 `references/ENGINE.md`를 따른다(애니메이션 `data-a`, 테마 훅 `DeckBG.go/swap/anims/mark/intro`, 스타일 원본 `engine/deck.src.css` → `scripts/build_css.sh`).
