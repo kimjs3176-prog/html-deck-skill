@@ -108,6 +108,7 @@ async function measure(p, k, lab) {
   try {
     const open = async (b, s) => {
       const p = await b.newPage({ viewport: { width: 1920, height: 1080 } });
+      p.setDefaultNavigationTimeout(240000); p.setDefaultTimeout(120000);      /* 그래픽카드가 없으면 3D 테마를 여는 데 30초가 넘기도 한다 */
       p.on('pageerror', e => errs.push(e.message));
       await p.clock.install({ time: new Date('2026-01-01T09:00:00') });
       await p.goto(pathToFileURL(path.resolve(file)).href + `?nomenu&quality=full${s > 1 ? '&s=' + s : ''}`);

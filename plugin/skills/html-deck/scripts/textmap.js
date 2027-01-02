@@ -120,11 +120,12 @@ exports.read = () => {
 };
 /* 등장 요소(가장 바깥 [data-a])에 번호를 붙인다. motion.js 의 probe 와 같은 차례 */
 exports.mark = () => { const a = [...document.querySelector('.slide.on').querySelectorAll('[data-a]')].filter(e => !e.parentElement.closest('[data-a]')); a.forEach((e, i) => e.setAttribute('data-pt', i)); return a.length; };
-/* 배경을 지우고 한 요소만 남긴다: n = 번호, 'rest' = 번호 없는 나머지, 'sig' = 이어지는 한 줄. null = 되돌림 */
+/* 줌·행성 항해는 장이 배경 층(#pz) 안에 들어 있다: 조상이 숨어도 장은 보이게 한다.
+   배경을 지우고 한 요소만 남긴다: n = 번호, 'rest' = 번호 없는 나머지, 'sig' = 이어지는 한 줄. null = 되돌림 */
 exports.only = n => {
   let y = document.getElementById('tm-only'); if (n === null) { if (y) y.remove(); document.querySelectorAll('[data-pt]').forEach(e => e.removeAttribute('data-pt')); return; }
   if (!y) { y = document.createElement('style'); y.id = 'tm-only'; document.head.appendChild(y); }
-  y.textContent = 'html,body,#stage{background:transparent!important}html::before,html::after,body::before,body::after,#stage::before,#stage::after{display:none!important}#stage>:not(.slide.on):not(#sig){visibility:hidden!important}#stage>:not(.slide.on):not(#sig) *{visibility:hidden!important}'
+  y.textContent = 'html,body,#stage{background:transparent!important}html::before,html::after,body::before,body::after,#stage::before,#stage::after{display:none!important}#stage :not(.slide.on):not(.slide.on *):not(#sig):not(#sig *){visibility:hidden!important}.slide.on{visibility:visible!important}'
     + (n === 'sig' ? '.slide.on,.slide.on *{visibility:hidden!important}' : '#sig,#sig *{visibility:hidden!important}' + (n === 'rest' ? '[data-pt],[data-pt] *{visibility:hidden!important}' : `.slide.on{visibility:hidden!important}[data-pt]:not([data-pt="${n}"]),[data-pt]:not([data-pt="${n}"]) *{visibility:hidden!important}[data-pt="${n}"]{visibility:visible!important}`));
 };
 /* read 가 읽은 글만 지운다. color 는 그대로 둔다: 글 앞의 짧은 선·점이 currentColor 로 그려진다 */
