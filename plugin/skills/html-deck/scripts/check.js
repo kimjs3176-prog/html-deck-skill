@@ -217,6 +217,8 @@ const url = q => pathToFileURL(file).href + q;
     await p.waitForFunction(index => window.Deck && Deck.cur === index &&
       Deck.slides[index]?.classList.contains('on'), i - 1);
     await p.waitForTimeout(i === 1 ? 1600 : 1300);
+    /* 등장이 아직 도는 중이면 끝날 때까지 기다린다: 느린 PC 는 정한 시간 안에 못 끝내 글이 작고 흐리게 찍힌다(끝없이 도는 장식은 셈하지 않음) */
+    await p.waitForFunction(() => !(window.gsap && gsap.globalTimeline.getChildren(false, true, true).some(t => !t.paused() && t.totalDuration() < 60 && t.totalProgress() < 1)), null, { timeout: 60000, polling: 100 }).catch(() => problems.push(`${i}장 등장이 끝나지 않음`));
     const r = await p.evaluate(() => {
       const s = document.querySelector('.slide.on'), out = [];
       const sel = 'h1,h2,h3,p,li,figcaption,blockquote,cite,.kicker,.k,.d,.thanks';
